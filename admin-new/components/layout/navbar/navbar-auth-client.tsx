@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/lib/auth/user-context";
-import { refreshAuthSession } from "@/lib/auth/client-refresh";
+import {
+  getRefreshFailureUrl,
+  refreshAuthSession,
+} from "@/lib/auth/client-refresh";
 import type { SafeUser } from "@/lib/types/auth";
 import type { LearnerOverview } from "@/lib/types/learner";
 import { AuthenticatedNavigation } from "./authenticated-navigation";
@@ -24,8 +27,6 @@ export function NavbarAuthClient({
   const router = useRouter();
   const { user, overview, hasClientOverride, resetClientOverride, setOverview } =
     useUser();
-  const [refreshError, setRefreshError] = useState(false);
-  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     if (!needsSessionRefresh) return;
@@ -34,21 +35,25 @@ export function NavbarAuthClient({
     refreshAuthSession()
       .then((result) => {
         if (!active) return;
-        if (result.ok || result.status === 401 || result.status === 403) {
+        if (result.ok) {
           router.refresh();
         } else {
-          setRefreshError(true);
+          const returnTo = `${window.location.pathname}${window.location.search}`;
+          router.replace(getRefreshFailureUrl(result.status, returnTo));
         }
       })
       .catch((error: unknown) => {
         console.error("[Auth] Unable to refresh navbar session:", error);
-        if (active) setRefreshError(true);
+        if (active) {
+          const returnTo = `${window.location.pathname}${window.location.search}`;
+          router.replace(getRefreshFailureUrl(503, returnTo));
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [needsSessionRefresh, retryCount, router]);
+  }, [needsSessionRefresh, router]);
 
   useEffect(() => {
     if (hasClientOverride) {
@@ -67,26 +72,6 @@ export function NavbarAuthClient({
   const activeOverview = hasClientOverride ? overview : initialOverview;
 
   if (needsSessionRefresh) {
-    if (refreshError) {
-      return (
-        <div className="flex items-center gap-2 lg:justify-self-end">
-          <span className="hidden text-xs text-text-secondary sm:inline">
-            Session check failed
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setRefreshError(false);
-              setRetryCount((count) => count + 1);
-            }}
-            className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text hover:bg-neutral-bg"
-          >
-            Retry
-          </button>
-        </div>
-      );
-    }
-
     return (
       <div
         className="flex items-center gap-2 lg:justify-self-end"

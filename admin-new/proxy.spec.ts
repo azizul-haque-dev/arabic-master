@@ -165,7 +165,7 @@ describe("proxy session handling", () => {
     assert.doesNotMatch(html, /href="\/\/evil\.example"/);
   });
 
-  it("shows loading during retries and retains recovery actions after they fail", async () => {
+  it("shows a recoverable failure without clearing cookies or auto-retrying", async () => {
     const response = sessionUnavailable(
       new NextRequest(
         "https://arabic-master.test/session-unavailable?returnTo=%2Fadmin%2Fwords",
@@ -173,12 +173,11 @@ describe("proxy session handling", () => {
     );
     const html = await response.text();
 
-    assert.match(html, /id="retrying" role="status" aria-live="polite"/);
-    assert.match(html, /id="retry-failed" aria-labelledby="session-error-title" hidden/);
-    assert.match(html, /Checking your session/);
-    assert.match(html, /We couldn&apos;t verify your session/);
-    assert.match(html, /count < 3/);
+    assert.match(html, /id="session-unavailable" role="status" aria-live="polite"/);
+    assert.match(html, /id="session-error-title">We couldn&apos;t verify your session/);
+    assert.match(html, /Your session cookies have not been removed/);
     assert.match(html, /id="try-again" class="primary" href="\/admin\/words">Try again/);
     assert.match(html, /href="\/login">Sign in/);
+    assert.doesNotMatch(html, /sessionStorage|setTimeout|session_retry_count/);
   });
 });

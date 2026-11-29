@@ -1,5 +1,9 @@
 import { getAuthSession, setAuthSession, clearAuthSession } from "./session";
 import { getBackendApiUrl } from "./backend-url";
+import {
+  clearSessionIfRefreshRejected,
+  fetchRefreshTokenWithRetry,
+} from "./refresh-request";
 import { ActionFailure, AuthActionErrorCode } from "@/lib/types/auth";
 
 const API_REQUEST_TIMEOUT_MS = 60_000;
@@ -95,15 +99,11 @@ async function refreshAccessToken(allowCookieMutation = true): Promise<RefreshRe
   const backendUrl = getBackendApiUrl();
   let response: Response;
   try {
-    response = await fetchWithTimeout(`${backendUrl}/auth/refresh`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-client-type": "nextjs",
-      },
-      body: JSON.stringify({ refreshToken }),
-      cache: "no-store",
-    }, REFRESH_TIMEOUT_MS);
+    response = await fetchRefreshTokenWithRetry(
+      `${backendUrl}/auth/refresh`,
+      refreshToken,
+      REFRESH_TIMEOUT_MS,
+    );
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError") {
       console.warn(`[Auth] Token refresh timed out after ${REFRESH_TIMEOUT_MS}ms`);
@@ -114,8 +114,12 @@ async function refreshAccessToken(allowCookieMutation = true): Promise<RefreshRe
   }
 
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      await clearSessionWhenPossible(allowCookieMutation);
+    if (
+      await clearSessionIfRefreshRejected(
+        response,
+        () => clearSessionWhenPossible(allowCookieMutation),
+      )
+    ) {
       return { kind: "unauthorized" };
     }
     console.warn(`[Auth] Token refresh returned HTTP status ${response.status}`);

@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { refreshAuthSession } from "@/lib/auth/client-refresh";
+import {
+  getRefreshFailureUrl,
+  refreshAuthSession,
+} from "@/lib/auth/client-refresh";
 
 export function SessionLoadingSkeleton() {
   return (
@@ -25,8 +28,6 @@ export function SessionLoadingSkeleton() {
 
 export function SessionRefreshBoundary() {
   const router = useRouter();
-  const [retryCount, setRetryCount] = useState(0);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -36,54 +37,23 @@ export function SessionRefreshBoundary() {
         if (!active) return;
         if (result.ok) {
           router.refresh();
-        } else if (result.status === 401 || result.status === 403) {
-          router.refresh();
         } else {
-          setFailed(true);
+          const returnTo = `${window.location.pathname}${window.location.search}`;
+          router.replace(getRefreshFailureUrl(result.status, returnTo));
         }
       })
       .catch((error: unknown) => {
         console.error("[Auth] Unable to refresh session:", error);
-        if (active) setFailed(true);
+        if (active) {
+          const returnTo = `${window.location.pathname}${window.location.search}`;
+          router.replace(getRefreshFailureUrl(503, returnTo));
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [retryCount, router]);
+  }, [router]);
 
-  if (!failed) {
-    return <SessionLoadingSkeleton />;
-  }
-
-  return (
-    <main className="fixed inset-0 z-[100] grid min-h-screen place-items-center bg-background p-6">
-      <section className="w-full max-w-md rounded-2xl border border-border bg-white p-8 text-center">
-        <h1 className="font-heading text-xl font-bold text-text">
-          We couldn&apos;t verify your session
-        </h1>
-        <p className="mt-2 text-sm text-text-secondary">
-          This may be temporary. Your session has not been removed.
-        </p>
-        <div className="mt-6 flex justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setFailed(false);
-              setRetryCount((count) => count + 1);
-            }}
-            className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark"
-          >
-            Try again
-          </button>
-          <a
-            href="/login"
-            className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-text hover:bg-neutral-bg"
-          >
-            Sign in
-          </a>
-        </div>
-      </section>
-    </main>
-  );
+  return <SessionLoadingSkeleton />;
 }

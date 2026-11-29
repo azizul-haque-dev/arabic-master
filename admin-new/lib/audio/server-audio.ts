@@ -2,6 +2,10 @@ import "server-only";
 
 import { getAuthSession, setAuthSession, clearAuthSession } from "@/lib/auth/session";
 import { getBackendApiUrl } from "@/lib/auth/backend-url";
+import {
+  clearSessionIfRefreshRejected,
+  fetchRefreshTokenWithRetry,
+} from "@/lib/auth/refresh-request";
 
 const REFRESH_TIMEOUT_MS = 10_000;
 
@@ -54,16 +58,11 @@ export async function serverApiFetchMultipart(
   if (response.status === 401 && refreshToken) {
     let refreshRes: Response;
     try {
-      refreshRes = await fetch(`${backendUrl}/auth/refresh`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-client-type": "nextjs",
-        },
-        body: JSON.stringify({ refreshToken }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
-      });
+      refreshRes = await fetchRefreshTokenWithRetry(
+        `${backendUrl}/auth/refresh`,
+        refreshToken,
+        REFRESH_TIMEOUT_MS,
+      );
     } catch (error) {
       if (error instanceof Error && error.name === "TimeoutError") {
         console.warn(`[Auth] Audio refresh timed out after ${REFRESH_TIMEOUT_MS}ms`);
@@ -74,8 +73,7 @@ export async function serverApiFetchMultipart(
     }
 
     if (!refreshRes.ok) {
-      if (refreshRes.status === 401 || refreshRes.status === 403) {
-        await clearAuthSession();
+      if (await clearSessionIfRefreshRejected(refreshRes, clearAuthSession)) {
         return response;
       }
       console.warn(`[Auth] Audio refresh returned HTTP status ${refreshRes.status}`);

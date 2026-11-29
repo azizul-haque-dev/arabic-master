@@ -24,3 +24,14 @@ export function refreshAuthSession(): Promise<SessionRefreshResult> {
 
   return refreshRequest;
 }
+
+export function getRefreshFailureUrl(
+  status: number,
+  returnTo: string,
+): string {
+  if (status === 401 || status === 403) {
+    return "/login";
+  }
+
+  return `/session-unavailable?returnTo=${encodeURIComponent(returnTo)}`;
+}
