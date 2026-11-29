@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import {
-  getRefreshFailureUrl,
+  clearClientAuthSession,
   refreshAuthSession,
 } from "./client-refresh";
 
@@ -12,15 +12,6 @@ afterEach(() => {
 });
 
 describe("client session refresh", () => {
-  it("sends rejected sessions to login and temporary failures to recovery", () => {
-    assert.equal(getRefreshFailureUrl(401, "/profile"), "/login");
-    assert.equal(getRefreshFailureUrl(403, "/admin/words"), "/login");
-    assert.equal(
-      getRefreshFailureUrl(503, "/admin/words?page=2"),
-      "/session-unavailable?returnTo=%2Fadmin%2Fwords%3Fpage%3D2",
-    );
-  });
-
   it("shares one in-flight refresh request between loading boundaries", async () => {
     let calls = 0;
     let releaseRequest: (() => void) | undefined;
@@ -41,5 +32,26 @@ describe("client session refresh", () => {
       { ok: true, status: 204 },
       { ok: true, status: 204 },
     ]);
+  });
+
+  it("clears the server-side session with a POST request", async () => {
+    let requestUrl = "";
+    let requestMethod = "";
+    globalThis.fetch = async (input, init) => {
+      requestUrl = String(input);
+      requestMethod = init?.method ?? "";
+      return new Response(null, { status: 204 });
+    };
+
+    await clearClientAuthSession();
+
+    assert.equal(requestUrl, "/api/auth/clear-session");
+    assert.equal(requestMethod, "POST");
+  });
+
+  it("surfaces failures to clear the session", async () => {
+    globalThis.fetch = async () => new Response(null, { status: 500 });
+
+    await assert.rejects(clearClientAuthSession(), /HTTP status 500/);
   });
 });

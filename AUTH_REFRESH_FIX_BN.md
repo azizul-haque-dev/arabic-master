@@ -19,8 +19,8 @@
 - সার্ভার-স্তরের shared token cache ও refresh promise সরানো হয়েছে। প্রতিটি অনুরোধ এখন তার নিজস্ব cookie থেকে token নেয়, ফলে ব্যবহারকারীর credential অন্য অনুরোধের সঙ্গে ভাগ হয় না।
 - `/api/me` ও refresh endpoint-এর browser-facing response থেকে token বাদ দেওয়া হয়েছে। Token server-side/HttpOnly cookie-তেই থাকে।
 - প্রতি কয়েক মিনিটে এবং focus/visibility event-এ অকারণে refresh করার ব্যবস্থা বাদ দেওয়া হয়েছে। Proxy backend refresh করে না; বিদ্যমান `/api/auth/refresh` route তিনটি attempt (১ ও ২ সেকেন্ড বিরতিতে) করে এবং success হলে rotated HttpOnly cookie Route Handler-এ সংরক্ষণ করে।
-- তিনবারের পরও backend যদি `401/403` দেয়, auth cookie মুছে login-এ পাঠানো হয়। Network/timeout/`5xx` failure হলে cookie রাখা হয় এবং recoverable session-unavailable page দেখানো হয়।
-- Home page-এ navbar auth controls সেশন যাচাই/refresh চলাকালে নিজস্ব skeleton দেখায়; protected page-এ refresh চলাকালে full-page skeleton দেখায়।
+- তিনবারের পরও backend যদি `401/403` দেয়, refresh route auth cookie মুছে দেয়। Public page-এ refresh ব্যর্থ হলে মূল page-এ থেকেই navbar guest controls (Login/Sign up) দেখায়; temporary failure-এ cookie রাখা হয়।
+- Protected page-এ refresh বা backend session check ব্যর্থ হলে full-page skeleton-এর পর auth cookie মুছে login-এ পাঠানো হয়। Navbar-এর auth controls সেশন যাচাই/refresh চলাকালে নিজস্ব skeleton দেখায়; public page-এর বাকি অংশ বদলায় না।
 
 ### Google OAuth
 

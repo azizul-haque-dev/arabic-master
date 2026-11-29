@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AdminShell } from "@/components/layout/admin-shell";
+import { ClearSessionBoundary } from "@/components/features/auth/clear-session-boundary";
 import { SessionRefreshBoundary } from "@/components/features/auth/session-refresh-boundary";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
 import {
@@ -20,8 +21,12 @@ async function AdminAuthBoundary({
     return <SessionRefreshBoundary />;
   }
 
-  const { role } = await getCurrentUser();
-  return <AdminShell role={role}>{children}</AdminShell>;
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return <ClearSessionBoundary />;
+  }
+
+  return <AdminShell role={currentUser.role}>{children}</AdminShell>;
 }
 
 function AdminLoadingFallback() {

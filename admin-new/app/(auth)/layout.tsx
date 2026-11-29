@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { AuthShell } from "@/components/layout/auth-shell";
 import {
-  SessionLoadingSkeleton,
   SessionRefreshBoundary,
 } from "@/components/features/auth/session-refresh-boundary";
+import { SessionLoadingSkeleton } from "@/components/features/auth/session-loading-skeleton";
 import {
   getAuthSession,
   isAccessTokenExpiredOrNearExpiry,

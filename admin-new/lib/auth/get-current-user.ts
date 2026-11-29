@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { serverApiFetch } from "./server-api";
 
 export type AdminRole = "ADMIN" | "CONTENT_MANAGER";
@@ -13,29 +12,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export async function getCurrentUser(): Promise<CurrentAdminUser> {
+export async function getCurrentUser(): Promise<CurrentAdminUser | null> {
   let response: Response;
   try {
-    response = await serverApiFetch("/auth/me", { method: "GET" });
+    response = await serverApiFetch("/auth/me", { method: "GET" }, false);
   } catch (error) {
-    const requestHeaders = await headers();
-    const returnTo =
-      requestHeaders.get("x-app-path") || "/admin/arabic-entities";
-    redirect(`/session-unavailable?returnTo=${encodeURIComponent(returnTo)}`);
+    console.error("[Auth] Unable to verify the admin session:", error);
+    return null;
   }
 
-  if (response.status === 401) {
-    redirect("/login");
+  if (response.status === 403) redirect("/403");
+  if (!response.ok) {
+    console.warn(
+      `[Auth] Admin session verification failed with HTTP ${response.status}`,
+    );
+    return null;
   }
-  if (response.status === 503) {
-    const requestHeaders = await headers();
-    const returnTo =
-      requestHeaders.get("x-app-path") || "/admin/arabic-entities";
-    redirect(`/session-unavailable?returnTo=${encodeURIComponent(returnTo)}`);
-  }
-  if (!response.ok) redirect("/403");
 
-  const body: unknown = await response.json();
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (error) {
+    console.error("[Auth] Unable to read the admin session response:", error);
+    return null;
+  }
   const data = isRecord(body) && "data" in body ? body.data : body;
   const user = isRecord(data) && "user" in data ? data.user : data;
   if (

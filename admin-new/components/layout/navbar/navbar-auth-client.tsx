@@ -1,12 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/lib/auth/user-context";
-import {
-  getRefreshFailureUrl,
-  refreshAuthSession,
-} from "@/lib/auth/client-refresh";
+import { refreshAuthSession } from "@/lib/auth/client-refresh";
 import type { SafeUser } from "@/lib/types/auth";
 import type { LearnerOverview } from "@/lib/types/learner";
 import { AuthenticatedNavigation } from "./authenticated-navigation";
@@ -27,6 +24,7 @@ export function NavbarAuthClient({
   const router = useRouter();
   const { user, overview, hasClientOverride, resetClientOverride, setOverview } =
     useUser();
+  const [refreshFailed, setRefreshFailed] = useState(false);
 
   useEffect(() => {
     if (!needsSessionRefresh) return;
@@ -36,18 +34,15 @@ export function NavbarAuthClient({
       .then((result) => {
         if (!active) return;
         if (result.ok) {
+          setRefreshFailed(false);
           router.refresh();
         } else {
-          const returnTo = `${window.location.pathname}${window.location.search}`;
-          router.replace(getRefreshFailureUrl(result.status, returnTo));
+          setRefreshFailed(true);
         }
       })
       .catch((error: unknown) => {
         console.error("[Auth] Unable to refresh navbar session:", error);
-        if (active) {
-          const returnTo = `${window.location.pathname}${window.location.search}`;
-          router.replace(getRefreshFailureUrl(503, returnTo));
-        }
+        if (active) setRefreshFailed(true);
       });
 
     return () => {
@@ -68,10 +63,19 @@ export function NavbarAuthClient({
     }
   }, [initialUser, initialOverview, hasClientOverride, user?.id, resetClientOverride, setOverview]);
 
-  const activeUser = hasClientOverride ? user : initialUser;
-  const activeOverview = hasClientOverride ? overview : initialOverview;
+  const showGuestNavigation = needsSessionRefresh && refreshFailed;
+  const activeUser = showGuestNavigation
+    ? null
+    : hasClientOverride
+      ? user
+      : initialUser;
+  const activeOverview = showGuestNavigation
+    ? null
+    : hasClientOverride
+      ? overview
+      : initialOverview;
 
-  if (needsSessionRefresh) {
+  if (needsSessionRefresh && !refreshFailed) {
     return (
       <div
         className="flex items-center gap-2 lg:justify-self-end"

@@ -25,13 +25,12 @@ export function refreshAuthSession(): Promise<SessionRefreshResult> {
   return refreshRequest;
 }
 
-export function getRefreshFailureUrl(
-  status: number,
-  returnTo: string,
-): string {
-  if (status === 401 || status === 403) {
-    return "/login";
+export async function clearClientAuthSession(): Promise<void> {
+  const response = await fetch("/api/auth/clear-session", {
+    method: "POST",
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    throw new Error(`Session cleanup returned HTTP status ${response.status}`);
   }
-
-  return `/session-unavailable?returnTo=${encodeURIComponent(returnTo)}`;
 }
