@@ -1,12 +1,25 @@
 import { Suspense } from "react";
 import { AdminShell } from "@/components/layout/admin-shell";
+import { SessionRefreshBoundary } from "@/components/features/auth/session-refresh-boundary";
 import { getCurrentUser } from "@/lib/auth/get-current-user";
+import {
+  getAuthSession,
+  isAccessTokenExpiredOrNearExpiry,
+} from "@/lib/auth/session";
 
 async function AdminAuthBoundary({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { accessToken, refreshToken } = await getAuthSession();
+  if (
+    refreshToken &&
+    (!accessToken || isAccessTokenExpiredOrNearExpiry(accessToken, 30))
+  ) {
+    return <SessionRefreshBoundary />;
+  }
+
   const { role } = await getCurrentUser();
   return <AdminShell role={role}>{children}</AdminShell>;
 }

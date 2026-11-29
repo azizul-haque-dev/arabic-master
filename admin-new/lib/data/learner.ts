@@ -16,11 +16,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * and progress. Never placed in a shared cache.
  */
 export const getLearnerOverview = cache(async (): Promise<LearnerOverview | null> => {
-  const { accessToken, refreshToken } = await getAuthSession();
-  if (!accessToken && !refreshToken) {
-    return null;
-  }
-  if ((!accessToken || isAccessTokenExpiredOrNearExpiry(accessToken, 5)) && !refreshToken) {
+  const { accessToken } = await getAuthSession();
+  if (!accessToken || isAccessTokenExpiredOrNearExpiry(accessToken, 30)) {
     return null;
   }
 

@@ -1,9 +1,38 @@
+import { Suspense } from "react";
 import { AuthShell } from "@/components/layout/auth-shell";
+import {
+  SessionLoadingSkeleton,
+  SessionRefreshBoundary,
+} from "@/components/features/auth/session-refresh-boundary";
+import {
+  getAuthSession,
+  isAccessTokenExpiredOrNearExpiry,
+} from "@/lib/auth/session";
+
+async function AuthSessionBoundary({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { accessToken, refreshToken } = await getAuthSession();
+  if (
+    refreshToken &&
+    (!accessToken || isAccessTokenExpiredOrNearExpiry(accessToken, 30))
+  ) {
+    return <SessionRefreshBoundary />;
+  }
+
+  return <AuthShell>{children}</AuthShell>;
+}
 
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <AuthShell>{children}</AuthShell>;
+  return (
+    <Suspense fallback={<SessionLoadingSkeleton />}>
+      <AuthSessionBoundary>{children}</AuthSessionBoundary>
+    </Suspense>
+  );
 }
