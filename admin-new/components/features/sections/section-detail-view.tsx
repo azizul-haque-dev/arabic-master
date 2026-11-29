@@ -245,6 +245,7 @@ export function SectionDetailView({
               <ContentActionBar
                 role={role}
                 status={section.status}
+                isStatusUpdating={isUpdatingStatus}
                 onSaveDraft={
                   section.status === "DRAFT"
                     ? () => handleSetStatus("DRAFT")

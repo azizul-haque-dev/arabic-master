@@ -258,6 +258,7 @@ export function LessonDetailView({
               <ContentActionBar
                 role={role}
                 status={lesson.status}
+                isStatusUpdating={isUpdatingStatus}
                 onSaveDraft={
                   lesson.status === "DRAFT"
                     ? () => handleSetStatus("DRAFT")

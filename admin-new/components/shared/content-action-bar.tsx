@@ -12,6 +12,7 @@ export function ContentActionBar({
   onReject,
   onPublish,
   onCancel,
+  isStatusUpdating = false,
 }: {
   role: AdminRole;
   status: ContentStatus;
@@ -21,6 +22,7 @@ export function ContentActionBar({
   onReject?: () => void;
   onPublish?: () => void;
   onCancel?: () => void;
+  isStatusUpdating?: boolean;
 }) {
   const isAdmin = role === "ADMIN";
 
@@ -48,6 +50,7 @@ export function ContentActionBar({
         <Button
           variant="secondary"
           onClick={onSaveDraft}
+          disabled={isStatusUpdating}
           className="flex-1 min-w-[120px] sm:flex-initial sm:min-w-0"
         >
           Save draft
@@ -58,6 +61,7 @@ export function ContentActionBar({
         <Button
           variant="secondary"
           onClick={onSubmitForReview}
+          disabled={isStatusUpdating}
           className="flex-1 min-w-[140px] sm:flex-initial sm:min-w-0"
         >
           Submit for review
@@ -69,6 +73,7 @@ export function ContentActionBar({
           variant="destructive"
           className="flex-1 min-w-[100px] sm:flex-initial sm:min-w-0 border border-error/30"
           onClick={onReject}
+          disabled={isStatusUpdating}
         >
           Reject
         </Button>
@@ -78,7 +83,8 @@ export function ContentActionBar({
         <Button
           variant="primary"
           onClick={onApprove}
-          className="flex-1 min-w-[100px] sm:flex-initial sm:min-w-0"
+          disabled={isStatusUpdating}
+          className="flex-1 min-w-[100px] cursor-pointer disabled:cursor-not-allowed sm:flex-initial sm:min-w-0"
         >
           Approve
         </Button>
@@ -88,6 +94,7 @@ export function ContentActionBar({
         <Button
           variant="primary"
           onClick={onPublish}
+          disabled={isStatusUpdating}
           className="flex-1 min-w-[100px] sm:flex-initial sm:min-w-0"
         >
           Publish
