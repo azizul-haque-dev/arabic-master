@@ -48,6 +48,28 @@ describe('AI dialect prompts', () => {
     );
   });
 
+  it('uses গ and g for ق across all generated pronunciation prompts', () => {
+    const prompts = [
+      createSaudiTeacherPrompt('قمر')[0].content,
+      createBanglaPronunciationPrompt('قمر')[0].content,
+      createUsageContextPrompt({
+        itemType: 'word',
+        arabicText: 'قمر',
+        meaningEn: 'Moon',
+        meaningBn: 'চাঁদ',
+      })[0].content,
+    ];
+
+    for (const prompt of prompts) {
+      expect(prompt).toContain(
+        'For Arabic ق, write গ in Bangla-script pronunciation and g in English/Latin pronunciation.',
+      );
+      expect(prompt).toContain(
+        'in every pronunciation field and in pronunciation examples embedded in usage explanations, including feminine forms.',
+      );
+    }
+  });
+
   it('keeps regular and feminine pronunciation fields in their matching script', () => {
     const [systemMessage] = createSaudiTeacherPrompt('مرحبا');
 
