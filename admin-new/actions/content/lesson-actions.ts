@@ -23,6 +23,7 @@ import {
   type LessonListResponse,
   type SectionOption,
 } from "@/lib/lessons/api";
+import { splitSentenceBatch } from "@/lib/sentences/split-sentence-batch";
 import type { ContentStatus, Lesson } from "@/lib/types/content";
 
 function toFailure<T>(
@@ -417,10 +418,7 @@ export async function smartAddSentencesToLessonAction(
   const sentences = Array.isArray(sentencesInput)
     ? sentencesInput.map(String).map((s) => s.trim()).filter(Boolean)
     : typeof sentencesInput === "string"
-    ? sentencesInput
-        .split(/[\n,،]+/)
-        .map((s) => s.trim())
-        .filter(Boolean)
+    ? splitSentenceBatch(sentencesInput)
     : [];
 
   if (sentences.length === 0) {

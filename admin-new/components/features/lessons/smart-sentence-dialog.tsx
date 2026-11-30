@@ -92,7 +92,7 @@ export function SmartSentenceDialog({
             <DialogTitle>Smart Add Sentences with AI</DialogTitle>
           </div>
           <DialogDescription>
-            Enter multiple sentences (separated by commas (`,` or `،`) or newlines). If a sentence already exists in the database, it will be linked instantly. If not, AI will automatically generate and save it!
+            Enter one sentence, query, or key per line. Commas stay within each sentence. Existing sentences will be linked; missing sentences will be generated with AI.
           </DialogDescription>
         </DialogHeader>
 
@@ -155,7 +155,7 @@ export function SmartSentenceDialog({
               value={text}
               disabled={isLoading}
               onChange={(e) => setText(e.target.value)}
-              placeholder={"e.g. How are you?, أنا أحب تعلم اللغة العربية\nSNT-1002"}
+              placeholder={"e.g. How are you?\nأنا أحب تعلم اللغة العربية\nSNT-1002"}
               rows={4}
               className="mt-1.5"
             />

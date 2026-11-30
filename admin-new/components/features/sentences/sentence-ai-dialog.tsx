@@ -22,6 +22,7 @@ import {
     type SentenceType,
 } from "@/lib/types/content";
 import { cn } from "@/lib/utils";
+import { splitSentenceBatch } from "@/lib/sentences/split-sentence-batch";
 
 export function SentenceAiDialog({
     open,
@@ -46,10 +47,7 @@ export function SentenceAiDialog({
     const [generatingAction, setGeneratingAction] = useState<"single" | "list" | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    const parsedBatchQueries = query
-        .split(/[\n,]+/)
-        .map((q) => q.trim())
-        .filter((q) => q.length > 0);
+    const parsedBatchQueries = splitSentenceBatch(query);
     const parsedBatchCount = parsedBatchQueries.length;
 
     useEffect(() => {
@@ -138,7 +136,7 @@ export function SentenceAiDialog({
                             : "Generate sentence with AI"}
                     </DialogTitle>
                     <DialogDescription>
-                        Enter Arabic text only. Generate one sentence or a batch (one per line or comma-separated); no extra context or translation is used.
+                        Enter Arabic text only. For a batch, enter one sentence per line; commas stay within the sentence.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-3">
