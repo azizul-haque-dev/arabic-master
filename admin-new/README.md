@@ -47,7 +47,8 @@ can't silently violate the Word→Entity relationship rule.
    `#15803d` / `#14532d` / `#dcfce7` for primary states, with `#f59e0b`
    as the secondary/amber color. These values are the source of truth in
    `app/globals.css`; loading skeletons should consume neutral theme tokens
-   instead of introducing route-specific raw colors.
+   instead of introducing route-specific raw colors. Skeleton blocks use
+   neutral gray (`#e5e7eb` in light mode, `#374151` in dark mode).
 2. **Arabic display font.** Neither doc pins one down. I used **Noto Naskh
    Arabic** (calm, well-supported tashkeel, no licensing issues) — not
    verified against your brand eye, worth a visual check.

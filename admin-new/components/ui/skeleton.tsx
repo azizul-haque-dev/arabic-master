@@ -5,7 +5,7 @@ export function Skeleton({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "block motion-safe:animate-pulse rounded-default bg-neutral-bg",
+        "block motion-safe:animate-pulse rounded-default bg-skeleton",
         className,
       )}
     />

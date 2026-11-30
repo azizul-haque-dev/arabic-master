@@ -44,6 +44,7 @@
 
   --token-neutral-bg: #f1f5f2;
   --token-neutral-text: #171717;
+  --token-skeleton: #e5e7eb;
 
   --token-radius-sm: 4px;
   --token-radius-default: 8px;
@@ -78,6 +79,7 @@
   --color-error-text: var(--token-error-text);
   --color-neutral-bg: var(--token-neutral-bg);
   --color-neutral-text: var(--token-neutral-text);
+  --color-skeleton: var(--token-skeleton);
   --radius-sm: var(--token-radius-sm);
   --radius-default: var(--token-radius-default);
   --radius-md: var(--token-radius-md);
@@ -232,6 +234,7 @@ html[data-theme="dark"] {
   --token-error-text: #fecaca;
   --token-neutral-bg: #222a24;
   --token-neutral-text: #f1f5f2;
+  --token-skeleton: #374151;
 
   --color-primary: var(--token-primary);
   --color-primary-dark: var(--token-primary-dark);
@@ -276,6 +279,7 @@ html[data-theme="dark"] {
   --color-error-text: var(--token-error-text);
   --color-neutral-bg: var(--token-neutral-bg);
   --color-neutral-text: var(--token-neutral-text);
+  --color-skeleton: var(--token-skeleton);
 }
 
 html[data-theme="dark"] .bg-white {
