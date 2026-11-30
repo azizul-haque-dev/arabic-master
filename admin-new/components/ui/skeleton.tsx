@@ -4,7 +4,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "rounded-default bg-neutral-bg",
+        "motion-safe:animate-pulse rounded-default bg-neutral-bg",
         className,
       )}
     />
