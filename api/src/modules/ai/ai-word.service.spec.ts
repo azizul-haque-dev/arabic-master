@@ -42,7 +42,7 @@ describe('AiWordService', () => {
       expect.objectContaining({
         whenToUseEn: 'Say this in reply to تسلم (tislam).',
         whenToUseBn: 'تسلم (তিসলাম) বললে জবাবে এটি বলা হয়।',
-        status: 'APPROVED',
+        status: 'DRAFT',
       }),
       expect.anything(),
     );

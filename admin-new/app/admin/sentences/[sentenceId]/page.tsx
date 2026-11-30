@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { notFound } from "next/navigation";
 import { SentenceDetailView } from "@/components/features/sentences/sentence-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
@@ -11,9 +12,11 @@ export default function SentenceDetailPage({
   params: Promise<{ sentenceId: string }>;
 }) {
   return (
-    <Suspense fallback={<Loading />}>
-      <SentenceDetailData params={params} />
-    </Suspense>
+    <AdminAuthBoundary>
+      <Suspense fallback={<Loading />}>
+        <SentenceDetailData params={params} />
+      </Suspense>
+    </AdminAuthBoundary>
   );
 }
 

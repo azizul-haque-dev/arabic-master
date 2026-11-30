@@ -39,7 +39,7 @@ describe('AiArabicEntityService', () => {
       meaningEnglish: 'Hello',
       pronunciationBangla: 'মারহাবা',
       pronunciationEnglish: 'marhaban',
-      status: 'APPROVED',
+      status: 'DRAFT',
       createdById: admin.userId,
     });
     expect(result).toEqual({ entity, created: true });

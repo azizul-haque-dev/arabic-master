@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { SentenceListView } from "@/components/features/sentences/sentence-list-view";
 import { getShortSentencesForAdmin } from "@/lib/sentences/data";
 import { contentListQuerySchema, queryFromUnknown } from "@/lib/content/validation";
@@ -12,9 +13,11 @@ interface PageProps {
 
 export default function ShortSentencesPage({ searchParams }: PageProps) {
   return (
-    <Suspense fallback={<Loading />}>
-      <ShortSentenceListData searchParams={searchParams} />
-    </Suspense>
+    <AdminAuthBoundary>
+      <Suspense fallback={<Loading />}>
+        <ShortSentenceListData searchParams={searchParams} />
+      </Suspense>
+    </AdminAuthBoundary>
   );
 }
 

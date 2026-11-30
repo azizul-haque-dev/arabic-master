@@ -333,9 +333,7 @@ export function SentenceFormDialog({
                                     ? "Saving…"
                                     : isEditing
                                       ? "Save changes"
-                                      : role === "ADMIN"
-                                        ? "Approve & create"
-                                        : "Save draft"}
+                                      : "Save draft"}
                             </Button>
                         </div>
                     </div>

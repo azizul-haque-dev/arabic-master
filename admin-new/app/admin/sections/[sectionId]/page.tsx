@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { notFound } from "next/navigation";
 import { SectionDetailView } from "@/components/features/sections/section-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
@@ -11,9 +12,11 @@ export default function SectionDetailPage({
   params: Promise<{ sectionId: string }>;
 }) {
   return (
-    <Suspense fallback={<Loading />}>
-      <SectionDetailData params={params} />
-    </Suspense>
+    <AdminAuthBoundary>
+      <Suspense fallback={<Loading />}>
+        <SectionDetailData params={params} />
+      </Suspense>
+    </AdminAuthBoundary>
   );
 }
 

@@ -168,7 +168,7 @@ export function WordFormDialog({
       pronunciationBangla: formValues.pronunciationBangla,
       pronunciationEnglish: formValues.pronunciationEnglish,
       hasAudio: false,
-      status: role === "ADMIN" ? "APPROVED" : "DRAFT",
+      status: "DRAFT",
       wordUsageCount: 0,
       sentenceUsageCount: 0,
       conversationUsageCount: 0,
@@ -393,9 +393,7 @@ export function WordFormDialog({
                     ? "Saving…"
                     : isEditing
                       ? "Save changes"
-                      : role === "ADMIN"
-                        ? "Approve & create"
-                        : "Save draft"}
+                      : "Save draft"}
                 </Button>
               </div>
             </div>

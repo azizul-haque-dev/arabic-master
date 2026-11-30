@@ -24,7 +24,7 @@ describe('WordService.create', () => {
     vi.restoreAllMocks();
   });
 
-  it('creates Admin-authored words and new entities as APPROVED', async () => {
+  it('creates Admin-authored words and new entities as DRAFT', async () => {
     const entity = { id: 'entity-1' } as Awaited<
       ReturnType<typeof ArabicEntityRepository.findByNormalizedText>
     >;
@@ -57,10 +57,10 @@ describe('WordService.create', () => {
     );
 
     expect(createEntity).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'APPROVED', createdById: admin.userId }),
+      expect.objectContaining({ status: 'DRAFT', createdById: admin.userId }),
     );
     expect(insertWord).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'APPROVED', createdById: admin.userId }),
+      expect.objectContaining({ status: 'DRAFT', createdById: admin.userId }),
       expect.anything(),
     );
   });

@@ -247,7 +247,7 @@ export function EntityFormDialog({
                     handleClose(false);
                   }}
                 >
-                  {role === "ADMIN" ? "Approve & create" : "Save draft"}
+                  Save draft
                 </Button>
               </div>
             </>

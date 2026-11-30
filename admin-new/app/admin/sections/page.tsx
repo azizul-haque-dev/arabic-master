@@ -1,13 +1,16 @@
 import { Suspense } from "react";
+import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { SectionListView } from "@/components/features/sections/section-list-view";
 import { getSectionsForAdmin, getCourseOptionsForAdmin } from "@/lib/sections/data";
 import Loading from "./loading";
 
 export default function SectionsPage() {
   return (
-    <Suspense fallback={<Loading />}>
-      <SectionListData />
-    </Suspense>
+    <AdminAuthBoundary>
+      <Suspense fallback={<Loading />}>
+        <SectionListData />
+      </Suspense>
+    </AdminAuthBoundary>
   );
 }
 

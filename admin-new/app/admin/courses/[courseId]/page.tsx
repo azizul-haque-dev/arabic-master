@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { notFound } from "next/navigation";
 import { CourseDetailView } from "@/components/features/courses/course-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
@@ -11,9 +12,11 @@ export default function CourseDetailPage({
   params: Promise<{ courseId: string }>;
 }) {
   return (
-    <Suspense fallback={<Loading />}>
-      <CourseDetailData params={params} />
-    </Suspense>
+    <AdminAuthBoundary>
+      <Suspense fallback={<Loading />}>
+        <CourseDetailData params={params} />
+      </Suspense>
+    </AdminAuthBoundary>
   );
 }
 

@@ -129,7 +129,7 @@ describe('ArabicEntityService', () => {
   });
 
   describe('create', () => {
-    it('defaults Admin-created entities to APPROVED', async () => {
+    it('defaults Admin-created entities to DRAFT', async () => {
       vi.spyOn(ArabicEntityRepository, 'findByNormalizedText').mockResolvedValue(null);
       const create = vi
         .spyOn(ArabicEntityRepository, 'create')
@@ -139,7 +139,7 @@ describe('ArabicEntityService', () => {
 
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({
-          status: ContentStatus.APPROVED,
+          status: ContentStatus.DRAFT,
           createdById: mockAdminUser.userId,
         }),
       );

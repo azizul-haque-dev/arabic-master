@@ -35,7 +35,7 @@ describe('SentenceService.resolveWithAi', () => {
       vi.restoreAllMocks();
     });
 
-    it('creates Admin-authored sentences and new entities as APPROVED', async () => {
+    it('creates Admin-authored sentences and new entities as DRAFT', async () => {
       const entity = { id: 'entity-1' } as Awaited<
         ReturnType<typeof ArabicEntityRepository.findByNormalizedText>
       >;
@@ -71,11 +71,11 @@ describe('SentenceService.resolveWithAi', () => {
       );
 
       expect(createEntity).toHaveBeenCalledWith(
-        expect.objectContaining({ status: 'APPROVED', createdById: admin.userId }),
+        expect.objectContaining({ status: 'DRAFT', createdById: admin.userId }),
       );
       expect(insertSentence).toHaveBeenCalledWith(
         expect.objectContaining({
-          status: 'APPROVED',
+          status: 'DRAFT',
           createdById: admin.userId,
         }),
         expect.anything(),

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
+import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { ConversationDetailView } from "@/components/features/conversations/conversation-detail-view";
 import { mockConversations } from "@/lib/mock-data/conversations";
 import Loading from "./loading";
@@ -27,8 +28,10 @@ export default function ConversationDetailPage({
   params: Promise<{ conversationId: string }>;
 }) {
   return (
-    <Suspense fallback={<Loading />}>
-      <ConversationDetailData params={params} />
-    </Suspense>
+    <AdminAuthBoundary>
+      <Suspense fallback={<Loading />}>
+        <ConversationDetailData params={params} />
+      </Suspense>
+    </AdminAuthBoundary>
   );
 }

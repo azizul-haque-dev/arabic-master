@@ -7,8 +7,8 @@ import {
 } from './content-workflow.util.js';
 
 describe('defaultContentStatus', () => {
-  it('defaults Admin-created content to APPROVED', () => {
-    expect(defaultContentStatus('ADMIN')).toBe('APPROVED');
+  it('defaults Admin-created content to DRAFT', () => {
+    expect(defaultContentStatus('ADMIN')).toBe('DRAFT');
   });
 
   it('keeps Content Manager-created content in DRAFT', () => {

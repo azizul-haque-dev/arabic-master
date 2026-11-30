@@ -57,7 +57,7 @@ export function ConversationListView() {
       conversationKey: generateNextConversationKey(conversations),
       ...values,
       turns: [],
-      status: role === "ADMIN" ? "APPROVED" : "DRAFT",
+      status: "DRAFT",
       createdBy: role === "ADMIN" ? "You (Admin)" : "You (Content Manager)",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { EntityListView } from "@/components/features/arabic-entities/entity-list-view";
 import { getArabicEntitiesForAdmin } from "@/lib/arabic-entities/data";
 import { arabicEntityListQuerySchema, queryFromUnknown } from "@/lib/content/validation";
@@ -10,9 +11,11 @@ interface PageProps {
 
 export default function ArabicEntitiesPage({ searchParams }: PageProps) {
   return (
-    <Suspense fallback={<Loading />}>
-      <EntityListData searchParams={searchParams} />
-    </Suspense>
+    <AdminAuthBoundary>
+      <Suspense fallback={<Loading />}>
+        <EntityListData searchParams={searchParams} />
+      </Suspense>
+    </AdminAuthBoundary>
   );
 }
 
