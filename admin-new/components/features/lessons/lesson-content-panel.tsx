@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus, Trash2, ChevronUp, ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { DeleteConfirmationDialog } from "@/components/shared/delete-confirmation-dialog";
@@ -8,6 +9,29 @@ import type { LessonContentItem } from "@/lib/types/content";
 
 type StatusFilter = "all" | "approved" | "not-approved";
 type AudioFilter = "all" | "with" | "without";
+
+function parseStatusFilter(value: string | null): StatusFilter {
+    return value === "approved" || value === "not-approved" ? value : "all";
+}
+
+function parseAudioFilter(value: string | null): AudioFilter {
+    return value === "with" || value === "without" ? value : "all";
+}
+
+function updateFilterUrl(key: string | undefined, value: string, defaultValue: string) {
+    if (!key) return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (value === defaultValue) params.delete(key);
+    else params.set(key, value);
+
+    const query = params.toString();
+    const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+        window.history.replaceState(null, "", nextUrl);
+    }
+}
 
 export function LessonContentPanel({
     items,
@@ -22,6 +46,7 @@ export function LessonContentPanel({
     onReorder,
     extraAction,
     reviewFilters = false,
+    filterParamPrefix,
 }: {
     /** Already filtered to a single content type and sorted by `order`. */
     items: LessonContentItem[];
@@ -36,11 +61,15 @@ export function LessonContentPanel({
     onReorder: (reordered: LessonContentItem[]) => void;
     extraAction?: React.ReactNode;
     reviewFilters?: boolean;
+    filterParamPrefix?: "word" | "sentence";
 }) {
+    const searchParams = useSearchParams();
     const [addOpen, setAddOpen] = useState(false);
     const [itemToRemove, setItemToRemove] = useState<LessonContentItem | null>(null);
-    const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-    const [audioFilter, setAudioFilter] = useState<AudioFilter>("all");
+    const statusParam = filterParamPrefix ? `${filterParamPrefix}Status` : undefined;
+    const audioParam = filterParamPrefix ? `${filterParamPrefix}Audio` : undefined;
+    const statusFilter = parseStatusFilter(statusParam ? searchParams.get(statusParam) : null);
+    const audioFilter = parseAudioFilter(audioParam ? searchParams.get(audioParam) : null);
 
     const visibleItems = useMemo(
         () =>
@@ -90,7 +119,13 @@ export function LessonContentPanel({
                         <select
                             aria-label="Filter by approval status"
                             value={statusFilter}
-                            onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+                            onChange={(event) => {
+                                updateFilterUrl(
+                                    statusParam,
+                                    parseStatusFilter(event.target.value),
+                                    "all",
+                                );
+                            }}
                             className="h-9 rounded-default border border-border-strong bg-white px-3 text-sm text-text"
                         >
                             <option value="all">All statuses</option>
@@ -103,7 +138,13 @@ export function LessonContentPanel({
                         <select
                             aria-label="Filter by audio"
                             value={audioFilter}
-                            onChange={(event) => setAudioFilter(event.target.value as AudioFilter)}
+                            onChange={(event) => {
+                                updateFilterUrl(
+                                    audioParam,
+                                    parseAudioFilter(event.target.value),
+                                    "all",
+                                );
+                            }}
                             className="h-9 rounded-default border border-border-strong bg-white px-3 text-sm text-text"
                         >
                             <option value="all">All audio</option>

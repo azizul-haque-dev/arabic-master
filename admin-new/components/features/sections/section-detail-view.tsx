@@ -58,7 +58,12 @@ export function SectionDetailView({
     try {
       const res = await updateSectionStatusAction(section.id, status, rejectionReason);
       if (res.success) {
-        setSection(res.data);
+        setSection((prev) => ({
+          ...prev,
+          status: res.data.status,
+          rejectionReason: res.data.rejectionReason,
+          updatedAt: res.data.updatedAt,
+        }));
         router.refresh();
       } else {
         setActionError(res.error);

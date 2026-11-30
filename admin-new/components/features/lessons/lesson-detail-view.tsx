@@ -60,7 +60,12 @@ export function LessonDetailView({
     try {
       const res = await updateLessonStatusAction(lesson.id, status, rejectionReason);
       if (res.success) {
-        setLesson((prev) => ({ ...prev, ...res.data }));
+        setLesson((prev) => ({
+          ...prev,
+          status: res.data.status,
+          rejectionReason: res.data.rejectionReason,
+          updatedAt: res.data.updatedAt,
+        }));
         router.refresh();
       } else {
         setActionError(res.error);
@@ -316,6 +321,7 @@ export function LessonDetailView({
             onRemove={handleRemoveItem}
             onReorder={(reordered) => handleReorderType("WORD", reordered)}
             reviewFilters
+            filterParamPrefix="word"
             extraAction={
               <div className="flex flex-1 gap-2">
                 <button
@@ -368,6 +374,7 @@ export function LessonDetailView({
             onRemove={handleRemoveItem}
             onReorder={(reordered) => handleReorderType("SENTENCE", reordered)}
             reviewFilters
+            filterParamPrefix="sentence"
             extraAction={
               <div className="flex flex-1 gap-2">
                 <button
