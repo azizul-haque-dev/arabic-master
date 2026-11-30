@@ -93,11 +93,20 @@ export function SentenceListView({
     const [generationPendingId, setGenerationPendingId] = useState<string | null>(null);
     const [generationCheck, setGenerationCheck] = useState(0);
     const [deleteTarget, setDeleteTarget] = useState<Sentence | null>(null);
-    const firstListEffect = useRef(true);
+    const listRequestKey = JSON.stringify([
+        page,
+        rawPageValue,
+        search,
+        status,
+        category,
+        effectiveSentenceType,
+        searchParamsString,
+        refreshToken,
+    ]);
+    const lastListRequestKey = useRef(listRequestKey);
 
     useEffect(() => {
-        if (firstListEffect.current) {
-            firstListEffect.current = false;
+        if (lastListRequestKey.current === listRequestKey) {
             if (rawPageValue !== null && String(page) !== rawPageValue) {
                 replaceSentenceListUrl({
                     page: page > 1 ? String(page) : undefined,
@@ -105,6 +114,7 @@ export function SentenceListView({
             }
             return;
         }
+        lastListRequestKey.current = listRequestKey;
         let active = true;
 
         listSentencesAction({
@@ -158,6 +168,7 @@ export function SentenceListView({
         effectiveSentenceType,
         searchParamsString,
         refreshToken,
+        listRequestKey,
     ]);
 
     useEffect(() => {
