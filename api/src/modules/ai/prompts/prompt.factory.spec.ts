@@ -28,6 +28,23 @@ describe('AI dialect prompts', () => {
     expect(systemMessage.content).not.toContain('مرحبا');
   });
 
+  it('uses the saved category as authoritative context during word regeneration', () => {
+    const [systemMessage, userMessage] = createSaudiTeacherPrompt(
+      'سيدة',
+      'Directions & Navigation',
+    );
+
+    expect(userMessage.content).toBe(
+      'Arabic text: سيدة\nExisting category: Directions & Navigation',
+    );
+    expect(systemMessage.content).toContain(
+      'treat it as authoritative context for disambiguating meanings',
+    );
+    expect(systemMessage.content).toContain(
+      'return that exact category. Do not change or translate the Arabic text.',
+    );
+  });
+
   it('requests Najdi and Hijazi distinctions in the matching Bangla and English fields', () => {
     const [systemMessage] = createSaudiTeacherPrompt('مرحبا');
 

@@ -5,6 +5,7 @@ import { Role } from '../../database/drizzle/enums.js';
 import type { RequestUser } from '../auth/auth.types.js';
 import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
 import { WordRepository } from './word.repository.js';
+import { wordQueue } from './word.queue.js';
 import { WordService } from './word.service.js';
 
 vi.mock('./word.queue.js', () => ({
@@ -61,6 +62,36 @@ describe('WordService.create', () => {
     expect(insertWord).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'APPROVED', createdById: admin.userId }),
       expect.anything(),
+    );
+  });
+});
+
+describe('WordService.regenerateWithAi', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('marks full regeneration to preserve the existing category', async () => {
+    const word = {
+      id: 'word-1',
+      arabicText: 'سيدة',
+      entity: { arabicText: 'سيدة' },
+      category: 'Directions & Navigation',
+    } as NonNullable<Awaited<ReturnType<typeof WordRepository.findDetailedById>>>;
+    vi.spyOn(WordRepository, 'findDetailedById').mockResolvedValue(word);
+    vi.spyOn(wordQueue, 'getJob').mockResolvedValue(undefined);
+    const addJob = vi.spyOn(wordQueue, 'add').mockResolvedValue({} as never);
+
+    await WordService.regenerateWithAi('word-1');
+
+    expect(addJob).toHaveBeenCalledWith(
+      'process-word',
+      {
+        wordId: 'word-1',
+        arabicText: 'سيدة',
+        preserveCategory: true,
+      },
+      { jobId: 'word-1' },
     );
   });
 });

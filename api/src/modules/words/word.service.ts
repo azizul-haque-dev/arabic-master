@@ -435,7 +435,7 @@ export const WordService = {
 
     await wordQueue.add(
       'process-word',
-      { wordId: word.id, arabicText },
+      { wordId: word.id, arabicText, preserveCategory: true },
       { jobId: word.id },
     );
 

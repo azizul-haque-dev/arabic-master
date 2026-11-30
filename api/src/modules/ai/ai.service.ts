@@ -101,8 +101,11 @@ export function createAiService() {
   const modelNames = buildModelCandidates(env.AI_MODEL_NAME);
 
   return {
-    async generateContent(query: string): Promise<AiResponse> {
-      const prompt = createSaudiTeacherPrompt(query);
+    async generateContent(
+      query: string,
+      categoryContext?: string,
+    ): Promise<AiResponse> {
+      const prompt = createSaudiTeacherPrompt(query, categoryContext);
 
       return runWithModelFallback(modelNames, query, async (modelName) => {
         const generator =
@@ -219,8 +222,10 @@ function getAiService() {
 }
 
 export const AiService = {
-  generateContent: (query: string): Promise<AiResponse> =>
-    getAiService().generateContent(query),
+  generateContent: (
+    query: string,
+    categoryContext?: string,
+  ): Promise<AiResponse> => getAiService().generateContent(query, categoryContext),
   generateBanglaPronunciation: (query: string): Promise<string> =>
     getAiService().generateBanglaPronunciation(query),
   generateUsageContext: (

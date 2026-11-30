@@ -45,6 +45,55 @@ describe('WordProcessor', () => {
     );
   });
 
+  it('uses and preserves the saved category during full regeneration', async () => {
+    const category = 'Directions & Navigation';
+    const updateWord = vi.fn().mockResolvedValue(undefined);
+    const words = {
+      findById: vi.fn().mockResolvedValue({
+        entityId: 'entity-1',
+        category,
+      }),
+      update: updateWord,
+    } as unknown as WordRepository;
+    const entities = {
+      updatePronunciation: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ArabicEntityRepository;
+    const ai = {
+      generateContent: vi.fn().mockResolvedValue({
+        meaningEn: 'straight ahead',
+        meaningBn: 'সোজা সামনে',
+        pronunciationEn: 'sida',
+        pronunciationBn: 'সিদা',
+        feminineEn: 'Same for both genders',
+        feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+        whenToUseEn: 'Use for giving directions.',
+        whenToUseBn: 'দিকনির্দেশ দিতে ব্যবহার করুন।',
+        category: 'Numbers',
+      }),
+    } as unknown as AiService;
+    const job = {
+      name: 'process-word',
+      data: {
+        wordId: 'word-1',
+        arabicText: 'سيدة',
+        preserveCategory: true,
+      },
+    } as unknown as Job<WordJobData>;
+
+    await WordProcessor.process(job, { words, entities, ai });
+
+    expect(ai.generateContent).toHaveBeenCalledWith('سيدة', category);
+    expect(updateWord).toHaveBeenCalledWith(
+      'word-1',
+      expect.objectContaining({
+        meaningEn: 'straight ahead',
+        meaningBn: 'সোজা সামনে',
+        category,
+      }),
+    );
+    expect(updateWord.mock.calls[0][1]).not.toHaveProperty('arabicText');
+  });
+
   it('updates only the bilingual usage fields during targeted regeneration', async () => {
     const word = {
       id: 'word-1',

@@ -111,43 +111,47 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
       if (!result.success) {
         setGenerateError(result.error);
         setGenerateMessage(null);
-        setIsGenerating(false);
         return;
       }
 
-      let attempts = 0;
-      const interval = setInterval(async () => {
-        attempts += 1;
-        try {
-          const fresh = await getWordAction(word.id);
-          if (fresh.success && fresh.data) {
-            const hasMeaning =
-              Boolean(fresh.data.meaningEnglish?.trim()) &&
-              Boolean(fresh.data.meaningBangla?.trim());
-            if (hasMeaning || attempts >= 15) {
-              clearInterval(interval);
-              setWord(fresh.data);
-              setIsGenerating(false);
-              setGenerateMessage(
-                hasMeaning
-                  ? "AI generation completed successfully!"
-                  : "Generation is still running in background. Please refresh in a moment.",
-              );
-              router.refresh();
-            }
-          }
-        } catch {
-          if (attempts >= 15) {
-            clearInterval(interval);
-            setIsGenerating(false);
-          }
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        const status = await getWordAiJobStatusAction(result.data.jobId);
+        if (!status.success) {
+          setGenerateError(status.error);
+          setGenerateMessage(null);
+          return;
         }
-      }, 2000);
+        if (status.data.state === "failed") {
+          setGenerateError(
+            status.data.failedReason || "AI could not regenerate this word.",
+          );
+          setGenerateMessage(null);
+          return;
+        }
+        if (status.data.state === "completed") {
+          const fresh = await getWordAction(word.id);
+          if (!fresh.success) {
+            setGenerateError(fresh.error);
+            setGenerateMessage(null);
+            return;
+          }
+          setWord(fresh.data);
+          setGenerateMessage("AI generation completed successfully!");
+          router.refresh();
+          return;
+        }
+      }
+
+      setGenerateMessage(
+        "Generation is still running in the background. Please refresh in a moment.",
+      );
     } catch (cause) {
       setGenerateError(
         cause instanceof Error ? cause.message : "Failed to queue AI generation.",
       );
       setGenerateMessage(null);
+    } finally {
       setIsGenerating(false);
     }
   }

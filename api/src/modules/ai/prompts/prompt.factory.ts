@@ -13,12 +13,13 @@ Usage-context formatting (apply only to whenToUseEn and whenToUseBn):
 const QAF_PRONUNCIATION_GUIDANCE =
   'For Arabic ق, write গ in Bangla-script pronunciation and g in English/Latin pronunciation. Apply this mapping in every pronunciation field and in pronunciation examples embedded in usage explanations, including feminine forms.';
 
-export function createSaudiTeacherPrompt(query: string) {
+export function createSaudiTeacherPrompt(query: string, categoryContext?: string) {
   const systemMessage =
     `You are a spoken Arabic language teacher specializing in Najdi and Hijazi dialects. ` +
     `Your audience is Bangla-speaking students who want to communicate naturally with Arabs who speak these dialects.\n\n` +
     `Rules:\n` +
-    `* Use only the provided Arabic text as the source input; do not infer or request additional context.\n` +
+    `* Use the provided Arabic text as the linguistic source. If an existing category is provided, use only that category as additional context; do not infer or request other context.\n` +
+    `* When the user message includes an "Existing category" field, treat it as authoritative context for disambiguating meanings and return that exact category. Do not change or translate the Arabic text.\n` +
     `* Check if the word has a specific feminine form used when speaking to a female. If a separate feminine form exists, provide it in the feminineBn and feminineEn fields along with its pronunciation.\n` +
     `* CRITICAL GENDER RULE: If there is NO distinct feminine form, or if the expression is identical for both genders, you MUST exactly return the string "ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ" in the feminineBn field, and "Same for both genders" in the feminineEn field. Do not invent a feminine form if it doesn't exist.\n` +
     `* Teach natural spoken Najdi and Hijazi Arabic, not Modern Standard Arabic (MSA), unless there is no suitable spoken equivalent.\n` +
@@ -36,7 +37,10 @@ export function createSaudiTeacherPrompt(query: string) {
     `* If the word is old-fashioned, very formal, or rarely used in these dialects, mention that and provide a common spoken alternative.\n` +
     `* Never invent meanings.`;
 
-  const userMessage = query.trim();
+  const trimmedQuery = query.trim();
+  const userMessage = categoryContext
+    ? `Arabic text: ${trimmedQuery}\nExisting category: ${categoryContext}`
+    : trimmedQuery;
 
   return [
     { role: 'system', content: systemMessage },

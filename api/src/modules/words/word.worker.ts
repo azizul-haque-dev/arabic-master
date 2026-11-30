@@ -17,6 +17,7 @@ import { WordRepository } from './word.repository.js';
 export interface WordJobData {
   wordId: string;
   arabicText: string;
+  preserveCategory?: boolean;
 }
 
 export const WordProcessor = {
@@ -106,11 +107,21 @@ export const WordProcessor = {
     }
     const arabicText = rawText.trim();
 
-    const result = await ai.generateContent(arabicText);
-    const category = isValidCategory(result.category)
-      ? result.category
-      : DEFAULT_CATEGORY;
-    if (category !== result.category) {
+    const preserveCategory = job.data.preserveCategory === true;
+    const categoryContext = preserveCategory ? word.category : undefined;
+    const result = preserveCategory
+      ? await ai.generateContent(arabicText, categoryContext)
+      : await ai.generateContent(arabicText);
+    const category = preserveCategory
+      ? word.category
+      : isValidCategory(result.category)
+        ? result.category
+        : DEFAULT_CATEGORY;
+    if (preserveCategory && category !== result.category) {
+      log.warn(
+        `AI returned category "${result.category}" for word ${wordId}; preserving saved category "${category}"`,
+      );
+    } else if (!preserveCategory && !isValidCategory(result.category)) {
       log.warn(
         `AI returned unknown category "${result.category}" for word ${wordId}`,
       );
