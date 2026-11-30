@@ -43,13 +43,11 @@ can't silently violate the Word→Entity relationship rule.
 
 ## Decisions you should sanity-check
 
-1. **Color token conflict.** Your Phase 3 prompt specified `#0F766E` /
-   `#115E59` / `#CCFBF1` / `#F59E0B`. `Design.md` (your stated single
-   source of truth) specifies `#0e7a5d` / `#0a5c46` / `#98f5d1` /
-   `#d97706`. I used **Design.md's values** in `app/globals.css` for
-   consistency with the rest of the app. If you actually want the newer
-   emerald palette from this prompt, say so and I'll repoint the tokens —
-   it's a one-file change.
+1. **Final admin color palette.** The established admin palette is
+   `#15803d` / `#14532d` / `#dcfce7` for primary states, with `#f59e0b`
+   as the secondary/amber color. These values are the source of truth in
+   `app/globals.css`; loading skeletons should consume neutral theme tokens
+   instead of introducing route-specific raw colors.
 2. **Arabic display font.** Neither doc pins one down. I used **Noto Naskh
    Arabic** (calm, well-supported tashkeel, no licensing issues) — not
    verified against your brand eye, worth a visual check.
