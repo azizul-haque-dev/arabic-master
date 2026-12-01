@@ -193,7 +193,8 @@ export function ConversationListView() {
           columns={columns}
           rows={filtered}
           rowKey={(c) => c.id}
-          onRowClick={(c) => router.push(`/conversations/${c.id}`)}
+          getRowHref={(c) => `/admin/conversations/${c.id}`}
+          onRowClick={(c) => router.push(`/admin/conversations/${c.id}`)}
           renderMobileCard={(c) => (
             <div className="flex flex-col gap-2">
               <div className="flex items-start justify-between">

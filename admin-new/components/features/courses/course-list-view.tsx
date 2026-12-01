@@ -284,6 +284,7 @@ export function CourseListView({
             columns={columns}
             rows={courses}
             rowKey={(c) => c.id}
+            getRowHref={(c) => `/admin/courses/${c.id}`}
             onRowClick={(c) => router.push(`/admin/courses/${c.id}`)}
             renderMobileCard={(c) => (
               <div className="flex flex-col gap-2">

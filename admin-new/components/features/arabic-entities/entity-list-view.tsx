@@ -441,6 +441,7 @@ export function EntityListView({
           columns={columns}
           rows={entities}
           rowKey={(e) => e.id}
+          getRowHref={(e) => `/admin/arabic-entities/${e.id}`}
           onRowClick={(e) => router.push(`/admin/arabic-entities/${e.id}`)}
           selectable={role === "ADMIN"}
           selectedIds={selectedIds}

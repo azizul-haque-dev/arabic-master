@@ -10,7 +10,7 @@ export default function NotFound() {
             title="Course not found"
             description="This course doesn't exist or may have been deleted."
             action={
-                <Link href="/courses">
+                <Link href="/admin/courses">
                     <Button variant="secondary">Back to Courses</Button>
                 </Link>
             }

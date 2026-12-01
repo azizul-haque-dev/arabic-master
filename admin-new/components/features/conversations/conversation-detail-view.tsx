@@ -63,7 +63,7 @@ export function ConversationDetailView({
         className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"
         aria-label="Breadcrumb"
       >
-        <Link href="/conversations" className="hover:text-[var(--color-text)]">
+        <Link href="/admin/conversations" className="hover:text-[var(--color-text)]">
           Conversations
         </Link>
         <ChevronRight className="h-3 w-3" aria-hidden="true" />

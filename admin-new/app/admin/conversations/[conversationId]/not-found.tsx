@@ -10,7 +10,7 @@ export default function NotFound() {
       title="Conversation not found"
       description="This conversation doesn't exist or may have been deleted."
       action={
-        <Link href="/conversations">
+        <Link href="/admin/conversations">
           <Button variant="secondary">Back to Conversations</Button>
         </Link>
       }

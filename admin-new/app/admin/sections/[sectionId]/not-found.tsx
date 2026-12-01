@@ -10,7 +10,7 @@ export default function NotFound() {
             title="Section not found"
             description="This section doesn't exist or may have been deleted."
             action={
-                <Link href="/sections">
+                <Link href="/admin/sections">
                     <Button variant="secondary">Back to Sections</Button>
                 </Link>
             }

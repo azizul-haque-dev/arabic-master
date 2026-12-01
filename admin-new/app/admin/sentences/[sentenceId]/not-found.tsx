@@ -10,7 +10,7 @@ export default function NotFound() {
             title="Sentence not found"
             description="This sentence doesn't exist or may have been deleted."
             action={
-                <Link href="/sentences">
+                <Link href="/admin/sentences">
                     <Button variant="secondary">Back to Sentences</Button>
                 </Link>
             }

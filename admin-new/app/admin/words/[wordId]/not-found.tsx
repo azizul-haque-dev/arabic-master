@@ -10,7 +10,7 @@ export default function NotFound() {
       title="Word not found"
       description="This word doesn't exist or may have been deleted."
       action={
-        <Link href="/words">
+        <Link href="/admin/words">
           <Button variant="secondary">Back to Words</Button>
         </Link>
       }
