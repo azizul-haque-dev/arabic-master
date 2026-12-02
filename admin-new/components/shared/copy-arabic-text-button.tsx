@@ -1,16 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function CopyArabicTextButton({ text }: { text: string }) {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    },
+    [],
+  );
 
   async function handleCopy() {
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = null;
+
     try {
       await navigator.clipboard.writeText(text);
       setCopyStatus("copied");
+      resetTimerRef.current = setTimeout(() => {
+        setCopyStatus("idle");
+        resetTimerRef.current = null;
+      }, 2500);
     } catch {
       setCopyStatus("error");
     }
