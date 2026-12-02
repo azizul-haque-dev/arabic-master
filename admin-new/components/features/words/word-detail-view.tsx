@@ -10,6 +10,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
+import { CopyArabicTextButton } from "@/components/shared/copy-arabic-text-button";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { WordFormDialog } from "@/components/features/words/word-form-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -317,9 +318,12 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p dir="rtl" lang="ar" className="font-arabic text-4xl leading-relaxed text-text">
-            {word.arabicText}
-          </p>
+          <div className="flex items-start gap-2">
+            <p dir="rtl" lang="ar" className="font-arabic text-4xl leading-relaxed text-text">
+              {word.arabicText}
+            </p>
+            <CopyArabicTextButton text={word.arabicText} />
+          </div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="text-xs text-text-muted">Word · {word.wordKey}</span>
             <ContentStatusBadge status={word.status} />

@@ -17,6 +17,7 @@ import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { SentenceFormDialog } from "@/components/features/sentences/sentence-form-dialog";
 import { SentenceTypeBadge } from "@/components/features/sentences/sentence-type-badge";
 import { SentenceWordLinker } from "@/components/features/sentences/sentence-word-linker";
+import { CopyArabicTextButton } from "@/components/shared/copy-arabic-text-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -339,9 +340,12 @@ export function SentenceDetailView({
 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                    <p dir="rtl" lang="ar" className="font-arabic text-3xl leading-loose text-text">
-                        {sentence.arabicText || "Arabic text is not included in this API response."}
-                    </p>
+                    <div className="flex items-start gap-2">
+                        <p dir="rtl" lang="ar" className="font-arabic text-3xl leading-loose text-text">
+                            {sentence.arabicText || "Arabic text is not included in this API response."}
+                        </p>
+                        <CopyArabicTextButton text={sentence.arabicText} />
+                    </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                         <span className="text-xs font-medium text-text-secondary">Sentence · {sentence.sentenceKey}</span>
                         <ContentStatusBadge status={sentence.status} />

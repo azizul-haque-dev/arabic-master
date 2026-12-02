@@ -13,6 +13,7 @@ import { SentenceAiDialog } from "@/components/features/sentences/sentence-ai-di
 import { SentenceFilterBar } from "@/components/features/sentences/sentence-filter-bar";
 import { SentenceTypeBadge } from "@/components/features/sentences/sentence-type-badge";
 import { Pagination } from "@/components/shared/pagination";
+import { CopyArabicTextButton } from "@/components/shared/copy-arabic-text-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -279,9 +280,12 @@ export function SentenceListView({
             header: "Arabic",
             cell: (sentence) => (
                 <div>
-                    <p dir="rtl" lang="ar" className="font-arabic text-lg leading-relaxed text-text">
-                        {sentence.arabicText || "—"}
-                    </p>
+                    <div className="flex items-start gap-2">
+                        <p dir="rtl" lang="ar" className="font-arabic text-lg leading-relaxed text-text">
+                            {sentence.arabicText || "—"}
+                        </p>
+                        <CopyArabicTextButton text={sentence.arabicText} />
+                    </div>
                     <p className="text-xs text-text-muted">{sentence.sentenceKey}</p>
                 </div>
             ),

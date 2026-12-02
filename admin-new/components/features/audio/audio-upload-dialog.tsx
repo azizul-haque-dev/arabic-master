@@ -32,6 +32,7 @@ import { validateAudioFile } from "@/lib/audio/validate-audio-file";
 import { uploadEntityAudio } from "@/lib/audio/audio-client";
 import { AudioApiError, type EntityAudio } from "@/lib/audio/types";
 import { mapAudioError } from "@/lib/audio/map-audio-error";
+import { CopyArabicTextButton } from "@/components/shared/copy-arabic-text-button";
 
 export interface AudioUploadDialogProps {
   open: boolean;
@@ -273,14 +274,11 @@ export function AudioUploadDialog({
             <p className="text-xs font-medium text-text-muted">Target Entity</p>
             <p className="text-xs font-mono text-text-secondary">{entityId}</p>
           </div>
-          <div className="text-right">
-            <span
-              dir="rtl"
-              lang="ar"
-              className="font-arabic text-2xl font-semibold text-text"
-            >
+          <div className="flex items-center gap-2 text-right">
+            <span dir="rtl" lang="ar" className="font-arabic text-2xl font-semibold text-text">
               {entityLabel}
             </span>
+            <CopyArabicTextButton text={entityLabel} />
           </div>
         </div>
 

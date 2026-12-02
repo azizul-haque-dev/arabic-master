@@ -10,6 +10,7 @@ import { ContentActionBar } from "@/components/shared/content-action-bar";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { RelationshipPanel } from "@/components/features/arabic-entities/relationship-panel";
 import { EntityFormDialog } from "@/components/features/arabic-entities/entity-form-dialog";
+import { CopyArabicTextButton } from "@/components/shared/copy-arabic-text-button";
 import {
   EntityAiDialog,
   type EntityAiQueuedResult,
@@ -122,9 +123,12 @@ export function EntityDetailView({ initialEntity }: { initialEntity: ArabicEntit
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
           <div>
-            <p dir="rtl" lang="ar" className="font-arabic text-4xl leading-relaxed text-text">
-              {entity.arabicText}
-            </p>
+            <div className="flex items-start gap-2">
+              <p dir="rtl" lang="ar" className="font-arabic text-4xl leading-relaxed text-text">
+                {entity.arabicText}
+              </p>
+              <CopyArabicTextButton text={entity.arabicText} />
+            </div>
             <div className="mt-2 flex items-center gap-2">
               <span className="text-xs text-text-muted">Arabic Entity · {entity.entityKey}</span>
               <ContentStatusBadge status={entity.status} />
