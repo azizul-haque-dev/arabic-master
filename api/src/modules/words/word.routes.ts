@@ -57,8 +57,7 @@ wordRoutes.post(
 wordRoutes.post(
   '/:id/regenerate-usage',
   ...staff,
-  params,
-  validate({ body: regenerateWordUsageSchema }),
+  validate({ params: idParamSchema, body: regenerateWordUsageSchema }),
   WordController.regenerateUsageContext,
 );
 wordRoutes.post(
