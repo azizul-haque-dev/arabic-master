@@ -137,3 +137,25 @@ export async function deleteEntityAudio(
     throw new AudioApiError(res.status, errorMsg);
   }
 }
+
+export async function generateEntityAudio(
+  entityId: string,
+  options: { variant?: string; regenerate?: boolean } = {}
+): Promise<EntityAudio> {
+  const url = `/api/arabic-entities/${encodeURIComponent(entityId)}/audio/generate`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      variant: (options.variant || "DEFAULT").trim().toUpperCase(),
+      regenerate: options.regenerate ?? false,
+    }),
+  });
+  const json = await res.json().catch(() => null);
+
+  if (!res.ok || !json?.success) {
+    const extracted = extractErrorMessage(json);
+    throw new AudioApiError(res.status, mapAudioError(res.status, extracted));
+  }
+  return json.data as EntityAudio;
+}

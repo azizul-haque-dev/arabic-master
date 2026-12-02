@@ -19,6 +19,17 @@ export const entityAudioParamSchema = z.strictObject({
 });
 export type EntityAudioParam = z.infer<typeof entityAudioParamSchema>;
 
+export const generateEntityAudioSchema = z.strictObject({
+  variant: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Za-z0-9_-]{1,32}$/, 'Variant must be 1-32 alphanumeric characters, hyphens, or underscores')
+    .default('DEFAULT'),
+  regenerate: z.boolean().default(false),
+});
+export type GenerateEntityAudioInput = z.infer<typeof generateEntityAudioSchema>;
+
 export const listArabicEntityQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),

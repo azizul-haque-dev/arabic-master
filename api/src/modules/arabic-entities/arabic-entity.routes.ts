@@ -4,6 +4,7 @@ import { authorize } from '../../common/middleware/authorize.js';
 import { parseAudioUpload } from '../../common/middleware/audio-upload.js';
 import { validate } from '../../common/middleware/validate.js';
 import { idParamSchema } from '../../common/schemas.js';
+import { limit } from '../../common/middleware/rate-limit.js';
 import { Role } from '../../database/drizzle/enums.js';
 import {
   generateContentSchema,
@@ -16,6 +17,7 @@ import {
   listArabicEntityQuerySchema,
   updateArabicEntitySchema,
   updateArabicEntityStatusSchema,
+  generateEntityAudioSchema,
 } from './arabic-entity.schemas.js';
 
 const arabicEntityRoutes = Router();
@@ -59,6 +61,15 @@ arabicEntityRoutes.post(
   idParams,
   parseAudioUpload,
   ArabicEntityController.uploadAudio,
+);
+
+// Generate AI pronunciation audio (POST /api/v1/arabic-entities/:id/audio/generate)
+arabicEntityRoutes.post(
+  '/:id/audio/generate',
+  ...staff,
+  limit(15),
+  validate({ params: idParamSchema, body: generateEntityAudioSchema }),
+  ArabicEntityController.generateAudio,
 );
 
 // Get audio metadata & playback URL for an Arabic entity (GET /api/v1/arabic-entities/:id/audio?variant=DEFAULT)

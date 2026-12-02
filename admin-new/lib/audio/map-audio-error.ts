@@ -48,6 +48,10 @@ export function mapAudioError(statusCode: number, customMessage?: string | null)
       return "এই entity-তে audio যোগ বা পরিবর্তন করার অনুমতি নেই। Content Manager শুধুমাত্র Draft বা Rejected অবস্থায় পরিবর্তন করতে পারে। (Permission denied)";
     case 404:
       return "Arabic Entity বা এই variant-এর audio রেকর্ডটি আর নেই। (Entity or audio variant not found)";
+    case 409:
+      return "অডিও ইতিমধ্যেই আছে বা একটি generation একই entity-তে চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন। (Audio already exists or generation is in progress)";
+    case 429:
+      return "অতিরিক্ত generate request পাঠানো হয়েছে। একটু পরে আবার চেষ্টা করুন। (Too many generation requests)";
     case 413:
       return "অডিও ফাইলটি অনুমোদিত সীমার (১০MB) চেয়ে বড়। অনুগ্রহ করে ছোট ফাইল আপলোড করুন। (File exceeds 10MB limit)";
     case 415:

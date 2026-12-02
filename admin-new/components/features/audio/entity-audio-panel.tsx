@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { deleteEntityAudio } from "@/lib/audio/audio-client";
+import { deleteEntityAudio, generateEntityAudio } from "@/lib/audio/audio-client";
 import type { EntityAudio } from "@/lib/audio/types";
 import { AudioUploadDialog } from "./audio-upload-dialog";
 import { useEntityAudio } from "./use-entity-audio";
@@ -50,6 +50,7 @@ export function EntityAudioPanel({
   const [selectedVariantForUpload, setSelectedVariantForUpload] = useState<string>("DEFAULT");
   const [deleteTarget, setDeleteTarget] = useState<EntityAudio | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [generatingVariant, setGeneratingVariant] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Track playback retry per variant to avoid infinite retry loops
@@ -89,6 +90,24 @@ export function EntityAudioPanel({
     }
   };
 
+  const handleGenerate = async (variant = "DEFAULT", regenerate = false) => {
+    if (!canEdit || generatingVariant) return;
+
+    setGeneratingVariant(variant);
+    setActionError(null);
+    try {
+      await generateEntityAudio(entityId, { variant, regenerate });
+      await refetch();
+      onAudioChange?.();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Failed to generate pronunciation audio."
+      );
+    } finally {
+      setGeneratingVariant(null);
+    }
+  };
+
   const existingVariants = audios.map((a) => a.variant);
 
   return (
@@ -108,16 +127,34 @@ export function EntityAudioPanel({
         </div>
 
         {canEdit && status !== "loading" ? (
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={() => handleOpenUpload(audios.length === 0 ? "DEFAULT" : "")}
-            className="self-start sm:self-auto min-h-[36px]"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            {audios.length > 0 ? "Replace audio" : "Add Audio"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {audios.length === 0 ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => void handleGenerate("DEFAULT", false)}
+                disabled={generatingVariant !== null}
+                className="min-h-[36px]"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${generatingVariant === "DEFAULT" ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+                {generatingVariant === "DEFAULT" ? "Generating..." : "Generate Audio (AI)"}
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant={audios.length === 0 ? "outline" : "primary"}
+              size="sm"
+              onClick={() => handleOpenUpload(audios.length === 0 ? "DEFAULT" : "")}
+              className="min-h-[36px]"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {audios.length > 0 ? "Replace audio" : "Add Audio"}
+            </Button>
+          </div>
         ) : null}
       </div>
 
@@ -188,16 +225,32 @@ export function EntityAudioPanel({
           description="This entity does not have any pronunciation audio recordings uploaded yet."
           action={
             canEdit ? (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => handleOpenUpload("DEFAULT")}
-                className="min-h-[44px]"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Upload Pronunciation Audio
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void handleGenerate("DEFAULT", false)}
+                  disabled={generatingVariant !== null}
+                  className="min-h-[44px]"
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${generatingVariant === "DEFAULT" ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  {generatingVariant === "DEFAULT" ? "Generating..." : "Generate Audio (AI)"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleOpenUpload("DEFAULT")}
+                  className="min-h-[44px]"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Upload Pronunciation Audio
+                </Button>
+              </div>
             ) : null
           }
           className="py-8"
@@ -247,6 +300,20 @@ export function EntityAudioPanel({
               {/* Action buttons (Replace / Delete) */}
               {canEdit ? (
                 <div className="flex items-center justify-end gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleGenerate(audio.variant, true)}
+                    disabled={generatingVariant !== null}
+                    className="text-xs min-h-[36px]"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${generatingVariant === audio.variant ? "animate-spin" : ""}`}
+                      aria-hidden="true"
+                    />
+                    {generatingVariant === audio.variant ? "Re-generating..." : "Re-generate"}
+                  </Button>
                   <Button
                     type="button"
                     variant="ghost"

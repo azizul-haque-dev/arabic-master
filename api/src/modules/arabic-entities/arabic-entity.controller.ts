@@ -9,6 +9,7 @@ import type {
   ListArabicEntityQuery,
   UpdateArabicEntityInput,
   UpdateArabicEntityStatusInput,
+  GenerateEntityAudioInput,
 } from './arabic-entity.schemas.js';
 import { ArabicEntityService } from './arabic-entity.service.js';
 import { AiArabicEntityService } from '../ai/ai-arabic-entity.service.js';
@@ -89,6 +90,17 @@ export const ArabicEntityController = {
       req.auth!,
     );
 
+    ok(res, audioResource, 201);
+  },
+
+  generateAudio: async (req: Request, res: Response) => {
+    const targetId = id(req);
+    const body = bodyOf<GenerateEntityAudioInput>(req);
+    const audioResource = await ArabicEntityService.generateAudio(
+      targetId,
+      body,
+      req.auth!,
+    );
     ok(res, audioResource, 201);
   },
 

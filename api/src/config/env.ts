@@ -50,6 +50,17 @@ const EnvSchema = z.object({
     .positive()
     .default(10 * 1024 * 1024),
   R2_PRESIGNED_EXPIRES_IN: z.coerce.number().int().positive().default(3600),
+
+  // ElevenLabs Text-to-Speech
+  ELEVENLABS_API_KEY: z.string().trim().min(1).optional(),
+  ELEVENLABS_VOICE_ID: z.string().trim().default('YCN2uLvOoKxKJtRmeub3'),
+  ELEVENLABS_MODEL_ID: z.string().trim().default('eleven_v4'),
+  ELEVENLABS_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(5000)
+    .max(60000)
+    .default(25000),
 }).superRefine((data, ctx) => {
   if (data.NODE_ENV === 'production') {
     if (!data.R2_ACCESS_KEY_ID) {

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import {
   assertEditable,
   defaultContentStatus,
@@ -26,6 +27,8 @@ import type {
   ListArabicEntityQuery,
   UpdateArabicEntityInput,
 } from './arabic-entity.schemas.js';
+import { RedisService } from '../../database/redis.service.js';
+import { TtsService } from './tts.service.js';
 
 export interface AudioResourceResponse {
   id: string;
@@ -133,6 +136,164 @@ export const ArabicEntityService = {
     }
     const entity = await this.resolveEntity(idOrKey);
     return ArabicEntityRepository.delete(entity.id);
+  },
+
+  async generateAudio(
+    idOrKey: string,
+    input: { variant: string; regenerate: boolean },
+    user: RequestUser,
+  ): Promise<AudioResourceResponse> {
+    const entity = await this.resolveEntity(idOrKey);
+    assertEditable(entity.status, user.role);
+
+    const variant = input.variant || 'DEFAULT';
+    const lockKey = `tts-lock:${entity.id}:${variant}`;
+    const lockId = randomUUID();
+    const acquired = await RedisService.client.set(
+      lockKey,
+      lockId,
+      'EX',
+      45,
+      'NX',
+    );
+    if (acquired !== 'OK') {
+      throw new ConflictError(
+        'Audio generation is already in progress for this entity and variant.',
+      );
+    }
+
+    try {
+      const existingAudio =
+        await ArabicEntityAudioRepository.findByEntityIdAndVariant(
+          entity.id,
+          variant,
+        );
+      if (existingAudio && !input.regenerate) {
+        throw new ConflictError(
+          'Audio already exists for this variant. Use re-generate to replace it.',
+        );
+      }
+
+      const generated = await TtsService.synthesizeArabic(entity.arabicText);
+      const newObjectKey = r2StorageService.generateObjectKey(
+        entity.id,
+        variant,
+        generated.extension,
+      );
+      const downloadFileName = buildAudioDownloadFilename(
+        entity.pronunciationEnglish,
+        entity.id,
+        variant,
+        generated.extension,
+      );
+
+      const uploadResult = await r2StorageService.uploadAudio({
+        key: newObjectKey,
+        entityId: entity.id,
+        variant,
+        extension: generated.extension,
+        body: generated.buffer,
+        mimeType: generated.mimeType,
+        sizeBytes: generated.fileSizeBytes,
+        downloadFileName,
+      });
+
+      let savedRecord: typeof schema.arabicEntityAudio.$inferSelect;
+      try {
+        savedRecord = await withTransaction(async (tx) => {
+          const record = await ArabicEntityAudioRepository.upsert(
+            {
+              entityId: entity.id,
+              objectKey: newObjectKey,
+              mimeType: generated.mimeType,
+              fileSizeBytes: generated.fileSizeBytes,
+              variant,
+              speaker: generated.speaker,
+              createdById: user.userId,
+            },
+            tx,
+          );
+
+          if (variant === 'DEFAULT') {
+            await ArabicEntityAudioRepository.updateEntityAudioUrl(
+              entity.id,
+              uploadResult.playbackUrl,
+              tx,
+            );
+          }
+          return record;
+        });
+      } catch (dbErr: unknown) {
+        logger.error(
+          { err: dbErr, entityId: entity.id, objectKey: newObjectKey },
+          'Database error after ElevenLabs R2 audio upload. Initiating cleanup.',
+        );
+        try {
+          await r2StorageService.deleteObject(newObjectKey);
+        } catch (cleanupErr: unknown) {
+          logger.error(
+            { err: cleanupErr, entityId: entity.id, objectKey: newObjectKey },
+            'Failed to clean up orphaned generated R2 audio object.',
+          );
+        }
+        throw dbErr;
+      }
+
+      if (existingAudio && existingAudio.objectKey !== newObjectKey) {
+        try {
+          await r2StorageService.deleteObject(existingAudio.objectKey);
+        } catch (oldDeleteErr: unknown) {
+          logger.warn(
+            {
+              err: oldDeleteErr,
+              entityId: entity.id,
+              oldObjectKey: existingAudio.objectKey,
+            },
+            'Failed to delete superseded generated audio object.',
+          );
+        }
+      }
+
+      logger.info(
+        {
+          entityId: entity.id,
+          entityKey: entity.entityKey,
+          variant,
+          userId: user.userId,
+          regenerate: input.regenerate,
+          fileSizeBytes: generated.fileSizeBytes,
+        },
+        'ElevenLabs pronunciation audio generated.',
+      );
+
+      return {
+        id: savedRecord.id,
+        entityId: entity.id,
+        entityKey: entity.entityKey,
+        variant: savedRecord.variant,
+        speaker: savedRecord.speaker,
+        mimeType: savedRecord.mimeType,
+        fileSizeBytes: savedRecord.fileSizeBytes,
+        objectKey: savedRecord.objectKey,
+        playbackUrl: uploadResult.playbackUrl,
+        createdAt: savedRecord.createdAt,
+        updatedAt: savedRecord.updatedAt,
+      };
+    } finally {
+      try {
+        await RedisService.client.eval(
+          'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end',
+          1,
+          lockKey,
+          lockId,
+        );
+      } catch (unlockErr: unknown) {
+        logger.warn(
+          { err: unlockErr, entityId: entity.id, variant },
+          'Failed to release ElevenLabs generation lock.',
+        );
+      }
+    }
   },
 
   /**
