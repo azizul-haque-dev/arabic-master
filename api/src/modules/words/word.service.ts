@@ -21,6 +21,7 @@ import { WordRepository } from './word.repository.js';
 import type {
   CreateWordInput,
   ListWordQuery,
+  RegenerateWordUsageInput,
   UpdateWordInput,
 } from './word.schemas.js';
 
@@ -286,15 +287,14 @@ export const WordService = {
     };
   },
 
-  async regenerateUsageContext(id: string) {
+  async regenerateUsageContext(id: string, input: RegenerateWordUsageInput) {
     const word = await WordRepository.findDetailedById(id);
     if (!word) throw new NotFoundError('Word not found');
 
-    const arabicText = word.arabicText || word.entity?.arabicText;
-    if (!arabicText) {
+    if (!input.arabicText) {
       throw new ConflictError('Word does not have associated Arabic text');
     }
-    if (!isArabicText(arabicText)) {
+    if (!isArabicText(input.arabicText)) {
       throw new ConflictError('Word does not have valid Arabic text');
     }
 
@@ -320,7 +320,11 @@ export const WordService = {
 
     await wordQueue.add(
       'regenerate-word-usage',
-      { wordId: word.id, arabicText },
+      {
+        wordId: word.id,
+        arabicText: input.arabicText,
+        usageContext: input,
+      },
       { jobId: word.id },
     );
 

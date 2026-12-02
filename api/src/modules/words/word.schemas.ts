@@ -27,6 +27,23 @@ export const createWordSchema = z.strictObject({
 });
 export const updateWordSchema = createWordSchema.partial();
 
+export const regenerateWordUsageSchema = z.discriminatedUnion('contextMode', [
+  z.strictObject({
+    contextMode: z.literal('with-context'),
+    arabicText: text,
+    meaningEn: z.string(),
+    meaningBn: z.string(),
+    pronunciationEn: z.string(),
+    pronunciationBn: z.string(),
+    feminineEn: z.string(),
+    feminineBn: z.string(),
+  }),
+  z.strictObject({
+    contextMode: z.literal('without-context'),
+    arabicText: text,
+  }),
+]);
+
 export const listWordQuerySchema = z.strictObject({
   ...paginationShape,
   category: category.optional(),
@@ -38,4 +55,5 @@ export const listWordQuerySchema = z.strictObject({
 
 export type CreateWordInput = z.infer<typeof createWordSchema>;
 export type UpdateWordInput = z.infer<typeof updateWordSchema>;
+export type RegenerateWordUsageInput = z.infer<typeof regenerateWordUsageSchema>;
 export type ListWordQuery = z.infer<typeof listWordQuerySchema>;

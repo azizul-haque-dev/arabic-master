@@ -101,6 +101,10 @@ describe('WordProcessor', () => {
       entity: { arabicText: 'أنا' },
       meaningEn: 'I',
       meaningBn: 'আমি',
+      pronunciationEn: 'ana',
+      pronunciationBn: 'আনা',
+      feminineEn: 'Same for both genders',
+      feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
     } as unknown as NonNullable<
       Awaited<ReturnType<typeof WordRepository.findDetailedById>>
     >;
@@ -127,6 +131,10 @@ describe('WordProcessor', () => {
       arabicText: 'أنا',
       meaningEn: 'I',
       meaningBn: 'আমি',
+      pronunciationEn: 'ana',
+      pronunciationBn: 'আনা',
+      feminineEn: 'Same for both genders',
+      feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
     });
     expect(update).toHaveBeenCalledOnce();
     expect(update).toHaveBeenCalledWith(
@@ -140,6 +148,103 @@ describe('WordProcessor', () => {
     expect(updatedFields.sort()).toEqual(
       ['updatedAt', 'whenToUseBn', 'whenToUseEn'].sort(),
     );
+  });
+
+  it('uses the submitted context snapshot for usage regeneration', async () => {
+    const word = {
+      id: 'word-1',
+      arabicText: 'أنا',
+      entity: { arabicText: 'أنا' },
+      meaningEn: 'Database meaning',
+      meaningBn: 'ডাটাবেস অর্থ',
+    } as unknown as NonNullable<
+      Awaited<ReturnType<typeof WordRepository.findDetailedById>>
+    >;
+    const update = vi.fn();
+    const words = {
+      findDetailedById: vi.fn().mockResolvedValue(word),
+      update,
+    } as unknown as WordRepository;
+    const ai = {
+      generateUsageContext: vi.fn().mockResolvedValue({
+        whenToUseEn: 'Use it when referring to yourself.',
+        whenToUseBn: 'নিজের কথা বলার সময় এটি ব্যবহার করুন।',
+      }),
+    } as unknown as AiService;
+    const job = {
+      name: 'regenerate-word-usage',
+      data: {
+        wordId: 'word-1',
+        arabicText: 'أنا',
+        usageContext: {
+          contextMode: 'with-context',
+          arabicText: 'أنا',
+          meaningEn: 'I',
+          meaningBn: 'আমি',
+          pronunciationEn: 'ana',
+          pronunciationBn: 'আনা',
+          feminineEn: 'Same for both genders',
+          feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+        },
+      },
+    } as Job<WordJobData>;
+
+    await WordProcessor.process(job, { words, ai });
+
+    expect(ai.generateUsageContext).toHaveBeenCalledWith({
+      itemType: 'word',
+      arabicText: 'أنا',
+      meaningEn: 'I',
+      meaningBn: 'আমি',
+      pronunciationEn: 'ana',
+      pronunciationBn: 'আনা',
+      feminineEn: 'Same for both genders',
+      feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+    });
+  });
+
+  it('sends only Arabic text when usage regeneration omits context', async () => {
+    const word = {
+      id: 'word-1',
+      arabicText: 'أنا',
+      entity: { arabicText: 'أنا' },
+      meaningEn: 'I',
+      meaningBn: 'আমি',
+      pronunciationEn: 'ana',
+      pronunciationBn: 'আনা',
+      feminineEn: 'Same for both genders',
+      feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+    } as unknown as NonNullable<
+      Awaited<ReturnType<typeof WordRepository.findDetailedById>>
+    >;
+    const words = {
+      findDetailedById: vi.fn().mockResolvedValue(word),
+      update: vi.fn(),
+    } as unknown as WordRepository;
+    const ai = {
+      generateUsageContext: vi.fn().mockResolvedValue({
+        whenToUseEn: 'Use it when referring to yourself.',
+        whenToUseBn: 'নিজের কথা বলার সময় এটি ব্যবহার করুন।',
+      }),
+    } as unknown as AiService;
+    const job = {
+      name: 'regenerate-word-usage',
+      data: {
+        wordId: 'word-1',
+        arabicText: 'أنا',
+        usageContext: {
+          contextMode: 'without-context',
+          arabicText: 'أنا',
+        },
+      },
+    } as Job<WordJobData>;
+
+    await WordProcessor.process(job, { words, ai });
+
+    expect(ai.generateUsageContext).toHaveBeenCalledWith({
+      itemType: 'word',
+      arabicText: 'أنا',
+    });
   });
 
   it('updates only Bangla pronunciation during targeted regeneration', async () => {

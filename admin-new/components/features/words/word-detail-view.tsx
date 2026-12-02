@@ -16,6 +16,14 @@ import { WordFormDialog } from "@/components/features/words/word-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   getWordAction,
   getWordAiJobStatusAction,
   regenerateWordAction,
@@ -25,6 +33,7 @@ import {
   updateWordStatusAction,
 } from "@/actions/content/word-actions";
 import type { ArabicEntity, ContentStatus, Word, WordFormValues } from "@/lib/types/content";
+import type { WordUsageRegenerationInput } from "@/lib/content/validation";
 import { WORD_TYPE_LABEL } from "@/lib/types/content";
 import { useRole } from "@/lib/role-context";
 import { buildWordUpdatePayload } from "@/lib/words/api";
@@ -79,6 +88,9 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
   const [generateMessage, setGenerateMessage] = useState<string | null>(null);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [isRegeneratingUsage, setIsRegeneratingUsage] = useState(false);
+  const [usageDialogOpen, setUsageDialogOpen] = useState(false);
+  const [usageContextMode, setUsageContextMode] =
+    useState<WordUsageRegenerationInput["contextMode"]>("with-context");
   const [usageMessage, setUsageMessage] = useState<string | null>(null);
   const [usageError, setUsageError] = useState<string | null>(null);
   const [isRegeneratingBanglaPronunciation, setIsRegeneratingBanglaPronunciation] =
@@ -157,14 +169,29 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
     }
   }
 
-  const handleRegenerateUsage = useCallback(async () => {
+  const handleRegenerateUsage = useCallback(async (
+    contextMode: WordUsageRegenerationInput["contextMode"],
+  ) => {
     if (isRegeneratingUsage || isGenerating) return;
     setIsRegeneratingUsage(true);
     setUsageMessage("Usage regeneration queued. Waiting for the updated content…");
     setUsageError(null);
 
     try {
-      const queued = await regenerateWordUsageAction(word.id);
+      const input: WordUsageRegenerationInput =
+        contextMode === "with-context"
+          ? {
+              contextMode,
+              arabicText: word.arabicText,
+              meaningEn: word.meaningEnglish,
+              meaningBn: word.meaningBangla,
+              pronunciationEn: word.pronunciationEnglish,
+              pronunciationBn: word.pronunciationBangla,
+              feminineEn: word.feminineEnglish,
+              feminineBn: word.feminineBangla,
+            }
+          : { contextMode, arabicText: word.arabicText };
+      const queued = await regenerateWordUsageAction(word.id, input);
       if (!queued.success) {
         setUsageMessage(null);
         setUsageError(queued.error);
@@ -211,7 +238,7 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
     } finally {
       setIsRegeneratingUsage(false);
     }
-  }, [isGenerating, isRegeneratingUsage, router, word.id]);
+  }, [isGenerating, isRegeneratingUsage, router, word]);
 
   const handleRegenerateBanglaPronunciation = useCallback(async () => {
     if (
@@ -299,7 +326,7 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
     }
 
     autoRegenerateUsageStarted.current = true;
-    void handleRegenerateUsage();
+    void handleRegenerateUsage("with-context");
   }, [
     handleRegenerateUsage,
     initialWord.whenToUseBangla,
@@ -469,7 +496,10 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
                   isRegeneratingUsage ||
                   isRegeneratingBanglaPronunciation
                 }
-                onClick={() => void handleRegenerateUsage()}
+                onClick={() => {
+                  setUsageContextMode("with-context");
+                  setUsageDialogOpen(true);
+                }}
               >
                 {isRegeneratingUsage ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -610,6 +640,77 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
           </section>
         </div>
       </div>
+
+      <Dialog
+        open={usageDialogOpen}
+        onOpenChange={(open) => {
+          if (isRegeneratingUsage) return;
+          if (open) setUsageContextMode("with-context");
+          setUsageDialogOpen(open);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Regenerate “When to use”</DialogTitle>
+            <DialogDescription>
+              Choose what information AI should use to regenerate the usage explanation.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2" role="radiogroup" aria-label="Word context">
+            <label className="flex cursor-pointer items-start gap-3 rounded-default border border-border p-3 hover:border-border-strong">
+              <input
+                type="radio"
+                name="word-usage-context"
+                value="with-context"
+                checked={usageContextMode === "with-context"}
+                onChange={() => setUsageContextMode("with-context")}
+                className="mt-1 h-4 w-4 accent-primary"
+              />
+              <span>
+                <span className="block text-sm font-medium text-text">With context</span>
+                <span className="block text-xs text-text-secondary">
+                  Include the meanings, pronunciations, and feminine forms.
+                </span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-default border border-border p-3 hover:border-border-strong">
+              <input
+                type="radio"
+                name="word-usage-context"
+                value="without-context"
+                checked={usageContextMode === "without-context"}
+                onChange={() => setUsageContextMode("without-context")}
+                className="mt-1 h-4 w-4 accent-primary"
+              />
+              <span>
+                <span className="block text-sm font-medium text-text">Without context</span>
+                <span className="block text-xs text-text-secondary">
+                  Use only the Arabic word.
+                </span>
+              </span>
+            </label>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setUsageDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={isRegeneratingUsage || isGenerating}
+              onClick={() => {
+                setUsageDialogOpen(false);
+                void handleRegenerateUsage(usageContextMode);
+              }}
+            >
+              Regenerate
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <WordFormDialog open={editOpen} onOpenChange={setEditOpen} initialWord={word} onSave={handleSave} />
       <RejectionDialog

@@ -12,6 +12,7 @@ import { WordController } from './word.controller.js';
 import {
   createWordSchema,
   listWordQuerySchema,
+  regenerateWordUsageSchema,
   updateWordSchema,
 } from './word.schemas.js';
 
@@ -57,6 +58,7 @@ wordRoutes.post(
   '/:id/regenerate-usage',
   ...staff,
   params,
+  validate({ body: regenerateWordUsageSchema }),
   WordController.regenerateUsageContext,
 );
 wordRoutes.post(

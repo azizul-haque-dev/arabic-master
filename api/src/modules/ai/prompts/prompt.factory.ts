@@ -3,6 +3,7 @@ Usage-context formatting (apply only to whenToUseEn and whenToUseBn):
 - Give a simple, natural explanation of when and why the expression is used.
 - If the expression is commonly used as a reply, explicitly say so in both whenToUse fields and name the common word, phrase, or question it responds to. Include multiple common triggers when supported by the expression and meaning; do not invent uncertain triggers.
 - If the reply is specifically to an Arabic word, phrase, or question, include that exact Arabic trigger and its pronunciation in the usage explanation. Use Latin-letter pronunciation in English and Bangla-script pronunciation in Bangla, for example: "شكرًا (shukran)" / "شكرًا (শুকরান)". Do not guess the trigger or its pronunciation.
+- Use any supplied meaning, pronunciation, and feminine-form details as authoritative context. If only Arabic text is supplied, infer cautiously and do not invent unsupported details.
 - Do not mention dialects, dialect names, regions, or compare varieties.
 - Use this as an adaptable style example for a shared greeting:
   English: "Arabs use this daily as a warm greeting when meeting someone or welcoming them."
@@ -104,8 +105,12 @@ ${query}
 export interface UsageContextPromptInput {
   itemType: 'word' | 'sentence';
   arabicText: string;
-  meaningEn: string;
-  meaningBn: string;
+  meaningEn?: string;
+  meaningBn?: string;
+  pronunciationEn?: string;
+  pronunciationBn?: string;
+  feminineEn?: string;
+  feminineBn?: string;
 }
 
 export function createUsageContextPrompt(input: UsageContextPromptInput) {
@@ -124,11 +129,25 @@ ${USAGE_CONTEXT_GUIDANCE}
 - Return only the requested usage-context fields.
 `.trim();
 
-  const userMessage = `
-Arabic ${input.itemType}: ${input.arabicText}
-Meaning in English: ${input.meaningEn}
-Meaning in Bangla: ${input.meaningBn}
-`.trim();
+  const userMessage = [
+    `Arabic ${input.itemType}: ${input.arabicText}`,
+    input.meaningEn?.trim() ? `Meaning in English: ${input.meaningEn}` : null,
+    input.meaningBn?.trim() ? `Meaning in Bangla: ${input.meaningBn}` : null,
+    input.pronunciationEn?.trim()
+      ? `Pronunciation in English: ${input.pronunciationEn}`
+      : null,
+    input.pronunciationBn?.trim()
+      ? `Pronunciation in Bangla: ${input.pronunciationBn}`
+      : null,
+    input.feminineEn?.trim()
+      ? `Feminine form / pronunciation in English: ${input.feminineEn}`
+      : null,
+    input.feminineBn?.trim()
+      ? `Feminine form / pronunciation in Bangla: ${input.feminineBn}`
+      : null,
+  ]
+    .filter((line): line is string => line !== null)
+    .join('\n');
 
   return [
     { role: 'system', content: systemMessage },

@@ -9,6 +9,7 @@ import type {
 import type {
   CreateWordInput,
   ListWordQuery,
+  RegenerateWordUsageInput,
   UpdateWordInput,
 } from './word.schemas.js';
 import { WordService } from './word.service.js';
@@ -44,7 +45,14 @@ export const WordController = {
   regenerate: async (req: Request, res: Response) =>
     ok(res, await WordService.regenerateWithAi(id(req)), 202),
   regenerateUsageContext: async (req: Request, res: Response) =>
-    ok(res, await WordService.regenerateUsageContext(id(req)), 202),
+    ok(
+      res,
+      await WordService.regenerateUsageContext(
+        id(req),
+        bodyOf<RegenerateWordUsageInput>(req),
+      ),
+      202,
+    ),
   regenerateBanglaPronunciation: async (req: Request, res: Response) =>
     ok(res, await WordService.regenerateBanglaPronunciation(id(req)), 202),
   changeStatus: async (req: Request, res: Response) =>

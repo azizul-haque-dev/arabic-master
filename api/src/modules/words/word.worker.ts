@@ -13,11 +13,13 @@ import { bullConnection } from '../../config/redis.js';
 import { AiService } from '../ai/ai.service.js';
 import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
 import { WordRepository } from './word.repository.js';
+import type { RegenerateWordUsageInput } from './word.schemas.js';
 
 export interface WordJobData {
   wordId: string;
   arabicText: string;
   preserveCategory?: boolean;
+  usageContext?: RegenerateWordUsageInput;
 }
 
 export const WordProcessor = {
@@ -76,16 +78,33 @@ export const WordProcessor = {
         return;
       }
 
-      const arabicText = word.arabicText || word.entity?.arabicText;
-      if (!arabicText) {
-        throw new Error(`Word ${wordId} does not have associated Arabic text.`);
+      const usageContext = job.data.usageContext ?? {
+        contextMode: 'with-context' as const,
+        arabicText: word.arabicText || word.entity?.arabicText || rawText,
+        meaningEn: word.meaningEn,
+        meaningBn: word.meaningBn,
+        pronunciationEn: word.pronunciationEn,
+        pronunciationBn: word.pronunciationBn,
+        feminineEn: word.feminineEn,
+        feminineBn: word.feminineBn,
+      };
+      if (!isArabicText(usageContext.arabicText)) {
+        throw new Error(`Word ${wordId} does not have valid associated Arabic text.`);
       }
 
       const usage = await ai.generateUsageContext({
         itemType: 'word',
-        arabicText,
-        meaningEn: word.meaningEn,
-        meaningBn: word.meaningBn,
+        arabicText: usageContext.arabicText,
+        ...(usageContext.contextMode === 'with-context'
+          ? {
+              meaningEn: usageContext.meaningEn,
+              meaningBn: usageContext.meaningBn,
+              pronunciationEn: usageContext.pronunciationEn,
+              pronunciationBn: usageContext.pronunciationBn,
+              feminineEn: usageContext.feminineEn,
+              feminineBn: usageContext.feminineBn,
+            }
+          : {}),
       });
 
       await words.update(wordId, {

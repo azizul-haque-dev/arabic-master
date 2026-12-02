@@ -14,6 +14,7 @@ import {
   wordCreateSchema,
   wordStatusSchema,
   wordUpdateSchema,
+  wordUsageRegenerationSchema,
 } from "@/lib/content/validation";
 import { requestWordById, requestWordList } from "@/lib/words/data";
 import { normalizeWord, type WordListResponse } from "@/lib/words/api";
@@ -261,6 +262,7 @@ export async function regenerateWordAction(
 
 export async function regenerateWordUsageAction(
   idInput: unknown,
+  input: unknown,
 ): Promise<ContentActionResult<{ jobId: string; queued: boolean }>> {
   const authorization = await requireContentAdmin();
   if (!authorization.success) return toFailure(authorization);
@@ -268,9 +270,16 @@ export async function regenerateWordUsageAction(
   const id = contentIdSchema.safeParse(idInput);
   if (!id.success) return validationFailure(id.error.issues);
 
+  const parsed = wordUsageRegenerationSchema.safeParse(input);
+  if (!parsed.success) return validationFailure(parsed.error.issues);
+
   const response = await callBackend(
     `/words/${encodeURIComponent(id.data)}/regenerate-usage`,
-    { method: "POST" },
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed.data),
+    },
   );
   if (!response.success) return toFailure(response);
 

@@ -124,6 +124,40 @@ describe('AI dialect prompts', () => {
     expect(userMessage.content).toContain('Meaning in Bangla: হ্যালো');
   });
 
+  it('includes all supplied word details as usage context', () => {
+    const [, userMessage] = createUsageContextPrompt({
+      itemType: 'word',
+      arabicText: 'أنا',
+      meaningEn: 'I',
+      meaningBn: 'আমি',
+      pronunciationEn: 'ana',
+      pronunciationBn: 'আনা',
+      feminineEn: 'Same for both genders',
+      feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+    });
+
+    expect(userMessage.content).toContain('Arabic word: أنا');
+    expect(userMessage.content).toContain('Meaning in English: I');
+    expect(userMessage.content).toContain('Meaning in Bangla: আমি');
+    expect(userMessage.content).toContain('Pronunciation in English: ana');
+    expect(userMessage.content).toContain('Pronunciation in Bangla: আনা');
+    expect(userMessage.content).toContain(
+      'Feminine form / pronunciation in English: Same for both genders',
+    );
+    expect(userMessage.content).toContain(
+      'Feminine form / pronunciation in Bangla: ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+    );
+  });
+
+  it('omits all optional context when only Arabic text is supplied', () => {
+    const [, userMessage] = createUsageContextPrompt({
+      itemType: 'word',
+      arabicText: 'أنا',
+    });
+
+    expect(userMessage.content).toBe('Arabic word: أنا');
+  });
+
   it('keeps usage explanations simple without dialect comparisons', () => {
     const prompts = [
       createSaudiTeacherPrompt('مرحبا')[0].content,

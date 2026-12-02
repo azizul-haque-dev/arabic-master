@@ -74,6 +74,23 @@ export const wordCreateSchema = z.object({
 
 export const wordUpdateSchema = wordCreateSchema.partial();
 
+export const wordUsageRegenerationSchema = z.discriminatedUnion("contextMode", [
+  z.object({
+    contextMode: z.literal("with-context"),
+    arabicText: requiredText,
+    meaningEn: z.string(),
+    meaningBn: z.string(),
+    pronunciationEn: z.string(),
+    pronunciationBn: z.string(),
+    feminineEn: z.string(),
+    feminineBn: z.string(),
+  }).strict(),
+  z.object({
+    contextMode: z.literal("without-context"),
+    arabicText: requiredText,
+  }).strict(),
+]);
+
 export const sentenceCreateSchema = z.object({
   text: requiredText,
   meaningEn: requiredText,
@@ -288,6 +305,7 @@ export type ArabicEntityListQuery = z.infer<typeof arabicEntityListQuerySchema>;
 export type WordListQuery = z.infer<typeof wordListQuerySchema>;
 export type WordCreateInput = z.infer<typeof wordCreateSchema>;
 export type WordUpdateInput = z.infer<typeof wordUpdateSchema>;
+export type WordUsageRegenerationInput = z.infer<typeof wordUsageRegenerationSchema>;
 export type SentenceCreateInput = z.infer<typeof sentenceCreateSchema>;
 export type SentenceUpdateInput = z.infer<typeof sentenceUpdateSchema>;
 export type ArabicEntityCreateInput = z.infer<typeof arabicEntityCreateSchema>;
