@@ -5,6 +5,11 @@ export const metadata: Metadata = {
   description: "Sign in to access your Arabic Master account.",
 };
 
-export default async function LoginPage() {
-  return <LoginForm />;
+interface LoginPageProps {
+  searchParams: Promise<{ returnTo?: string | string[] }>;
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const { returnTo } = await searchParams;
+  return <LoginForm returnTo={Array.isArray(returnTo) ? returnTo[0] : returnTo} />;
 }

@@ -6,11 +6,15 @@ import {
   USER_COOKIE_NAME,
 } from "@/lib/auth/session";
 import { SafeUser } from "@/lib/types/auth";
-import { getPostLoginRedirect } from "@/lib/auth/redirect";
+import { getPostLoginRedirect, getSafeReturnTo } from "@/lib/auth/redirect";
 
 function getLoginRedirect(request: NextRequest, reason: string) {
   const url = new URL("/login", request.url);
   url.searchParams.set("error", reason);
+  const returnTo = getSafeReturnTo(
+    request.nextUrl.searchParams.get("returnTo"),
+  );
+  if (returnTo) url.searchParams.set("returnTo", returnTo);
   const response = NextResponse.redirect(url);
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
@@ -54,11 +58,10 @@ export async function GET(request: NextRequest) {
       return getLoginRedirect(request, "google_user_unavailable");
     }
 
-    const returnTo = request.nextUrl.searchParams.get("returnTo");
-    const redirectPath =
-      returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")
-        ? returnTo
-        : getPostLoginRedirect(user.role);
+    const redirectPath = getPostLoginRedirect(
+      user.role,
+      request.nextUrl.searchParams.get("returnTo"),
+    );
 
     const redirectResponse = NextResponse.redirect(new URL(redirectPath, request.url));
     redirectResponse.headers.set("Cache-Control", "no-store");

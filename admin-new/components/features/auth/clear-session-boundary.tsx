@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { clearClientAuthSession } from "@/lib/auth/client-refresh";
+import { getSafeReturnTo } from "@/lib/auth/redirect";
 import { SessionLoadingSkeleton } from "./session-loading-skeleton";
 
 export function ClearSessionBoundary() {
@@ -12,7 +13,14 @@ export function ClearSessionBoundary() {
     let active = true;
     clearClientAuthSession()
       .then(() => {
-        if (active) window.location.replace("/login");
+        if (active) {
+          const loginUrl = new URL("/login", window.location.origin);
+          const returnTo = getSafeReturnTo(
+            `${window.location.pathname}${window.location.search}${window.location.hash}`,
+          );
+          if (returnTo) loginUrl.searchParams.set("returnTo", returnTo);
+          window.location.replace(loginUrl.toString());
+        }
       })
       .catch((error: unknown) => {
         console.error("[Auth] Unable to clear the protected session:", error);

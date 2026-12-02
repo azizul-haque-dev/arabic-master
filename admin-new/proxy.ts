@@ -60,20 +60,29 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!hasValidToken && !isPublicRoute) {
-    const redirectRes = NextResponse.redirect(new URL(LOGIN, request.nextUrl), request);
+    const loginUrl = new URL(LOGIN, request.nextUrl);
+    loginUrl.searchParams.set(
+      "returnTo",
+      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    );
+    const redirectRes = NextResponse.redirect(loginUrl, request);
     clearSessionCookies(redirectRes);
     return redirectRes;
   }
 
   if (hasValidToken && isAuthEntryRoute) {
-    let redirectPath = getPostLoginRedirect();
+    let role: string | undefined;
     if (userCookie) {
       try {
-        redirectPath = getPostLoginRedirect(JSON.parse(userCookie).role);
+        role = JSON.parse(userCookie).role;
       } catch (error) {
         console.error("Error parsing user cookie:", error);
       }
     }
+    const redirectPath = getPostLoginRedirect(
+      role,
+      request.nextUrl.searchParams.get("returnTo"),
+    );
     return NextResponse.redirect(new URL(redirectPath, request.nextUrl), request);
   }
 

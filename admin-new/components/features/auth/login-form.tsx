@@ -17,7 +17,7 @@ import { loginSchema, type LoginFormValues } from "./login-schema";
 import { getPostLoginRedirect } from "@/lib/auth/redirect";
 import { useUser } from "@/lib/auth/user-context";
 
-export function LoginForm() {
+export function LoginForm({ returnTo }: { returnTo?: string }) {
   const router = useRouter();
   const { setUser } = useUser();
   const [formError, setFormError] = React.useState<string | null>(null);
@@ -58,7 +58,7 @@ export function LoginForm() {
     }
     setUser(result.data.user);
     setNotice("Signed in successfully.");
-    router.push(getPostLoginRedirect(result.data.user.role));
+    router.push(getPostLoginRedirect(result.data.user.role, returnTo));
     router.refresh();
   }
 
@@ -75,6 +75,9 @@ export function LoginForm() {
       </div>
 
       <form action={googleAuthAction}>
+        {returnTo ? (
+          <input type="hidden" name="returnTo" value={returnTo} />
+        ) : null}
         <Button
           type="submit"
           variant="outline"

@@ -83,14 +83,19 @@ describe("proxy session handling", () => {
 
   it("clears cookies and redirects to login when a protected request has no refresh token", async () => {
     const protectedRequest = new NextRequest(
-      "https://arabic-master.test/admin/arabic-entities",
+      "https://arabic-master.test/admin/arabic-entities?page=2&filter=active",
       { headers: { cookie: `session_token=${expiredAccessToken}` } },
     );
 
     const response = await proxy(protectedRequest);
+    const loginUrl = new URL(response.headers.get("location") ?? "");
 
     assert.equal(response.status, 307);
-    assert.match(response.headers.get("location") ?? "", /\/login/);
+    assert.equal(loginUrl.pathname, "/login");
+    assert.equal(
+      loginUrl.searchParams.get("returnTo"),
+      "/admin/arabic-entities?page=2&filter=active",
+    );
     assert.match(response.headers.get("set-cookie") ?? "", /session_token=/);
     assert.match(
       response.headers.get("set-cookie") ?? "",
@@ -150,6 +155,25 @@ describe("proxy session handling", () => {
 
     assert.equal(response.status, 307);
     assert.match(response.headers.get("location") ?? "", /\/profile/);
+  });
+
+  it("returns authenticated users to a safe requested page", async () => {
+    const loginRequest = new NextRequest(
+      "https://arabic-master.test/login?returnTo=%2Fwords%3Fsearch%3Dkitab",
+      {
+        headers: {
+          cookie: `session_token=${validAccessToken}; user=${JSON.stringify({ role: "USER" })}`,
+        },
+      },
+    );
+
+    const response = await proxy(loginRequest);
+
+    assert.equal(response.status, 307);
+    assert.equal(
+      response.headers.get("location"),
+      "https://arabic-master.test/words?search=kitab",
+    );
   });
 
   it("rejects external retry destinations on the temporary error route", async () => {
