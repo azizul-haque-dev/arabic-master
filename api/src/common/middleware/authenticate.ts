@@ -9,69 +9,86 @@ import { UserService } from "../../modules/users/user.service.js";
 import { SessionRepository } from "../../modules/auth/session.repository.js";
 import { UserStatus } from "../../database/drizzle/enums.js";
 
-export const authenticate = asyncHandler(
+const optionalAuthenticationFailures = new WeakMap<Request, UnauthorizedError>();
+
+function accessTokenFromRequest(req: Request): string | undefined {
+  if (req.cookies?.accessToken) return req.cookies.accessToken;
+  const authHeader = req.headers.authorization;
+  return authHeader?.startsWith("Bearer ")
+    ? authHeader.slice("Bearer ".length)
+    : undefined;
+}
+
+async function populateRequestAuth(req: Request): Promise<void> {
+  const token = accessTokenFromRequest(req);
+  if (!token) {
+    throw new UnauthorizedError("Authentication credentials missing");
+  }
+
+  let payload: ReturnType<typeof TokenService.verifyAccessToken>;
+  try {
+    payload = TokenService.verifyAccessToken(token);
+  } catch {
+    throw new UnauthorizedError("Access token is invalid or expired");
+  }
+  if (payload.type !== "access") {
+    throw new UnauthorizedError("Invalid token type");
+  }
+
+  let user: Awaited<ReturnType<typeof UserService.findById>>;
+  let session: Awaited<ReturnType<typeof SessionRepository.findById>>;
+  try {
+    [user, session] = await Promise.all([
+      UserService.findById(payload.sub),
+      SessionRepository.findById(payload.sessionId),
+    ]);
+  } catch {
+    throw new UnauthorizedError("Access token is invalid or expired");
+  }
+  if (!user || user.status !== UserStatus.ACTIVE) {
+    throw new UnauthorizedError("Account is unavailable");
+  }
+
+  if (
+    !session ||
+    session.userId !== user.id ||
+    !session.isActive ||
+    session.revokedAt ||
+    session.expiresAt <= new Date()
+  ) {
+    throw new UnauthorizedError("Session is invalid or expired");
+  }
+
+  req.auth = {
+    userId: user.id,
+    sessionId: payload.sessionId,
+    jwtId: payload.jwtId,
+    role: user.role,
+  };
+}
+
+export const optionalAuthenticate = asyncHandler(
   async (req: Request, _res: Response, next: NextFunction) => {
-    let token: string | undefined;
-
-    // 1. Primary Check: Look for the token in browser-based cookies (Web Frontend)
-    if (req.cookies?.accessToken) {
-      token = req.cookies.accessToken;
-    }
-    // 2. Secondary Check: Fall back to parsing the authorization header (Mobile App / Postman)
-    else {
-      const authHeader = req.headers.authorization;
-      if (authHeader?.startsWith("Bearer ")) {
-        token = authHeader.slice("Bearer ".length);
-      }
-    }
-
-    // If neither source provides an access token, stop execution and throw a 401 response status
-    if (!token) {
-      throw new UnauthorizedError("Authentication credentials missing");
-    }
+    if (!accessTokenFromRequest(req)) return next();
 
     try {
-      // Decode and validate the cryptographic token payload signature
-      const payload = TokenService.verifyAccessToken(token);
-      if (payload.type !== "access") {
-        throw new UnauthorizedError("Invalid token type");
-      }
-
-      const [user, session] = await Promise.all([
-        UserService.findById(payload.sub),
-        SessionRepository.findById(payload.sessionId),
-      ]);
-      if (!user || user.status !== UserStatus.ACTIVE) {
-        throw new UnauthorizedError("Account is unavailable");
-      }
-
-      if (
-        !session ||
-        session.userId !== user.id ||
-        !session.isActive ||
-        session.revokedAt ||
-        session.expiresAt <= new Date()
-      ) {
-        throw new UnauthorizedError("Session is invalid or expired");
-      }
-
-      // Mutate the request interface context for downstream controllers and middleware
-      req.auth = {
-        userId: user.id,
-        sessionId: payload.sessionId,
-        jwtId: payload.jwtId,
-        role: user.role,
-      };
-
-
-      // Successfully authenticated. Pass execution to the next controller layer.
-      next();
+      await populateRequestAuth(req);
     } catch (error) {
-      if (error instanceof UnauthorizedError) {
-        throw error;
-      }
-      // An invalid or expired token must throw a 401 error so both web and mobile can catch it and refresh
-      throw new UnauthorizedError("Access token is invalid or expired");
+      if (!(error instanceof UnauthorizedError)) throw error;
+      optionalAuthenticationFailures.set(req, error);
     }
+
+    next();
+  },
+);
+
+export const authenticate = asyncHandler(
+  async (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.auth) {
+      const previousFailure = optionalAuthenticationFailures.get(req);
+      if (previousFailure) throw previousFailure;
+      await populateRequestAuth(req);
+    }
+    next();
   },
 );

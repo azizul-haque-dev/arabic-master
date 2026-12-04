@@ -12,6 +12,7 @@ import {
 
 import { logger } from './common/http/logger.js';
 import { globalLimiter } from './common/middleware/rate-limit.js';
+import { optionalAuthenticate } from './common/middleware/authenticate.js';
 import { corsOrigins, env, isProd } from './config/env.js';
 import apiRoutes from './routes/index.js';
 
@@ -44,7 +45,12 @@ export function createApp(): Express {
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
-  app.use(`/${env.API_PREFIX}/v1`, globalLimiter, apiRoutes);
+  app.use(
+    `/${env.API_PREFIX}/v1`,
+    optionalAuthenticate,
+    globalLimiter,
+    apiRoutes,
+  );
   app.use(notFound);
   app.use(createErrorHandler(logger));
   return app;
