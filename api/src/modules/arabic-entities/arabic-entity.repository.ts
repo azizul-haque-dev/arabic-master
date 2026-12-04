@@ -166,7 +166,7 @@ export const ArabicEntityRepository = {
 
     if (!row) return null;
 
-    const [linkedWords, linkedSentences] = await Promise.all([
+    const [linkedWords, linkedSentences, linkedLessons] = await Promise.all([
       ex
         .select({
           id: schema.word.id,
@@ -188,9 +188,72 @@ export const ArabicEntityRepository = {
         .from(schema.sentence)
         .where(eq(schema.sentence.entityId, row.id))
         .orderBy(asc(schema.sentence.sentenceKey)),
+      ex
+        .select({
+          id: schema.lesson.id,
+          lessonKey: schema.lesson.lessonKey,
+          title: schema.lesson.title,
+          status: schema.lesson.status,
+          sectionTitle: schema.section.title,
+          courseTitle: schema.course.title,
+          connectionTypes: sql<string[]>`ARRAY_REMOVE(ARRAY[
+            CASE WHEN EXISTS (
+              SELECT 1 FROM "LessonContentItem" lci
+              JOIN "Word" w ON w."id" = lci."wordId"
+              WHERE lci."lessonId" = "Lesson"."id"
+                AND w."entityId" = ${row.id}
+            ) THEN 'WORD' END,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM "LessonContentItem" lci
+              JOIN "Sentence" s ON s."id" = lci."sentenceId"
+              WHERE lci."lessonId" = "Lesson"."id"
+                AND s."entityId" = ${row.id}
+            ) THEN 'SENTENCE' END,
+            CASE WHEN EXISTS (
+              SELECT 1 FROM "LessonContentItem" lci
+              JOIN "Conversation" c ON c."id" = lci."conversationId"
+              JOIN "ConversationTurn" ct ON ct."conversationId" = c."id"
+              JOIN "Sentence" s ON s."id" = ct."sentenceId"
+              WHERE lci."lessonId" = "Lesson"."id"
+                AND s."entityId" = ${row.id}
+            ) THEN 'CONVERSATION' END
+          ], NULL)`,
+        })
+        .from(schema.lesson)
+        .leftJoin(schema.section, eq(schema.section.id, schema.lesson.sectionId))
+        .leftJoin(schema.course, eq(schema.course.id, schema.section.courseId))
+        .where(sql`(
+          EXISTS (
+            SELECT 1 FROM "LessonContentItem" lci
+            JOIN "Word" w ON w."id" = lci."wordId"
+            WHERE lci."lessonId" = "Lesson"."id"
+              AND w."entityId" = ${row.id}
+          )
+          OR EXISTS (
+            SELECT 1 FROM "LessonContentItem" lci
+            JOIN "Sentence" s ON s."id" = lci."sentenceId"
+            WHERE lci."lessonId" = "Lesson"."id"
+              AND s."entityId" = ${row.id}
+          )
+          OR EXISTS (
+            SELECT 1 FROM "LessonContentItem" lci
+            JOIN "Conversation" c ON c."id" = lci."conversationId"
+            JOIN "ConversationTurn" ct ON ct."conversationId" = c."id"
+            JOIN "Sentence" s ON s."id" = ct."sentenceId"
+            WHERE lci."lessonId" = "Lesson"."id"
+              AND s."entityId" = ${row.id}
+          )
+        )`)
+        .orderBy(asc(schema.lesson.lessonKey)),
     ]);
 
-    return { ...row, linkedWords, linkedSentences };
+    return {
+      ...row,
+      lessonUsageCount: linkedLessons.length,
+      linkedWords,
+      linkedSentences,
+      linkedLessons,
+    };
   },
 
   async create(

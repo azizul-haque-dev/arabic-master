@@ -1,7 +1,8 @@
-import { Type, MessageSquareText, MessagesSquare } from "lucide-react";
+import { Type, MessageSquareText, MessagesSquare, BookOpen } from "lucide-react";
 import Link from "next/link";
 import type {
   ArabicEntity,
+  ArabicEntityLessonReference,
   ArabicEntitySentenceReference,
   ArabicEntityWordReference,
 } from "@/lib/types/content";
@@ -24,6 +25,7 @@ export function RelationshipPanel({ entity }: { entity: ArabicEntity }) {
         <div className="flex w-full justify-center gap-3">
           <UsageNode icon={Type} label="Words" count={entity.wordUsageCount} />
           <UsageNode icon={MessageSquareText} label="Sentences" count={entity.sentenceUsageCount} />
+          <UsageNode icon={BookOpen} label="Lessons" count={entity.lessonUsageCount ?? 0} />
         </div>
 
         {entity.conversationUsageCount > 0 ? (
@@ -53,7 +55,60 @@ export function RelationshipPanel({ entity }: { entity: ArabicEntity }) {
           path="/admin/sentences"
         />
       </div>
+      <LessonUsageList
+        count={entity.lessonUsageCount ?? 0}
+        items={entity.linkedLessons}
+      />
     </div>
+  );
+}
+
+function LessonUsageList({
+  count,
+  items,
+}: {
+  count: number;
+  items: ArabicEntityLessonReference[] | undefined;
+}) {
+  return (
+    <section className="mt-4 rounded-md border border-border p-3">
+      <h4 className="text-xs font-semibold text-text">Lessons ({count})</h4>
+      {items === undefined ? (
+        <p className="mt-2 text-xs text-text-muted">
+          {count > 0 ? "Unable to load linked lessons." : "No linked lessons."}
+        </p>
+      ) : items.length > 0 ? (
+        <ul className="mt-2 flex flex-col gap-1">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link
+                href={`/admin/lessons/${encodeURIComponent(item.id)}`}
+                className="flex flex-col gap-1 rounded-sm px-2 py-1.5 hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span className="text-xs font-medium text-primary">
+                  {item.lessonKey} · {item.title}
+                </span>
+                <span className="text-[11px] text-text-muted">
+                  {[item.courseTitle, item.sectionTitle].filter(Boolean).join(" · ")}
+                </span>
+                <span className="flex flex-wrap gap-1">
+                  {item.connectionTypes.map((connection) => (
+                    <span
+                      key={connection}
+                      className="rounded-full bg-background px-2 py-0.5 text-[10px] text-text-secondary"
+                    >
+                      via {connection.toLowerCase()}
+                    </span>
+                  ))}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-xs text-text-muted">No linked lessons.</p>
+      )}
+    </section>
   );
 }
 

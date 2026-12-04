@@ -115,10 +115,20 @@ describe('ArabicEntityRepository.create', () => {
           meaningBn: 'আমি একটি বই চাই।',
           sentenceType: 'SHORT',
         }],
+        [{
+          id: 'lesson-1',
+          lessonKey: 'LSN-1001',
+          title: 'Greetings',
+          status: 'PUBLISHED',
+          sectionTitle: 'Basics',
+          courseTitle: 'Arabic 1',
+          connectionTypes: ['WORD', 'CONVERSATION'],
+        }],
       ];
       let selectIndex = 0;
       type DetailQueryBuilder = {
         from: (...args: unknown[]) => DetailQueryBuilder;
+        leftJoin: (...args: unknown[]) => DetailQueryBuilder;
         where: (...args: unknown[]) => DetailQueryBuilder;
         limit: (...args: unknown[]) => Promise<Record<string, unknown>[]>;
         orderBy: (...args: unknown[]) => Promise<Record<string, unknown>[]>;
@@ -130,6 +140,7 @@ describe('ArabicEntityRepository.create', () => {
           let builder: DetailQueryBuilder;
           builder = {
             from: () => builder,
+            leftJoin: () => builder,
             where: () => builder,
             limit: async () => queryResults[index] as Record<string, unknown>[],
             orderBy: async () => queryResults[index] as Record<string, unknown>[],
@@ -143,6 +154,12 @@ describe('ArabicEntityRepository.create', () => {
       ).resolves.toMatchObject({
         linkedWords: [{ id: 'word-1', wordKey: 'W-2001' }],
         linkedSentences: [{ id: 'sentence-1', sentenceKey: 'SNT-1001' }],
+        lessonUsageCount: 1,
+        linkedLessons: [{
+          id: 'lesson-1',
+          lessonKey: 'LSN-1001',
+          connectionTypes: ['WORD', 'CONVERSATION'],
+        }],
       });
     });
   });

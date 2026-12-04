@@ -40,8 +40,10 @@ export interface ArabicEntity {
   wordUsageCount: number;
   sentenceUsageCount: number;
   conversationUsageCount: number;
+  lessonUsageCount?: number;
   linkedWords?: ArabicEntityWordReference[];
   linkedSentences?: ArabicEntitySentenceReference[];
+  linkedLessons?: ArabicEntityLessonReference[];
   rejectionReason?: string;
   createdBy: string;
   updatedAt: string; // ISO date
@@ -61,6 +63,16 @@ export interface ArabicEntitySentenceReference {
   meaningEnglish: string;
   meaningBangla: string;
   sentenceType: SentenceType;
+}
+
+export interface ArabicEntityLessonReference {
+  id: string;
+  lessonKey: string;
+  title: string;
+  status: ContentStatus;
+  sectionTitle: string | null;
+  courseTitle: string | null;
+  connectionTypes: ("WORD" | "SENTENCE" | "CONVERSATION")[];
 }
 
 export interface EntityFormValues {

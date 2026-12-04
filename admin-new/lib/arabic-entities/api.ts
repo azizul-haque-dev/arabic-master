@@ -1,5 +1,6 @@
 import type {
   ArabicEntity,
+  ArabicEntityLessonReference,
   ArabicEntitySentenceReference,
   ArabicEntityWordReference,
   ContentStatus,
@@ -92,6 +93,32 @@ function normalizeLinkedSentences(value: unknown): ArabicEntitySentenceReference
   });
 }
 
+function normalizeLinkedLessons(value: unknown): ArabicEntityLessonReference[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.map((item) => {
+    const isConnectionType = (
+      type: unknown,
+    ): type is ArabicEntityLessonReference["connectionTypes"][number] =>
+      type === "WORD" || type === "SENTENCE" || type === "CONVERSATION";
+    if (
+      !isRecord(item) ||
+      !Array.isArray(item.connectionTypes) ||
+      !item.connectionTypes.every(isConnectionType)
+    ) {
+      throw new Error("The service returned an invalid linked Lesson record.");
+    }
+    return {
+      id: requiredString(item, "id"),
+      lessonKey: requiredString(item, "lessonKey"),
+      title: requiredString(item, "title"),
+      status: normalizeStatus(item.status),
+      sectionTitle: typeof item.sectionTitle === "string" ? item.sectionTitle : null,
+      courseTitle: typeof item.courseTitle === "string" ? item.courseTitle : null,
+      connectionTypes: item.connectionTypes,
+    };
+  });
+}
+
 export function normalizeArabicEntity(raw: unknown): ArabicEntity {
   if (!isRecord(raw)) {
     return {
@@ -108,6 +135,7 @@ export function normalizeArabicEntity(raw: unknown): ArabicEntity {
       wordUsageCount: 0,
       sentenceUsageCount: 0,
       conversationUsageCount: 0,
+      lessonUsageCount: 0,
       createdBy: "Content Admin",
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -129,6 +157,7 @@ export function normalizeArabicEntity(raw: unknown): ArabicEntity {
   const wordUsageCount = typeof raw.wordUsageCount === "number" ? raw.wordUsageCount : 0;
   const sentenceUsageCount = typeof raw.sentenceUsageCount === "number" ? raw.sentenceUsageCount : 0;
   const conversationUsageCount = typeof raw.conversationUsageCount === "number" ? raw.conversationUsageCount : 0;
+  const lessonUsageCount = typeof raw.lessonUsageCount === "number" ? raw.lessonUsageCount : 0;
 
   const createdBy = optionalString(raw.createdBy, raw.createdById) ?? "Content Admin";
   const toIsoDate = (val: unknown): string => {
@@ -155,8 +184,10 @@ export function normalizeArabicEntity(raw: unknown): ArabicEntity {
     wordUsageCount,
     sentenceUsageCount,
     conversationUsageCount,
+    lessonUsageCount,
     linkedWords: normalizeLinkedWords(raw.linkedWords),
     linkedSentences: normalizeLinkedSentences(raw.linkedSentences),
+    linkedLessons: normalizeLinkedLessons(raw.linkedLessons),
     rejectionReason: typeof raw.rejectionReason === "string" ? raw.rejectionReason : undefined,
     createdBy,
     createdAt,
