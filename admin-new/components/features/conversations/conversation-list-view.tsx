@@ -12,7 +12,6 @@ import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { DeleteConfirmationDialog } from "@/components/shared/delete-confirmation-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
-import { mockConversations } from "@/lib/mock-data/conversations";
 import { useRole } from "@/lib/role-context";
 import type {
   ContentStatus,
@@ -22,20 +21,30 @@ import type {
 import { MessagesSquare, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { generateNextConversationKey } from "@/lib/key-generators";
+import {
+  createConversationAction,
+  deleteConversationAction,
+} from "@/actions/content/conversation-actions";
 
-export function ConversationListView() {
+export function ConversationListView({
+  initialConversations,
+  initialError,
+}: {
+  initialConversations: Conversation[];
+  initialError?: string;
+}) {
   const router = useRouter();
   const { role } = useRole();
 
   const [conversations, setConversations] =
-    useState<Conversation[]>(mockConversations);
+    useState<Conversation[]>(initialConversations);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<Set<ContentStatus>>(
     new Set(),
   );
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
+  const [actionError, setActionError] = useState(initialError ?? null);
 
   const filtered = useMemo(() => {
     return conversations.filter((c) => {
@@ -51,23 +60,23 @@ export function ConversationListView() {
     });
   }, [conversations, search, statusFilter]);
 
-  function handleCreate(values: ConversationMetaFormValues) {
-    const newConversation: Conversation = {
-      id: crypto.randomUUID(),
-      conversationKey: generateNextConversationKey(conversations),
-      ...values,
-      turns: [],
-      status: "DRAFT",
-      createdBy: role === "ADMIN" ? "You (Admin)" : "You (Content Manager)",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setConversations((prev) => [newConversation, ...prev]);
-    router.push(`/admin/conversations/${newConversation.id}`);
+  async function handleCreate(values: ConversationMetaFormValues) {
+    setActionError(null);
+    const result = await createConversationAction(values);
+    if (!result.success) throw new Error(result.error);
+    router.push(`/admin/conversations/${result.data.id}`);
   }
 
-  function handleDelete(conversation: Conversation) {
+  async function handleDelete(conversation: Conversation) {
+    setActionError(null);
+    const result = await deleteConversationAction(conversation.id);
+    if (!result.success) {
+      setActionError(result.error);
+      return;
+    }
     setConversations((prev) => prev.filter((c) => c.id !== conversation.id));
+    setDeleteTarget(null);
+    router.refresh();
   }
 
   const columns: DataTableColumn<Conversation>[] = [
@@ -95,7 +104,7 @@ export function ConversationListView() {
       header: "Sentences",
       cell: (c) => (
         <span className="text-xs text-[var(--color-text-muted)]">
-          {c.turns.length} sentence{c.turns.length !== 1 ? "s" : ""}
+          {c.turnCount ?? c.turns.length} sentence{(c.turnCount ?? c.turns.length) !== 1 ? "s" : ""}
         </span>
       ),
     },
@@ -176,6 +185,12 @@ export function ConversationListView() {
         </p>
       </div>
 
+      {actionError ? (
+        <div role="alert" className="text-sm text-[var(--color-error-text)]">
+          {actionError}
+        </div>
+      ) : null}
+
       {filtered.length === 0 ? (
         <EmptyState
           icon={MessagesSquare}
@@ -210,7 +225,7 @@ export function ConversationListView() {
               </div>
               <div className="flex items-center justify-between text-xs text-[var(--color-text-muted)]">
                 <span>{c.topic}</span>
-                <span>{c.turns.length} sentences</span>
+                <span>{c.turnCount ?? c.turns.length} sentences</span>
               </div>
             </div>
           )}
@@ -227,8 +242,8 @@ export function ConversationListView() {
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title="Delete this conversation?"
-        description="This action cannot be undone."
-        onConfirm={() => deleteTarget && handleDelete(deleteTarget)}
+        description="This action cannot be undone. Conversations used in lessons cannot be deleted."
+        onConfirm={() => deleteTarget ? handleDelete(deleteTarget) : undefined}
       />
     </div>
   );

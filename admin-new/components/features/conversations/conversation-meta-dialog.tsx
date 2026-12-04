@@ -31,7 +31,7 @@ export function ConversationMetaDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialConversation?: Conversation;
-  onSave: (values: ConversationMetaFormValues) => void;
+  onSave: (values: ConversationMetaFormValues) => Promise<void> | void;
 }) {
   const isEditing = Boolean(initialConversation);
   const [values, setValues] = useState<ConversationMetaFormValues>(
@@ -43,6 +43,8 @@ export function ConversationMetaDialog({
         }
       : emptyValues,
   );
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   function update<K extends keyof ConversationMetaFormValues>(
     key: K,
@@ -52,6 +54,7 @@ export function ConversationMetaDialog({
   }
 
   function handleClose(nextOpen: boolean) {
+    if (isSaving) return;
     if (!nextOpen) {
       setValues(
         initialConversation
@@ -62,8 +65,25 @@ export function ConversationMetaDialog({
             }
           : emptyValues,
       );
+      setSaveError(null);
     }
     onOpenChange(nextOpen);
+  }
+
+  async function handleSave() {
+    if (isSaving) return;
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await onSave(values);
+      onOpenChange(false);
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "Unable to save conversation details.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -81,6 +101,11 @@ export function ConversationMetaDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
+          {saveError ? (
+            <p role="alert" className="text-sm text-[var(--color-error-text)]">
+              {saveError}
+            </p>
+          ) : null}
           <div>
             <Label htmlFor="c-title">Title</Label>
             <Input
@@ -110,18 +135,24 @@ export function ConversationMetaDialog({
           </div>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="ghost" onClick={() => handleClose(false)}>
+            <Button variant="ghost" disabled={isSaving} onClick={() => handleClose(false)}>
               Cancel
             </Button>
             <Button
               variant="primary"
-              disabled={!values.title.trim() || !values.category.trim()}
-              onClick={() => {
-                onSave(values);
-                handleClose(false);
-              }}
+              disabled={
+                isSaving ||
+                !values.title.trim() ||
+                !values.topic.trim() ||
+                !values.category.trim()
+              }
+              onClick={() => void handleSave()}
             >
-              {isEditing ? "Save changes" : "Create & add sentences"}
+              {isSaving
+                ? "Saving…"
+                : isEditing
+                  ? "Save changes"
+                  : "Create & add sentences"}
             </Button>
           </div>
         </div>

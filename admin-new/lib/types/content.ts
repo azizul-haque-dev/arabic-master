@@ -218,6 +218,12 @@ export interface ConversationTurn {
   order: number;
   speaker: string; // free text, e.g. "Customer", "Seller"
   sentenceId: string;
+  sentence?: {
+    sentenceKey?: string;
+    arabicText?: string;
+    meaningEnglish?: string;
+    meaningBangla?: string;
+  } | null;
 }
 
 export interface Conversation {
@@ -227,6 +233,7 @@ export interface Conversation {
   topic: string;
   category: string;
   turns: ConversationTurn[];
+  turnCount?: number;
   lessonName?: string;
   status: ContentStatus;
   rejectionReason?: string;

@@ -18,6 +18,7 @@ import { SmartSentenceDialog } from "@/components/features/lessons/smart-sentenc
 import { Button } from "@/components/ui/button";
 import {
   addLessonItemAction,
+  getLessonAction,
   removeLessonItemAction,
   reorderLessonItemsAction,
   updateLessonAction,
@@ -32,6 +33,7 @@ import type {
 } from "@/lib/types/content";
 import type { SectionOption } from "@/lib/lessons/api";
 import { useRole } from "@/lib/role-context";
+import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 
 export function LessonDetailView({
   initialLesson,
@@ -50,6 +52,16 @@ export function LessonDetailView({
   const [actionError, setActionError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
+  async function syncLesson(savedLesson: Lesson) {
+    const refreshed = await refetchAfterSave(savedLesson, () =>
+      getLessonAction(lesson.id),
+    );
+    setLesson(refreshed.data);
+    if (refreshed.refreshError) {
+      setActionError(`Saved, but the latest lesson data could not be loaded: ${refreshed.refreshError}`);
+    }
+  }
+
   const sectionTitle = lesson.section?.title ?? lesson.sectionTitle ?? "Section";
   const courseTitle = lesson.course?.title ?? lesson.courseTitle ?? "Course";
 
@@ -60,12 +72,7 @@ export function LessonDetailView({
     try {
       const res = await updateLessonStatusAction(lesson.id, status, rejectionReason);
       if (res.success) {
-        setLesson((prev) => ({
-          ...prev,
-          status: res.data.status,
-          rejectionReason: res.data.rejectionReason,
-          updatedAt: res.data.updatedAt,
-        }));
+        await syncLesson({ ...lesson, ...res.data });
         router.refresh();
       } else {
         setActionError(res.error);
@@ -92,7 +99,7 @@ export function LessonDetailView({
       }
       throw new Error(res.error);
     }
-    setLesson((prev) => ({ ...prev, ...res.data }));
+    await syncLesson({ ...lesson, ...res.data });
     router.refresh();
   }
 
@@ -112,7 +119,7 @@ export function LessonDetailView({
       setActionError(res.error);
       return;
     }
-    setLesson(res.data);
+    await syncLesson(res.data);
     router.refresh();
   }
 
@@ -123,7 +130,7 @@ export function LessonDetailView({
       setActionError(res.error);
       return;
     }
-    setLesson(res.data);
+    await syncLesson(res.data);
     router.refresh();
   }
 
@@ -139,7 +146,7 @@ export function LessonDetailView({
       setActionError(res.error);
       return;
     }
-    setLesson(res.data);
+    await syncLesson(res.data);
     router.refresh();
   }
 
@@ -511,7 +518,7 @@ export function LessonDetailView({
         onOpenChange={setSmartWordsOpen}
         lessonId={lesson.id}
         onSuccess={(updated) => {
-          setLesson(updated);
+          void syncLesson(updated);
           router.refresh();
         }}
       />
@@ -520,7 +527,7 @@ export function LessonDetailView({
         onOpenChange={setSmartSentencesOpen}
         lessonId={lesson.id}
         onSuccess={(updated) => {
-          setLesson(updated);
+          void syncLesson(updated);
           router.refresh();
         }}
       />

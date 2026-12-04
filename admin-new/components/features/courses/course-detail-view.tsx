@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Pencil, Plus, XCircle, ChevronUp, ChevronDown } from "lucide-react";
@@ -12,6 +12,7 @@ import { SectionFormDialog } from "@/components/features/sections/section-form-d
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  getCourseAction,
   reorderCourseSectionsAction,
   updateCourseAction,
   updateCourseStatusAction,
@@ -26,6 +27,7 @@ import type {
 } from "@/lib/types/content";
 import { DIFFICULTY_LABEL } from "@/lib/types/content";
 import { useRole } from "@/lib/role-context";
+import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 
 export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
   const router = useRouter();
@@ -41,6 +43,21 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
 
+  async function syncCourse(savedCourse: Course) {
+    const refreshed = await refetchAfterSave(savedCourse, () =>
+      getCourseAction(course.id),
+    );
+    const nextCourse = {
+      ...refreshed.data,
+      sections: refreshed.data.sections ?? savedCourse.sections,
+    };
+    setCourse(nextCourse);
+    setSections(nextCourse.sections?.slice().sort((a, b) => a.order - b.order) ?? []);
+    if (refreshed.refreshError) {
+      setActionError(`Saved, but the latest course data could not be loaded: ${refreshed.refreshError}`);
+    }
+  }
+
   async function handleSetStatus(status: ContentStatus, rejectionReason?: string) {
     if (isUpdatingStatus) return;
     setIsUpdatingStatus(true);
@@ -48,7 +65,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
     try {
       const res = await updateCourseStatusAction(course.id, status, rejectionReason);
       if (res.success) {
-        setCourse((prev) => ({ ...prev, ...res.data }));
+        await syncCourse({ ...course, ...res.data });
         router.refresh();
       } else {
         setActionError(res.error);
@@ -66,7 +83,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
     if (!res.success) {
       throw new Error(res.error);
     }
-    setCourse((prev) => ({ ...prev, ...res.data }));
+    await syncCourse({ ...course, ...res.data });
     router.refresh();
   }
 
@@ -94,7 +111,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
       updatedAt: res.data.updatedAt,
       lessonCount: 0,
     };
-    setSections((prev) => [...prev, newSummary]);
+    await syncCourse({ ...course, sections: [...sections, newSummary] });
     router.refresh();
   }
 
@@ -119,6 +136,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
         // revert
         setSections(sections);
       } else {
+        await syncCourse({ ...course, sections: updated });
         router.refresh();
       }
     } catch {

@@ -6,7 +6,6 @@ import { ContentActionBar } from "@/components/shared/content-action-bar";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { Button } from "@/components/ui/button";
-import { mockSentences } from "@/lib/mock-data/sentences";
 import { useRole } from "@/lib/role-context";
 import type {
   ContentStatus,
@@ -18,7 +17,13 @@ import { ChevronRight, Eye, Pencil, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { updateConversationStatusAction } from "@/actions/content/conversation-actions";
+import {
+  getConversationAction,
+  replaceConversationTurnsAction,
+  updateConversationAction,
+  updateConversationStatusAction,
+} from "@/actions/content/conversation-actions";
+import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 
 export function ConversationDetailView({
   initialConversation,
@@ -31,30 +36,95 @@ export function ConversationDetailView({
   const [editMetaOpen, setEditMetaOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [turnsChanged, setTurnsChanged] = useState(false);
+  const [isSavingTurns, setIsSavingTurns] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  function setStatus(status: ContentStatus, rejectionReason?: string) {
-    setConversation((prev) => ({
-      ...prev,
-      status,
-      rejectionReason,
-      updatedAt: new Date().toISOString(),
-    }));
+  async function setStatus(status: ContentStatus, rejectionReason?: string) {
+    setActionError(null);
+    setIsUpdatingStatus(true);
+    try {
+      const result = await updateConversationStatusAction(
+        conversation.id,
+        status,
+        rejectionReason,
+      );
+      if (!result.success) {
+        setActionError(result.error);
+        return;
+      }
+      const saved = {
+        ...conversation,
+        status: result.data.status,
+        rejectionReason: result.data.rejectionReason ?? undefined,
+      };
+      const refreshed = await refetchAfterSave(saved, () =>
+        getConversationAction(conversation.id),
+      );
+      setConversation(
+        turnsChanged
+          ? { ...refreshed.data, turns: conversation.turns }
+          : refreshed.data,
+      );
+      if (refreshed.refreshError) {
+        setActionError(`Status saved, but the latest conversation could not be loaded: ${refreshed.refreshError}`);
+      }
+      router.refresh();
+    } finally {
+      setIsUpdatingStatus(false);
+    }
   }
 
-  function handleMetaSave(values: ConversationMetaFormValues) {
-    setConversation((prev) => ({
-      ...prev,
-      ...values,
-      updatedAt: new Date().toISOString(),
-    }));
+  async function handleMetaSave(values: ConversationMetaFormValues) {
+    setActionError(null);
+    const result = await updateConversationAction(conversation.id, values);
+    if (!result.success) throw new Error(result.error);
+    const refreshed = await refetchAfterSave(
+      { ...conversation, ...values },
+      () => getConversationAction(conversation.id),
+    );
+    setConversation(
+      turnsChanged
+        ? { ...refreshed.data, turns: conversation.turns }
+        : refreshed.data,
+    );
+    if (refreshed.refreshError) {
+      setActionError(`Details saved, but the latest conversation could not be loaded: ${refreshed.refreshError}`);
+    }
+    router.refresh();
   }
 
   function handleTurnsChange(turns: ConversationTurn[]) {
-    setConversation((prev) => ({
-      ...prev,
-      turns,
-      updatedAt: new Date().toISOString(),
-    }));
+    setConversation((prev) => ({ ...prev, turns }));
+    setTurnsChanged(true);
+  }
+
+  async function handleSaveTurns() {
+    if (isSavingTurns || !turnsChanged) return;
+    setActionError(null);
+    setIsSavingTurns(true);
+    try {
+      const result = await replaceConversationTurnsAction(
+        conversation.id,
+        conversation.turns.map(({ speaker, sentenceId }) => ({ speaker, sentenceId })),
+      );
+      if (!result.success) {
+        setActionError(result.error);
+        return;
+      }
+      const refreshed = await refetchAfterSave(result.data, () =>
+        getConversationAction(conversation.id),
+      );
+      setConversation(refreshed.data);
+      setTurnsChanged(false);
+      if (refreshed.refreshError) {
+        setActionError(`Turns saved, but the latest conversation could not be loaded: ${refreshed.refreshError}`);
+      }
+      router.refresh();
+    } finally {
+      setIsSavingTurns(false);
+    }
   }
 
   return (
@@ -71,6 +141,15 @@ export function ConversationDetailView({
           {conversation.conversationKey}
         </span>
       </nav>
+
+      {actionError ? (
+        <div
+          role="alert"
+          className="rounded-[var(--radius-default)] border border-[var(--color-error)]/20 bg-[var(--color-error-bg)] p-3.5 text-sm text-[var(--color-error-text)]"
+        >
+          {actionError}
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -116,9 +195,7 @@ export function ConversationDetailView({
           </h2>
           <div className="mt-4 flex flex-col gap-3 max-w-[480px]">
             {conversation.turns.map((turn) => {
-              const sentence = mockSentences.find(
-                (s) => s.id === turn.sentenceId,
-              );
+              const sentence = turn.sentence;
               if (!sentence) return null;
               return (
                 <div
@@ -160,6 +237,16 @@ export function ConversationDetailView({
                 turns={conversation.turns}
                 onChange={handleTurnsChange}
               />
+              {turnsChanged ? (
+                <Button
+                  type="button"
+                  className="mt-3"
+                  disabled={isSavingTurns}
+                  onClick={() => void handleSaveTurns()}
+                >
+                  {isSavingTurns ? "Saving…" : "Save turn changes"}
+                </Button>
+              ) : null}
             </div>
           </section>
 
@@ -177,17 +264,18 @@ export function ConversationDetailView({
                 status={conversation.status}
                 onSaveDraft={
                   conversation.status === "DRAFT"
-                    ? () => setStatus("DRAFT")
+                    ? () => void setStatus("DRAFT")
                     : undefined
                 }
                 onSubmitForReview={
                   conversation.turns.length > 0
-                    ? () => setStatus("IN_REVIEW")
+                    ? () => void setStatus("IN_REVIEW")
                     : undefined
                 }
                 onApprove={() => void setStatus("APPROVED")}
                 onReject={() => setRejectOpen(true)}
                 onPublish={() => void setStatus("PUBLISHED")}
+                isStatusUpdating={isUpdatingStatus}
               />
               {conversation.turns.length === 0 ? (
                 <p className="mt-2 text-xs text-[var(--color-text-muted)]">
@@ -235,12 +323,14 @@ export function ConversationDetailView({
         </div>
       </div>
 
-      <ConversationMetaDialog
-        open={editMetaOpen}
-        onOpenChange={setEditMetaOpen}
-        initialConversation={conversation}
-        onSave={handleMetaSave}
-      />
+      {editMetaOpen ? (
+        <ConversationMetaDialog
+          open={editMetaOpen}
+          onOpenChange={setEditMetaOpen}
+          initialConversation={conversation}
+          onSave={handleMetaSave}
+        />
+      ) : null}
 
       <RejectionDialog
         open={rejectOpen}

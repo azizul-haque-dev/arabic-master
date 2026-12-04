@@ -41,6 +41,7 @@ import { useRouter } from "next/navigation";
 import { EntityAudioPanel } from "@/components/features/audio/entity-audio-panel";
 import { checkAudioPermission } from "@/lib/audio/permissions";
 import { containsRegionalUsageKeyword } from "@/lib/content/regional-usage-keywords";
+import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 
 export function WordDetailView({ initialWord }: { initialWord: Word }) {
   const router = useRouter();
@@ -73,8 +74,14 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
     try {
       const res = await updateWordStatusAction(word.id, status, rejectionReason);
       if (res.success) {
-        setWord(res.data);
-        setTargetStatus(res.data.status);
+        const refreshed = await refetchAfterSave(res.data, () =>
+          getWordAction(word.id),
+        );
+        setWord(refreshed.data);
+        setTargetStatus(refreshed.data.status);
+        if (refreshed.refreshError) {
+          alert(`Status saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
+        }
         router.refresh();
       } else {
         alert(res.error);
@@ -104,12 +111,19 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
   async function handleSave(entity: ArabicEntity, values: WordFormValues) {
     const result = await updateWordAction(word.id, buildWordUpdatePayload(values));
     if (!result.success) throw new Error(result.error);
-    setWord((prev) => ({
-      ...prev,
+    const savedWord = {
+      ...word,
       ...result.data,
       entityId: entity.id,
       arabicText: entity.arabicText,
-    }));
+    };
+    const refreshed = await refetchAfterSave(savedWord, () =>
+      getWordAction(word.id),
+    );
+    setWord(refreshed.data);
+    if (refreshed.refreshError) {
+      alert(`Word saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
+    }
     router.refresh();
   }
 
@@ -712,7 +726,14 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
         </DialogContent>
       </Dialog>
 
-      <WordFormDialog open={editOpen} onOpenChange={setEditOpen} initialWord={word} onSave={handleSave} />
+      {editOpen ? (
+        <WordFormDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          initialWord={word}
+          onSave={handleSave}
+        />
+      ) : null}
       <RejectionDialog
         open={rejectOpen}
         onOpenChange={setRejectOpen}

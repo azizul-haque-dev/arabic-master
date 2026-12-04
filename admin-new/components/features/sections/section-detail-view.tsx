@@ -12,6 +12,7 @@ import { LessonMetaDialog } from "@/components/features/lessons/lesson-meta-dial
 import { Button } from "@/components/ui/button";
 import { createLessonAction } from "@/actions/content/lesson-actions";
 import {
+  getSectionAction,
   updateSectionAction,
   updateSectionStatusAction,
 } from "@/actions/content/section-actions";
@@ -23,6 +24,7 @@ import type {
 } from "@/lib/types/content";
 import type { CourseOption } from "@/lib/sections/api";
 import { useRole } from "@/lib/role-context";
+import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 
 export function SectionDetailView({
   initialSection,
@@ -39,6 +41,24 @@ export function SectionDetailView({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  async function syncSection(savedSection: Section) {
+    const refreshed = await refetchAfterSave(savedSection, () =>
+      getSectionAction(section.id),
+    );
+    setSection({
+      ...refreshed.data,
+      course: refreshed.data.course ?? savedSection.course ?? section.course,
+      courseTitle:
+        refreshed.data.courseTitle ?? savedSection.courseTitle ?? section.courseTitle,
+      lessons: refreshed.data.lessons ?? savedSection.lessons ?? section.lessons,
+      lessonCount:
+        refreshed.data.lessonCount ?? savedSection.lessonCount ?? section.lessonCount,
+    });
+    if (refreshed.refreshError) {
+      setActionError(`Saved, but the latest section data could not be loaded: ${refreshed.refreshError}`);
+    }
+  }
 
   const courseTitle = useMemo(() => {
     if (section.course?.title) return section.course.title;
@@ -58,12 +78,7 @@ export function SectionDetailView({
     try {
       const res = await updateSectionStatusAction(section.id, status, rejectionReason);
       if (res.success) {
-        setSection((prev) => ({
-          ...prev,
-          status: res.data.status,
-          rejectionReason: res.data.rejectionReason,
-          updatedAt: res.data.updatedAt,
-        }));
+        await syncSection({ ...section, ...res.data });
         router.refresh();
       } else {
         setActionError(res.error);
@@ -84,7 +99,7 @@ export function SectionDetailView({
     if (!res.success) {
       throw new Error(res.error);
     }
-    setSection(res.data);
+    await syncSection(res.data);
     router.refresh();
   }
 

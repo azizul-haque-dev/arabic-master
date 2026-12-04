@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import type { ArabicEntity, ContentStatus, EntityFormValues } from "@/lib/types/content";
 import { useRole } from "@/lib/role-context";
 import { checkAudioPermission } from "@/lib/audio/permissions";
+import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 import {
   getArabicEntityAction,
   updateArabicEntityAction,
@@ -49,7 +50,14 @@ export function EntityDetailView({ initialEntity }: { initialEntity: ArabicEntit
   async function setStatus(status: ContentStatus, rejectionReason?: string) {
     const res = await updateArabicEntityStatusAction(entity.id, status, rejectionReason);
     if (res.success) {
-      updateEntity(res.data);
+      const savedEntity = { ...entity, ...res.data };
+      const refreshed = await refetchAfterSave(savedEntity, () =>
+        getArabicEntityAction(entity.id),
+      );
+      updateEntity(refreshed.data);
+      if (refreshed.refreshError) {
+        alert(`Status saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
+      }
       router.refresh();
     } else {
       alert(res.error);
@@ -65,7 +73,13 @@ export function EntityDetailView({ initialEntity }: { initialEntity: ArabicEntit
       pronunciationBangla: values.pronunciationBangla,
     });
     if (res.success) {
-      updateEntity(res.data);
+      const refreshed = await refetchAfterSave(res.data, () =>
+        getArabicEntityAction(entity.id),
+      );
+      updateEntity(refreshed.data);
+      if (refreshed.refreshError) {
+        alert(`Arabic entity saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
+      }
       setEditOpen(false);
       router.refresh();
     } else {
@@ -279,16 +293,18 @@ export function EntityDetailView({ initialEntity }: { initialEntity: ArabicEntit
         onQueued={handleAiQueued}
       />
 
-      <EntityFormDialog
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        initialValues={entity}
-        onSaveDraft={handleSaveEdit}
-        onUseExisting={(existing) => {
-          setEditOpen(false);
-          router.push(`/admin/arabic-entities/${existing.id}`);
-        }}
-      />
+      {editOpen ? (
+        <EntityFormDialog
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          initialValues={entity}
+          onSaveDraft={handleSaveEdit}
+          onUseExisting={(existing) => {
+            setEditOpen(false);
+            router.push(`/admin/arabic-entities/${existing.id}`);
+          }}
+        />
+      ) : null}
 
       <RejectionDialog
         open={rejectOpen}

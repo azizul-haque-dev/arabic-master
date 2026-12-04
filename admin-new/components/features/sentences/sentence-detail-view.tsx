@@ -36,6 +36,7 @@ import { useRole } from "@/lib/role-context";
 import { EntityAudioPanel } from "@/components/features/audio/entity-audio-panel";
 import { checkAudioPermission } from "@/lib/audio/permissions";
 import { containsRegionalUsageKeyword } from "@/lib/content/regional-usage-keywords";
+import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 
 export function SentenceDetailView({
     initialSentence,
@@ -74,8 +75,14 @@ export function SentenceDetailView({
         try {
             const res = await updateSentenceStatusAction(sentence.id, status, rejectionReason);
             if (res.success) {
-                setSentence(res.data);
-                setTargetStatus(res.data.status);
+                const refreshed = await refetchAfterSave(res.data, () =>
+                    getSentenceAction(sentence.id),
+                );
+                setSentence(refreshed.data);
+                setTargetStatus(refreshed.data.status);
+                if (refreshed.refreshError) {
+                    alert(`Status saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
+                }
                 router.refresh();
             } else {
                 alert(res.error);
@@ -106,9 +113,15 @@ export function SentenceDetailView({
             ...result.data,
             arabicText: result.data.arabicText || sentence.arabicText,
         };
-        setSentence(sentenceWithArabicText);
+        const refreshed = await refetchAfterSave(sentenceWithArabicText, () =>
+            getSentenceAction(sentence.id),
+        );
+        setSentence(refreshed.data);
+        if (refreshed.refreshError) {
+            alert(`Sentence saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
+        }
         router.refresh();
-        return sentenceWithArabicText;
+        return refreshed.data;
     }
 
     async function handleRegenerate() {

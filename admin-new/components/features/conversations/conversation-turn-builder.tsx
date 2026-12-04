@@ -10,8 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { mockSentences } from "@/lib/mock-data/sentences";
-import type { ConversationTurn } from "@/lib/types/content";
+import type { ConversationTurn, Sentence } from "@/lib/types/content";
 import {
   ChevronDown,
   ChevronUp,
@@ -35,12 +34,18 @@ export function ConversationTurnBuilder({
     return list.map((t, i) => ({ ...t, order: i + 1 }));
   }
 
-  function addTurn(sentenceId: string) {
+  function addTurn(sentence: Sentence) {
     const newTurn: ConversationTurn = {
       id: crypto.randomUUID(),
       order: turns.length + 1,
       speaker: turns.length % 2 === 0 ? "Customer" : "Seller",
-      sentenceId,
+      sentenceId: sentence.id,
+      sentence: {
+        sentenceKey: sentence.sentenceKey,
+        arabicText: sentence.arabicText,
+        meaningEnglish: sentence.meaningEnglish,
+        meaningBangla: sentence.meaningBangla,
+      },
     };
     onChange(renumber([...turns, newTurn]));
     setAddOpen(false);
@@ -71,9 +76,7 @@ export function ConversationTurnBuilder({
       ) : (
         <ol className="flex flex-col gap-2">
           {turns.map((turn, index) => {
-            const sentence = mockSentences.find(
-              (s) => s.id === turn.sentenceId,
-            );
+            const sentence = turn.sentence;
             return (
               <li
                 key={turn.id}
@@ -110,7 +113,7 @@ export function ConversationTurnBuilder({
                         {sentence.meaningEnglish}
                       </p>
                       <p className="mt-0.5 text-[11px] text-[var(--color-text-muted)]">
-                        {sentence.sentenceKey}
+                        {sentence.sentenceKey ?? turn.sentenceId}
                       </p>
                     </div>
                   ) : (
@@ -172,7 +175,7 @@ export function ConversationTurnBuilder({
               — not Arabic entities directly.
             </DialogDescription>
           </DialogHeader>
-          <SentenceSelector onSelect={(s) => addTurn(s.id)} />
+          <SentenceSelector onSelect={addTurn} />
         </DialogContent>
       </Dialog>
 
