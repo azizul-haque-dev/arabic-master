@@ -46,6 +46,7 @@ import { useRole } from "@/lib/role-context";
 import { buildWordUpdatePayload } from "@/lib/words/api";
 import { useRouter } from "next/navigation";
 import { EntityAudioPanel } from "@/components/features/audio/entity-audio-panel";
+import { WordSentencesSection } from "@/components/features/words/word-sentences-section";
 import { checkAudioPermission } from "@/lib/audio/permissions";
 import { containsRegionalUsageKeyword } from "@/lib/content/regional-usage-keywords";
 import { refetchAfterSave } from "@/lib/content/refetch-after-save";
@@ -472,49 +473,6 @@ export function WordDetailView({
           {sentenceGenerationError}
         </p>
       ) : null}
-      <section className="rounded-lg border border-border bg-white p-5">
-        <h2 className="font-heading text-sm font-semibold text-text">
-          Sentences linked to this word
-          <span className="ml-2 text-xs font-normal text-text-muted">
-            {linkedSentences.length}
-          </span>
-        </h2>
-        <p className="mt-1 text-xs text-text-secondary">
-          Sentences generated for or linked to this word appear here.
-        </p>
-        {linkedSentences.length > 0 ? (
-          <ul className="mt-3 flex flex-col gap-2">
-            {linkedSentences.map((sentence) => (
-              <li key={sentence.id}>
-                <Link
-                  href={`/admin/sentences/${encodeURIComponent(sentence.id)}`}
-                  className="flex items-center justify-between gap-3 rounded-default border border-border px-3 py-2 hover:border-primary"
-                >
-                  <span className="min-w-0">
-                    <span dir="rtl" lang="ar" className="block font-arabic text-lg">
-                      {sentence.arabicText}
-                    </span>
-                    <span className="mt-1 block truncate text-xs text-text-secondary">
-                      {sentence.meaningEnglish}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block text-xs text-text-muted">
-                      {sentence.sentenceKey}
-                    </span>
-                    <ContentStatusBadge status={sentence.status} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-sm text-text-muted">
-            No sentences are linked to this word yet.
-          </p>
-        )}
-      </section>
-
       {word.status === "REJECTED" && word.rejectionReason ? (
         <div className="flex gap-2.5 rounded-default border border-error/20 bg-error-bg p-3.5 text-sm text-error-text">
           <XCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
@@ -679,7 +637,7 @@ export function WordDetailView({
             </div>
           </section>
 
-          
+          <WordSentencesSection sentences={linkedSentences} />
         </div>
 
         <div className="flex flex-col gap-6">

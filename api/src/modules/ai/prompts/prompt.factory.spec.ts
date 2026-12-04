@@ -3,10 +3,27 @@ import {
   createBanglaPronunciationPrompt,
   createSaudiTeacherPrompt,
   createUsageContextPrompt,
+  createWordSentenceExamplesPrompt,
   textToTranslateSaudiNativeArabic,
 } from './prompt.factory.js';
 
 describe('AI dialect prompts', () => {
+  it('creates practical examples for everyday conversation from a Word', () => {
+    const [systemMessage, userMessage] = createWordSentenceExamplesPrompt({
+      arabicText: 'كتاب',
+      meaningEn: 'book',
+      meaningBn: 'বই',
+    });
+
+    expect(systemMessage.content).toContain(
+      'naturally say or hear in an everyday conversation',
+    );
+    expect(systemMessage.content).toContain(
+      'Avoid abstract, literary, or textbook-style examples',
+    );
+    expect(userMessage.content).toContain('Arabic word or expression: كتاب');
+  });
+
   it('generates only Bangla pronunciation and maps س and ص to ছ', () => {
     const [systemMessage, userMessage] =
       createBanglaPronunciationPrompt('صباح الخير');
