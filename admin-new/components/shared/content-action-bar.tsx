@@ -83,7 +83,7 @@ export function ContentActionBar({
         <Button
           variant="primary"
           onClick={onApprove}
-          disabled={isStatusUpdating}
+          disabled={isStatusUpdating || status === "APPROVED"}
           className="flex-1 min-w-[100px] cursor-pointer disabled:cursor-not-allowed sm:flex-initial sm:min-w-0"
         >
           Approve
