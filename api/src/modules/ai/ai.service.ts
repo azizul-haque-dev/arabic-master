@@ -4,11 +4,14 @@ import { env } from '../../config/env.js';
 import {
   createBanglaPronunciationPrompt,
   createSaudiTeacherPrompt,
+  createWordSentenceExamplesPrompt,
   createUsageContextPrompt,
   textToTranslateSaudiNativeArabic,
   type UsageContextPromptInput,
+  type WordSentenceExamplesPromptInput,
 } from './prompts/prompt.factory.js';
 import {
+  AIWordExampleSentencesSchema,
   AIUsageContextSchema,
   AIBanglaPronunciationSchema,
   AIResponseSchema,
@@ -114,6 +117,22 @@ export function createAiService() {
         const parsed = AIResponseSchema.parse(result);
         assertAiOutputLabelsAllowed(parsed);
         return parsed;
+      });
+    },
+
+    async generateWordSentenceExamples(
+      input: WordSentenceExamplesPromptInput,
+    ): Promise<string[]> {
+      const prompt = createWordSentenceExamplesPrompt(input);
+      const query = `${input.arabicText}\n${input.meaningEn}\n${input.meaningBn}`;
+
+      return runWithModelFallback(modelNames, query, async (modelName) => {
+        const generator = createChatModel(modelName).withStructuredOutput(
+          AIWordExampleSentencesSchema,
+        );
+        const result = await generator.invoke(prompt);
+        const parsed = AIWordExampleSentencesSchema.parse(result);
+        return parsed.sentences;
       });
     },
 
@@ -226,6 +245,9 @@ export const AiService = {
     query: string,
     categoryContext?: string,
   ): Promise<AiResponse> => getAiService().generateContent(query, categoryContext),
+  generateWordSentenceExamples: (
+    input: WordSentenceExamplesPromptInput,
+  ): Promise<string[]> => getAiService().generateWordSentenceExamples(input),
   generateBanglaPronunciation: (query: string): Promise<string> =>
     getAiService().generateBanglaPronunciation(query),
   generateUsageContext: (

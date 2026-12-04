@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSaudiTeacherPrompt } from '../prompts/prompt.factory.js';
 import {
+  AIWordExampleSentencesSchema,
   AIBanglaPronunciationSchema,
   AIResponseSchema,
 } from './ai-response.schema.js';
@@ -39,6 +40,36 @@ describe('AIBanglaPronunciationSchema', () => {
     expect(() =>
       AIBanglaPronunciationSchema.parse({ pronunciationBn: 'shobahul khair' }),
     ).toThrow();
+  });
+});
+
+describe('AIWordExampleSentencesSchema', () => {
+  it('accepts exactly two distinct Arabic example sentences', () => {
+    expect(
+      AIWordExampleSentencesSchema.safeParse({
+        sentences: ['هذا كتاب جديد', 'أقرأ كتابًا كل يوم'],
+      }).success,
+    ).toBe(true);
+    expect(
+      AIWordExampleSentencesSchema.safeParse({
+        sentences: ['هذا كتاب جديد'],
+      }).success,
+    ).toBe(false);
+    expect(
+      AIWordExampleSentencesSchema.safeParse({
+        sentences: ['هذا كتاب جديد', 'أقرأ كتابًا كل يوم', 'أحب هذا الكتاب'],
+      }).success,
+    ).toBe(false);
+    expect(
+      AIWordExampleSentencesSchema.safeParse({
+        sentences: ['هذا كتاب جديد', 'هذا كتاب جديد'],
+      }).success,
+    ).toBe(false);
+    expect(
+      AIWordExampleSentencesSchema.safeParse({
+        sentences: ['This is a book', 'أقرأ كتابًا كل يوم'],
+      }).success,
+    ).toBe(false);
   });
 });
 

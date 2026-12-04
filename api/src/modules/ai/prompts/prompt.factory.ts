@@ -49,6 +49,38 @@ export function createSaudiTeacherPrompt(query: string, categoryContext?: string
   ];
 }
 
+export interface WordSentenceExamplesPromptInput {
+  arabicText: string;
+  meaningEn: string;
+  meaningBn: string;
+}
+
+export function createWordSentenceExamplesPrompt(
+  input: WordSentenceExamplesPromptInput,
+) {
+  const systemMessage = `
+You are a spoken Arabic teacher creating beginner-friendly examples.
+
+Rules:
+- Return exactly two distinct, short, natural Arabic sentences in the "sentences" array.
+- Use the supplied Arabic word or expression naturally in both sentences and preserve its meaning.
+- Keep each sentence simple and useful for everyday conversation.
+- Use Arabic script only. Do not include translations, transliteration, numbering, or explanations.
+- Use natural spoken Arabic; do not mention dialects, regions, countries, or nationalities.
+- Do not add any content beyond the two sentence texts.
+`.trim();
+  const userMessage = [
+    `Arabic word or expression: ${input.arabicText.trim()}`,
+    `Meaning in English: ${input.meaningEn.trim()}`,
+    `Meaning in Bangla: ${input.meaningBn.trim()}`,
+  ].join('\n');
+
+  return [
+    { role: 'system', content: systemMessage },
+    { role: 'user', content: userMessage },
+  ];
+}
+
 export function createBanglaPronunciationPrompt(query: string) {
   const systemMessage = `
 You are a spoken Arabic language teacher specializing in Najdi and Hijazi Arabic.

@@ -55,6 +55,12 @@ sentenceRoutes.post(
   SentenceController.createLong,
 );
 sentenceRoutes.post(
+  '/from-word/:id/ai',
+  ...staff,
+  params,
+  SentenceController.generateExamplesFromWord,
+);
+sentenceRoutes.post(
   '/ai',
   ...staff,
   validate({ body: generateSentenceAiSchema }),

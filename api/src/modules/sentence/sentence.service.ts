@@ -20,8 +20,10 @@ import {
 } from '../../common/utils/content-workflow.util.js';
 import type { UpdateStatusInput } from '../../common/schemas.js';
 import type { RequestUser } from '../auth/auth.types.js';
+import { AiService } from '../ai/ai.service.js';
 import { sentenceQueue } from './sentence.queue.js';
 import { SentenceRepository } from './sentence.repository.js';
+import { WordRepository } from '../words/word.repository.js';
 import type {
   CreateSentenceInput,
   ListSentenceQuery,
@@ -359,6 +361,27 @@ export const SentenceService = {
       { jobId: sentence.id },
     );
     return (await SentenceRepository.findById(sentence.id)) ?? sentence;
+  },
+
+  async generateExamplesFromWord(wordId: string, actor: RequestUser) {
+    const word = await WordRepository.findDetailedById(wordId);
+    if (!word) throw new NotFoundError('Word not found');
+
+    const examples = await AiService.generateWordSentenceExamples({
+      arabicText: word.arabicText,
+      meaningEn: word.meaningEn,
+      meaningBn: word.meaningBn,
+    });
+
+    const sentences = [];
+    for (const text of examples) {
+      sentences.push(
+        await SentenceService.generateWithAi(text, actor, {
+          relatedWordId: wordId,
+        }),
+      );
+    }
+    return sentences;
   },
 
   async resolveWithAi(

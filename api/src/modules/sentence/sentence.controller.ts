@@ -63,6 +63,12 @@ export const SentenceController = {
       202,
     );
   },
+  generateExamplesFromWord: async (req: Request, res: Response) =>
+    ok(
+      res,
+      await SentenceService.generateExamplesFromWord(id(req), req.auth!),
+      202,
+    ),
   generateShort: async (req: Request, res: Response) => {
     const body = bodyOf<GenerateSentenceAiInput>(req);
     ok(

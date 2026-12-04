@@ -204,6 +204,34 @@ export async function generateSentenceAction(input: unknown): Promise<ContentAct
   }
 }
 
+export async function generateSentencesFromWordAction(
+  wordIdInput: unknown,
+): Promise<ContentActionResult<Sentence[]>> {
+  const authorization = await requireContentAdmin();
+  if (!authorization.success) return toFailure(authorization);
+
+  const wordId = contentIdSchema.safeParse(wordIdInput);
+  if (!wordId.success) return validationFailure(wordId.error.issues);
+
+  try {
+    const response = await callBackend(
+      `/sentences/from-word/${encodeURIComponent(wordId.data)}/ai`,
+      { method: "POST" },
+    );
+    if (!response.success) return toFailure(response);
+    if (!Array.isArray(response.data) || response.data.length !== 2) {
+      return safeFailure();
+    }
+
+    const sentences = response.data.map(normalizeSentence);
+    revalidateSentencePaths();
+    revalidatePath(`/admin/words/${encodeURIComponent(wordId.data)}`);
+    return { success: true, data: sentences };
+  } catch {
+    return safeFailure();
+  }
+}
+
 export interface SentenceBatchResult {
   query: string;
   success: boolean;

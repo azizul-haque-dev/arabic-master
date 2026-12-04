@@ -32,7 +32,14 @@ import {
   updateWordAction,
   updateWordStatusAction,
 } from "@/actions/content/word-actions";
-import type { ArabicEntity, ContentStatus, Word, WordFormValues } from "@/lib/types/content";
+import { generateSentencesFromWordAction } from "@/actions/content/sentence-actions";
+import type {
+  ArabicEntity,
+  ContentStatus,
+  Sentence,
+  Word,
+  WordFormValues,
+} from "@/lib/types/content";
 import type { WordUsageRegenerationInput } from "@/lib/content/validation";
 import { WORD_TYPE_LABEL } from "@/lib/types/content";
 import { useRole } from "@/lib/role-context";
@@ -94,6 +101,13 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateMessage, setGenerateMessage] = useState<string | null>(null);
   const [generateError, setGenerateError] = useState<string | null>(null);
+  const [isGeneratingSentences, setIsGeneratingSentences] = useState(false);
+  const [generatedSentences, setGeneratedSentences] = useState<Sentence[] | null>(
+    null,
+  );
+  const [sentenceGenerationError, setSentenceGenerationError] = useState<
+    string | null
+  >(null);
   const [isRegeneratingUsage, setIsRegeneratingUsage] = useState(false);
   const [usageDialogOpen, setUsageDialogOpen] = useState(false);
   const [usageContextMode, setUsageContextMode] =
@@ -125,6 +139,30 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
       alert(`Word saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
     }
     router.refresh();
+  }
+
+  async function handleGenerateSentences() {
+    if (isGeneratingSentences) return;
+    setIsGeneratingSentences(true);
+    setSentenceGenerationError(null);
+    setGeneratedSentences(null);
+    try {
+      const result = await generateSentencesFromWordAction(word.id);
+      if (!result.success) {
+        setSentenceGenerationError(result.error);
+        return;
+      }
+      setGeneratedSentences(result.data);
+      router.refresh();
+    } catch (error) {
+      setSentenceGenerationError(
+        error instanceof Error
+          ? error.message
+          : "Unable to generate sentences for this word.",
+      );
+    } finally {
+      setIsGeneratingSentences(false);
+    }
   }
 
   async function handleRegenerate() {
@@ -379,11 +417,28 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
             disabled={
               isGenerating ||
               isRegeneratingUsage ||
-              isRegeneratingBanglaPronunciation
+              isRegeneratingBanglaPronunciation ||
+              isGeneratingSentences
             }
             onClick={() => void handleRegenerate()}
           >
             {isGenerating ? "Generating with AI…" : "Generate with AI"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={
+              isGenerating ||
+              isRegeneratingUsage ||
+              isRegeneratingBanglaPronunciation ||
+              isGeneratingSentences
+            }
+            onClick={() => void handleGenerateSentences()}
+          >
+            {isGeneratingSentences ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : null}
+            {isGeneratingSentences ? "Generating 2 sentences…" : "Generate 2 sentences"}
           </Button>
           <Button variant="secondary" onClick={() => setEditOpen(true)}>
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -404,6 +459,42 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
         <p role="alert" className="text-sm text-error-text">
           {generateError}
         </p>
+      ) : null}
+      {sentenceGenerationError ? (
+        <p role="alert" className="text-sm text-error-text">
+          {sentenceGenerationError}
+        </p>
+      ) : null}
+      {generatedSentences ? (
+        <section
+          role="status"
+          className="rounded-lg border border-border bg-white p-5"
+        >
+          <h2 className="font-heading text-sm font-semibold text-text">
+            Generated sentences
+          </h2>
+          <p className="mt-1 text-xs text-text-secondary">
+            Two sentences were created and linked to this word. Translations and
+            pronunciation are being generated in the background.
+          </p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {generatedSentences.map((sentence) => (
+              <li key={sentence.id}>
+                <Link
+                  href={`/admin/sentences/${encodeURIComponent(sentence.id)}`}
+                  className="flex items-center justify-between gap-3 rounded-default border border-border px-3 py-2 hover:border-primary"
+                >
+                  <span dir="rtl" lang="ar" className="font-arabic text-lg">
+                    {sentence.arabicText}
+                  </span>
+                  <span className="shrink-0 text-xs text-text-muted">
+                    {sentence.sentenceKey}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {word.status === "REJECTED" && word.rejectionReason ? (

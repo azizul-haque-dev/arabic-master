@@ -4,6 +4,8 @@ import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.reposit
 import { Role } from '../../database/drizzle/enums.js';
 import * as dbModule from '../../database/db.js';
 import type { RequestUser } from '../auth/auth.types.js';
+import { sentenceQueue } from './sentence.queue.js';
+import { WordRepository } from '../words/word.repository.js';
 import { SentenceRepository } from './sentence.repository.js';
 import { SentenceService } from './sentence.service.js';
 
@@ -36,8 +38,10 @@ describe('SentenceService.resolveWithAi', () => {
     });
 
     it('creates Admin-authored sentences and new entities as DRAFT', async () => {
-      const entity = { id: 'entity-1' } as Awaited<
+      const entity = { id: 'entity-1' } as NonNullable<
+        Awaited<
         ReturnType<typeof ArabicEntityRepository.findByNormalizedText>
+        >
       >;
       vi.spyOn(ArabicEntityRepository, 'findByNormalizedText').mockResolvedValue(null);
       const createEntity = vi
@@ -127,5 +131,97 @@ describe('SentenceService.resolveWithAi', () => {
     ).rejects.toThrow('Only Arabic text');
 
     expect(translate).not.toHaveBeenCalled();
+  });
+
+  it('generates two sentences and links both to their source Word', async () => {
+    vi.spyOn(WordRepository, 'findDetailedById').mockResolvedValue({
+      arabicText: 'كتاب',
+      meaningEn: 'book',
+      meaningBn: 'বই',
+    } as never);
+    const generateExamples = vi
+      .spyOn(AiService, 'generateWordSentenceExamples')
+      .mockResolvedValue(['هذا كتاب جديد', 'أقرأ كتابًا كل يوم']);
+    const firstSentence = { id: 'sentence-1' } as never;
+    const secondSentence = { id: 'sentence-2' } as never;
+    const generateSentence = vi
+      .spyOn(SentenceService, 'generateWithAi')
+      .mockResolvedValueOnce(firstSentence)
+      .mockResolvedValueOnce(secondSentence);
+
+    const sentences = await SentenceService.generateExamplesFromWord(
+      'word-1',
+      admin,
+    );
+
+    expect(generateExamples).toHaveBeenCalledWith({
+      arabicText: 'كتاب',
+      meaningEn: 'book',
+      meaningBn: 'বই',
+    });
+    expect(generateSentence).toHaveBeenNthCalledWith(
+      1,
+      'هذا كتاب جديد',
+      admin,
+      { relatedWordId: 'word-1' },
+    );
+    expect(generateSentence).toHaveBeenNthCalledWith(
+      2,
+      'أقرأ كتابًا كل يوم',
+      admin,
+      { relatedWordId: 'word-1' },
+    );
+    expect(sentences).toEqual([firstSentence, secondSentence]);
+  });
+
+  it('creates an Arabic Entity and links generated Sentence records to the Word', async () => {
+    const entity = { id: 'entity-1' } as NonNullable<
+      Awaited<
+      ReturnType<typeof ArabicEntityRepository.findByNormalizedText>
+      >
+    >;
+    vi.spyOn(ArabicEntityRepository, 'findByNormalizedText').mockResolvedValue(null);
+    const createEntity = vi
+      .spyOn(ArabicEntityRepository, 'create')
+      .mockResolvedValue(entity as NonNullable<typeof entity>);
+    vi.spyOn(dbModule, 'withTransaction').mockImplementation(async (callback) =>
+      callback({} as never),
+    );
+    vi.spyOn(SentenceRepository, 'generateNextSentenceKey').mockResolvedValue(
+      'SNT-2002',
+    );
+    const insertSentence = vi
+      .spyOn(SentenceRepository, 'insert')
+      .mockResolvedValue({ id: 'sentence-2' } as never);
+    const savedSentence = { id: 'sentence-2' } as never;
+    vi.spyOn(SentenceRepository, 'findById').mockResolvedValue(savedSentence);
+
+    await SentenceService.generateWithAi('هذا كتاب جديد', admin, {
+      relatedWordId: 'word-1',
+    });
+
+    expect(createEntity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        arabicText: 'هذا كتاب جديد',
+        status: 'DRAFT',
+        createdById: admin.userId,
+      }),
+    );
+    expect(insertSentence).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityId: entity.id,
+        relatedWordId: 'word-1',
+        status: 'DRAFT',
+      }),
+      expect.anything(),
+    );
+    expect(sentenceQueue.add).toHaveBeenCalledWith(
+      'process-sentence',
+      expect.objectContaining({
+        sentenceId: 'sentence-2',
+        arabicText: 'هذا كتاب جديد',
+      }),
+      { jobId: 'sentence-2' },
+    );
   });
 });

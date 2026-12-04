@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { ALLOWED_CATEGORIES } from '../../../common/constants/category.constant.js';
+import {
+  isArabicText,
+  normalizeArabicText,
+} from '../../../common/utils/normalize-arabic.util.js';
 
 export const AIResponseSchema = z.object({
   text: z.string().describe('The exact Arabic word or expression'),
@@ -46,6 +50,35 @@ export const AIResponseSchema = z.object({
   noteBn: z.string().optional().describe('Any additional notes in Bangla'),
 });
 export type AiResponse = z.infer<typeof AIResponseSchema>;
+
+export const AIWordExampleSentencesSchema = z
+  .strictObject({
+    sentences: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1)
+          .max(500)
+          .refine(isArabicText, 'Sentence text must contain Arabic only'),
+      )
+      .length(2),
+  })
+  .superRefine(({ sentences }, ctx) => {
+    if (
+      sentences.length === 2 &&
+      normalizeArabicText(sentences[0]) === normalizeArabicText(sentences[1])
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['sentences', 1],
+        message: 'Example sentences must be distinct',
+      });
+    }
+  });
+export type AIWordExampleSentences = z.infer<
+  typeof AIWordExampleSentencesSchema
+>;
 
 export const AIUsageContextSchema = z.object({
   whenToUseBn: z
