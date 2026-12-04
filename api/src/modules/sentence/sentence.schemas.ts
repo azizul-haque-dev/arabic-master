@@ -50,6 +50,7 @@ export const listSentenceQuerySchema = z.strictObject({
   status: z.enum(contentStatusEnum.enumValues).optional(),
   sentenceType: sentenceType.optional(),
   type: sentenceType.optional(),
+  relatedWordId: z.string().trim().min(1).optional(),
 });
 
 export const generateSentenceAiSchema = z.strictObject({

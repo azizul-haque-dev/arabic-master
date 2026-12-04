@@ -104,3 +104,28 @@ export async function getSentenceForAdmin(
     relatedWord,
   };
 }
+
+export async function getSentencesForWordAdmin(wordId: string): Promise<Sentence[]> {
+  const authorization = await requireContentAdmin();
+  if (!authorization.success) {
+    if (authorization.code === "UNAUTHORIZED") redirect("/login");
+    if (authorization.code === "FORBIDDEN") redirect("/403");
+    throw new Error(authorization.error);
+  }
+
+  try {
+    const query = new URLSearchParams({
+      page: "1",
+      limit: "100",
+      relatedWordId: wordId,
+    });
+    const result = await readBackend(`/sentences?${query.toString()}`);
+    if (!result.ok) {
+      throw new Error(`GET /sentences failed with HTTP ${result.status}.`);
+    }
+    return normalizeSentenceList(result.data).items;
+  } catch (error) {
+    console.error("[getSentencesForWordAdmin] Failed to load linked sentences:", error);
+    throw new Error("Unable to load sentences for this word. Please try again.");
+  }
+}

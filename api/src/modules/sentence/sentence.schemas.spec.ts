@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createSentenceSchema,
+  listSentenceQuerySchema,
   updateSentenceSchema,
 } from './sentence.schemas.js';
 
@@ -28,5 +29,15 @@ describe('sentence schemas', () => {
     expect(updateSentenceSchema.safeParse({ replyOptions: [] }).success).toBe(
       false,
     );
+  });
+
+  it('accepts a related Word filter when listing sentences', () => {
+    expect(
+      listSentenceQuerySchema.safeParse({
+        page: 1,
+        limit: 20,
+        relatedWordId: 'word-1',
+      }).success,
+    ).toBe(true);
   });
 });

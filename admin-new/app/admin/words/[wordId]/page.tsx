@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { WordDetailView } from "@/components/features/words/word-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
 import { getWordForAdmin } from "@/lib/words/data";
+import { getSentencesForWordAdmin } from "@/lib/sentences/data";
 import Loading from "./loading";
 
 export default function WordDetailPage({
@@ -28,8 +29,11 @@ async function WordDetailData({
   const { wordId } = await params;
   const parsedId = contentIdSchema.safeParse(wordId);
   if (!parsedId.success) notFound();
-  const word = await getWordForAdmin(parsedId.data);
+  const [word, sentences] = await Promise.all([
+    getWordForAdmin(parsedId.data),
+    getSentencesForWordAdmin(parsedId.data),
+  ]);
 
   if (!word) notFound();
-  return <WordDetailView initialWord={word} />;
+  return <WordDetailView initialWord={word} initialSentences={sentences} />;
 }

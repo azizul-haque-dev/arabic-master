@@ -28,6 +28,7 @@ export interface SentenceFilters {
   status?: ContentStatus;
   sentenceType?: SentenceType;
   search?: string;
+  relatedWordId?: string;
 }
 
 export type SentenceInsert = typeof schema.sentence.$inferInsert;
@@ -48,6 +49,9 @@ export const SentenceRepository = {
     if (f.status) c.push(eq(schema.sentence.status, f.status));
     if (f.sentenceType) {
       c.push(eq(schema.sentence.sentenceType, f.sentenceType));
+    }
+    if (f.relatedWordId) {
+      c.push(eq(schema.sentence.relatedWordId, f.relatedWordId));
     }
     if (f.search) {
       const p = `%${escapeLike(f.search)}%`;

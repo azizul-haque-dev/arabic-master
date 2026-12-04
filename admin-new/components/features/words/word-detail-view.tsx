@@ -50,7 +50,13 @@ import { checkAudioPermission } from "@/lib/audio/permissions";
 import { containsRegionalUsageKeyword } from "@/lib/content/regional-usage-keywords";
 import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 
-export function WordDetailView({ initialWord }: { initialWord: Word }) {
+export function WordDetailView({
+  initialWord,
+  initialSentences,
+}: {
+  initialWord: Word;
+  initialSentences: Sentence[];
+}) {
   const router = useRouter();
   const { role } = useRole();
   const [word, setWord] = useState(initialWord);
@@ -102,9 +108,7 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
   const [generateMessage, setGenerateMessage] = useState<string | null>(null);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [isGeneratingSentences, setIsGeneratingSentences] = useState(false);
-  const [generatedSentences, setGeneratedSentences] = useState<Sentence[] | null>(
-    null,
-  );
+  const [linkedSentences, setLinkedSentences] = useState(initialSentences);
   const [sentenceGenerationError, setSentenceGenerationError] = useState<
     string | null
   >(null);
@@ -145,14 +149,17 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
     if (isGeneratingSentences) return;
     setIsGeneratingSentences(true);
     setSentenceGenerationError(null);
-    setGeneratedSentences(null);
     try {
       const result = await generateSentencesFromWordAction(word.id);
       if (!result.success) {
         setSentenceGenerationError(result.error);
         return;
       }
-      setGeneratedSentences(result.data);
+      setLinkedSentences((current) => {
+        const byId = new Map(current.map((sentence) => [sentence.id, sentence]));
+        for (const sentence of result.data) byId.set(sentence.id, sentence);
+        return [...byId.values()];
+      });
       router.refresh();
     } catch (error) {
       setSentenceGenerationError(
@@ -465,37 +472,48 @@ export function WordDetailView({ initialWord }: { initialWord: Word }) {
           {sentenceGenerationError}
         </p>
       ) : null}
-      {generatedSentences ? (
-        <section
-          role="status"
-          className="rounded-lg border border-border bg-white p-5"
-        >
-          <h2 className="font-heading text-sm font-semibold text-text">
-            Generated sentences
-          </h2>
-          <p className="mt-1 text-xs text-text-secondary">
-            Two sentences were created and linked to this word. Translations and
-            pronunciation are being generated in the background.
-          </p>
+      <section className="rounded-lg border border-border bg-white p-5">
+        <h2 className="font-heading text-sm font-semibold text-text">
+          Sentences linked to this word
+          <span className="ml-2 text-xs font-normal text-text-muted">
+            {linkedSentences.length}
+          </span>
+        </h2>
+        <p className="mt-1 text-xs text-text-secondary">
+          Sentences generated for or linked to this word appear here.
+        </p>
+        {linkedSentences.length > 0 ? (
           <ul className="mt-3 flex flex-col gap-2">
-            {generatedSentences.map((sentence) => (
+            {linkedSentences.map((sentence) => (
               <li key={sentence.id}>
                 <Link
                   href={`/admin/sentences/${encodeURIComponent(sentence.id)}`}
                   className="flex items-center justify-between gap-3 rounded-default border border-border px-3 py-2 hover:border-primary"
                 >
-                  <span dir="rtl" lang="ar" className="font-arabic text-lg">
-                    {sentence.arabicText}
+                  <span className="min-w-0">
+                    <span dir="rtl" lang="ar" className="block font-arabic text-lg">
+                      {sentence.arabicText}
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-text-secondary">
+                      {sentence.meaningEnglish}
+                    </span>
                   </span>
-                  <span className="shrink-0 text-xs text-text-muted">
-                    {sentence.sentenceKey}
+                  <span className="shrink-0 text-right">
+                    <span className="block text-xs text-text-muted">
+                      {sentence.sentenceKey}
+                    </span>
+                    <ContentStatusBadge status={sentence.status} />
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        ) : (
+          <p className="mt-3 text-sm text-text-muted">
+            No sentences are linked to this word yet.
+          </p>
+        )}
+      </section>
 
       {word.status === "REJECTED" && word.rejectionReason ? (
         <div className="flex gap-2.5 rounded-default border border-error/20 bg-error-bg p-3.5 text-sm text-error-text">
