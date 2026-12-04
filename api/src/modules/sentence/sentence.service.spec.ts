@@ -163,13 +163,13 @@ describe('SentenceService.resolveWithAi', () => {
       1,
       'هذا كتاب جديد',
       admin,
-      { relatedWordId: 'word-1' },
+      { relatedWordId: 'word-1', sentenceType: 'SHORT' },
     );
     expect(generateSentence).toHaveBeenNthCalledWith(
       2,
       'أقرأ كتابًا كل يوم',
       admin,
-      { relatedWordId: 'word-1' },
+      { relatedWordId: 'word-1', sentenceType: 'SHORT' },
     );
     expect(sentences).toEqual([firstSentence, secondSentence]);
   });

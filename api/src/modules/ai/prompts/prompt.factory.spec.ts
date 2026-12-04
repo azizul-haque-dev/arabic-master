@@ -19,6 +19,10 @@ describe('AI dialect prompts', () => {
       'naturally say or hear in an everyday conversation',
     );
     expect(systemMessage.content).toContain(
+      'specifically in everyday Hijazi Arabic, not Modern Standard Arabic or Najdi Arabic',
+    );
+    expect(systemMessage.content).toContain('brief, standalone utterance');
+    expect(systemMessage.content).toContain(
       'Avoid abstract, literary, or textbook-style examples',
     );
     expect(userMessage.content).toContain('Arabic word or expression: كتاب');
