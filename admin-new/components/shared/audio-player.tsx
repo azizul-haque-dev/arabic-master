@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Play, Pause, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEFAULT_AUDIO_PLAYBACK_RATE } from "@/lib/audio/constants";
 
 const SPEEDS = [0.75, 1, 1.25] as const;
 
@@ -18,7 +19,15 @@ export function AudioPlayer({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(
+    DEFAULT_AUDIO_PLAYBACK_RATE,
+  );
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = speed;
+    }
+  }, [speed, src]);
 
   if (!src) {
     return (

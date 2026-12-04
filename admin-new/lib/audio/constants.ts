@@ -35,4 +35,6 @@ export const VARIANT_REGEX = /^[A-Za-z0-9_-]{1,32}$/;
 
 export const DEFAULT_VARIANT = "DEFAULT";
 
+export const DEFAULT_AUDIO_PLAYBACK_RATE = 0.75;
+
 export const SPEAKER_MAX_LENGTH = 64;

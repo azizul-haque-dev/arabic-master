@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Pause, Volume2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEFAULT_AUDIO_PLAYBACK_RATE } from "@/lib/audio/constants";
 
 interface AudioPreviewButtonProps {
   audioUrl?: string | null;
@@ -25,6 +26,7 @@ export function AudioPreviewButton({
   const togglePlay = async () => {
     if (!audioRef.current) {
       audioRef.current = new Audio(audioUrl);
+      audioRef.current.playbackRate = DEFAULT_AUDIO_PLAYBACK_RATE;
       audioRef.current.addEventListener("ended", () => setPlaying(false));
       audioRef.current.addEventListener("error", () => setPlaying(false));
     }

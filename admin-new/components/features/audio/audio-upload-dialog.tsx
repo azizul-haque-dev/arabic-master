@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   AUDIO_ACCEPT_ATTRIBUTE,
+  DEFAULT_AUDIO_PLAYBACK_RATE,
   DEFAULT_VARIANT,
   SPEAKER_MAX_LENGTH,
   VARIANT_REGEX,
@@ -69,7 +70,14 @@ export function AudioUploadDialog({
   const [successAudio, setSuccessAudio] = useState<EntityAudio | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (previewAudioRef.current) {
+      previewAudioRef.current.playbackRate = DEFAULT_AUDIO_PLAYBACK_RATE;
+    }
+  }, [previewUrl]);
 
   // Clean up object URLs to prevent browser memory leaks
   const cleanupPreview = () => {
@@ -420,6 +428,7 @@ export function AudioUploadDialog({
                         Preview before upload:
                       </p>
                       <audio
+                        ref={previewAudioRef}
                         controls
                         src={previewUrl}
                         className="h-8 w-full"
