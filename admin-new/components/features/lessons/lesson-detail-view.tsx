@@ -242,14 +242,22 @@ export function LessonDetailView({
       ) : null}
 
       <Tabs defaultValue="overview">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="words">Words ({wordItems.length})</TabsTrigger>
-          <TabsTrigger value="sentences">Sentences ({sentenceItems.length})</TabsTrigger>
-          <TabsTrigger value="conversations">
+        <TabsList className="scrollbar-hide w-full flex-nowrap overflow-x-auto">
+          <TabsTrigger value="overview" className="shrink-0 whitespace-nowrap">
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="words" className="shrink-0 whitespace-nowrap">
+            Words ({wordItems.length})
+          </TabsTrigger>
+          <TabsTrigger value="sentences" className="shrink-0 whitespace-nowrap">
+            Sentences ({sentenceItems.length})
+          </TabsTrigger>
+          <TabsTrigger value="conversations" className="shrink-0 whitespace-nowrap">
             Conversations ({conversationItems.length})
           </TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+          <TabsTrigger value="settings" className="shrink-0 whitespace-nowrap">
+            Settings
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview">
