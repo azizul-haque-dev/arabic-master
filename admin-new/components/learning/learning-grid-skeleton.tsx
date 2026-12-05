@@ -1,3 +1,5 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 export function LearningGridSkeleton() {
   return (
     <div
@@ -5,9 +7,9 @@ export function LearningGridSkeleton() {
       aria-hidden="true"
     >
       {Array.from({ length: 6 }).map((_, index) => (
-        <div
+        <Skeleton
           key={index}
-          className="h-44 animate-pulse rounded-2xl border border-border/70 bg-white"
+          className="h-44 rounded-2xl"
         />
       ))}
     </div>

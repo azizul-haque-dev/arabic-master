@@ -1,3 +1,5 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
 export function SessionLoadingSkeleton() {
   return (
     <main
@@ -7,10 +9,10 @@ export function SessionLoadingSkeleton() {
       aria-label="Checking your session"
     >
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl gap-6">
-        <div className="hidden w-64 shrink-0 animate-pulse rounded-2xl bg-neutral-bg lg:block" />
+        <Skeleton className="hidden w-64 shrink-0 rounded-2xl lg:block" />
         <div className="flex-1 space-y-6">
-          <div className="h-12 w-full animate-pulse rounded-xl bg-neutral-bg" />
-          <div className="h-96 w-full animate-pulse rounded-2xl bg-white" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-96 w-full rounded-2xl" />
         </div>
       </div>
     </main>

@@ -6,6 +6,7 @@ import { useUser } from "@/lib/auth/user-context";
 import { refreshAuthSession } from "@/lib/auth/client-refresh";
 import type { SafeUser } from "@/lib/types/auth";
 import type { LearnerOverview } from "@/lib/types/learner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AuthenticatedNavigation } from "./authenticated-navigation";
 import { GuestNavigation } from "./guest-navigation";
 import { MobileNavigation } from "./mobile-navigation";
@@ -82,9 +83,9 @@ export function NavbarAuthClient({
         role="status"
         aria-label="Checking your session"
       >
-        <div className="hidden h-10 w-20 animate-pulse rounded-lg bg-neutral-bg sm:block" />
-        <div className="hidden h-10 w-28 animate-pulse rounded-lg bg-neutral-bg sm:block" />
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-neutral-bg lg:hidden" />
+        <Skeleton className="hidden h-10 w-20 rounded-lg sm:block" />
+        <Skeleton className="hidden h-10 w-28 rounded-lg sm:block" />
+        <Skeleton className="h-10 w-10 rounded-lg lg:hidden" />
       </div>
     );
   }

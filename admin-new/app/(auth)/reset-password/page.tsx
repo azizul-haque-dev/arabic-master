@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { ResetPasswordForm } from "@/components/features/auth/reset-password-form";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Reset password — Arabic Master Admin",
@@ -48,11 +49,7 @@ export default function ResetPasswordPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="h-80 w-full animate-pulse rounded-xl border border-border bg-surface" />
-      }
-    >
+    <Suspense fallback={<Skeleton className="h-80 w-full rounded-xl" />}>
       <ResetPasswordContent searchParams={searchParams} />
     </Suspense>
   );

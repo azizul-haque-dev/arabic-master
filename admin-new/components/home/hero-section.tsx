@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { getAuthSession } from "@/lib/auth/session";
+import { Skeleton } from "@/components/ui/skeleton";
 import { HeroCtaClient } from "./hero-cta-client";
 
 async function HeroAuthCtaSlot() {
@@ -11,8 +12,8 @@ async function HeroAuthCtaSlot() {
 function HeroCtaSkeleton() {
   return (
     <div className="flex flex-col items-center justify-center gap-3 sm:flex-row" aria-hidden="true">
-      <div className="h-12 w-48 animate-pulse rounded-xl bg-primary/20" />
-      <div className="h-12 w-36 animate-pulse rounded-xl bg-neutral-bg" />
+      <Skeleton className="h-12 w-48 rounded-xl" />
+      <Skeleton className="h-12 w-36 rounded-xl" />
     </div>
   );
 }

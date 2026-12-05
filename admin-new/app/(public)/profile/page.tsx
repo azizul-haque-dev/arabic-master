@@ -15,6 +15,7 @@ import {
   Star,
   User as UserIcon,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { logoutAction } from "@/actions/auth/logout-action";
 import { getAuthSession } from "@/lib/auth/session";
 import { getLearnerOverview } from "@/lib/data/learner";
@@ -223,13 +224,12 @@ async function ProfileContent() {
     </div>
   );
 }
-
 export default function ProfilePage() {
   return (
     <Suspense
       fallback={
         <div className="mx-auto max-w-4xl px-4 py-10">
-          <div className="h-64 w-full animate-pulse rounded-3xl bg-white" />
+          <Skeleton className="h-64 w-full rounded-3xl" />
         </div>
       }
     >

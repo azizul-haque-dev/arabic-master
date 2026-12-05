@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getAuthSession } from "@/lib/auth/session";
 import { getLearnerOverview } from "@/lib/data/learner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LearningDashboardClient } from "./learning-dashboard-client";
 
 async function LearningDashboardSlot() {
@@ -19,10 +20,7 @@ async function LearningDashboardSlot() {
 
 function DashboardSkeleton() {
   return (
-    <div
-      className="h-60 w-full animate-pulse rounded-3xl border border-border/70 bg-white"
-      aria-hidden="true"
-    />
+    <Skeleton className="h-60 w-full rounded-3xl" />
   );
 }
 

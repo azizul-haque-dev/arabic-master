@@ -44,7 +44,8 @@
 
   --token-neutral-bg: #f1f5f2;
   --token-neutral-text: #171717;
-  --token-skeleton: #e5e7eb;
+  --token-skeleton: #c4cec6;
+  --token-skeleton-highlight: #e8eee9;
 
   --token-radius-sm: 4px;
   --token-radius-default: 8px;
@@ -234,7 +235,8 @@ html[data-theme="dark"] {
   --token-error-text: #fecaca;
   --token-neutral-bg: #222a24;
   --token-neutral-text: #f1f5f2;
-  --token-skeleton: #374151;
+  --token-skeleton: #3d4b41;
+  --token-skeleton-highlight: #53645a;
 
   --color-primary: var(--token-primary);
   --color-primary-dark: var(--token-primary-dark);
@@ -335,6 +337,29 @@ html[data-theme="dark"] .text-amber-800 {
   }
 }
 
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.skeleton-shimmer {
+  border: 1px solid var(--token-border-strong);
+  background-color: var(--token-skeleton);
+  background-image: linear-gradient(
+    90deg,
+    var(--token-skeleton) 0%,
+    var(--token-skeleton-highlight) 50%,
+    var(--token-skeleton) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+}
+
 body {
   background: var(--color-background);
   color: var(--color-text);
@@ -362,5 +387,10 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .skeleton-shimmer {
+    background-image: none;
+    animation: none;
   }
 }
