@@ -1,5 +1,5 @@
 import { AdminListSkeleton } from "@/components/layout/admin-skeletons";
 
 export default function Loading() {
-  return <AdminListSkeleton />;
+  return <AdminListSkeleton variant="arabic-entities" />;
 }

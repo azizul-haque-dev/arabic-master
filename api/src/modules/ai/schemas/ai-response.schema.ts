@@ -60,7 +60,11 @@ export const AIWordExampleSentencesSchema = z
           .trim()
           .min(1)
           .max(500)
-          .refine(isArabicText, 'Sentence text must contain Arabic only'),
+          .refine(isArabicText, 'Sentence text must contain Arabic only')
+          .refine((text) => {
+            const wordCount = text.split(/\s+/u).length;
+            return wordCount >= 4 && wordCount <= 5;
+          }, 'Sentence must contain 4 or 5 Arabic words'),
       )
       .length(2),
   })

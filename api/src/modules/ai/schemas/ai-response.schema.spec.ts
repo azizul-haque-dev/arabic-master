@@ -47,27 +47,44 @@ describe('AIWordExampleSentencesSchema', () => {
   it('accepts exactly two distinct Arabic example sentences', () => {
     expect(
       AIWordExampleSentencesSchema.safeParse({
-        sentences: ['هذا كتاب جديد', 'أقرأ كتابًا كل يوم'],
+        sentences: ['هذا كتاب عربي جديد', 'أقرأ كتابًا جيدًا كل يوم'],
       }).success,
     ).toBe(true);
     expect(
       AIWordExampleSentencesSchema.safeParse({
-        sentences: ['هذا كتاب جديد'],
+        sentences: ['هذا كتاب عربي جديد'],
       }).success,
     ).toBe(false);
     expect(
       AIWordExampleSentencesSchema.safeParse({
-        sentences: ['هذا كتاب جديد', 'أقرأ كتابًا كل يوم', 'أحب هذا الكتاب'],
+        sentences: [
+          'هذا كتاب عربي جديد',
+          'أقرأ كتابًا جيدًا كل يوم',
+          'أحب هذا الكتاب',
+        ],
       }).success,
     ).toBe(false);
     expect(
       AIWordExampleSentencesSchema.safeParse({
-        sentences: ['هذا كتاب جديد', 'هذا كتاب جديد'],
+        sentences: ['هذا كتاب عربي جديد', 'هذا كتاب عربي جديد'],
       }).success,
     ).toBe(false);
     expect(
       AIWordExampleSentencesSchema.safeParse({
-        sentences: ['This is a book', 'أقرأ كتابًا كل يوم'],
+        sentences: ['This is a good book', 'أقرأ كتابًا جيدًا كل يوم'],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejects example sentences outside the 4-to-5-word limit', () => {
+    expect(
+      AIWordExampleSentencesSchema.safeParse({
+        sentences: ['هذا كتاب جديد', 'أقرأ كتابًا جيدًا كل يوم'],
+      }).success,
+    ).toBe(false);
+    expect(
+      AIWordExampleSentencesSchema.safeParse({
+        sentences: ['هذا كتاب عربي جميل جدًا وجديد', 'أقرأ كتابًا جيدًا كل يوم'],
       }).success,
     ).toBe(false);
   });

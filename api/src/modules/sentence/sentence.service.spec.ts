@@ -141,7 +141,7 @@ describe('SentenceService.resolveWithAi', () => {
     } as never);
     const generateExamples = vi
       .spyOn(AiService, 'generateWordSentenceExamples')
-      .mockResolvedValue(['هذا كتاب جديد', 'أقرأ كتابًا كل يوم']);
+      .mockResolvedValue(['هذا كتاب عربي جديد', 'أقرأ كتابًا جيدًا كل يوم']);
     const firstSentence = { id: 'sentence-1' } as never;
     const secondSentence = { id: 'sentence-2' } as never;
     const generateSentence = vi
@@ -161,13 +161,13 @@ describe('SentenceService.resolveWithAi', () => {
     });
     expect(generateSentence).toHaveBeenNthCalledWith(
       1,
-      'هذا كتاب جديد',
+      'هذا كتاب عربي جديد',
       admin,
       { relatedWordId: 'word-1', sentenceType: 'SHORT' },
     );
     expect(generateSentence).toHaveBeenNthCalledWith(
       2,
-      'أقرأ كتابًا كل يوم',
+      'أقرأ كتابًا جيدًا كل يوم',
       admin,
       { relatedWordId: 'word-1', sentenceType: 'SHORT' },
     );

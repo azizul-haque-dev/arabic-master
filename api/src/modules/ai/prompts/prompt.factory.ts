@@ -62,7 +62,7 @@ export function createWordSentenceExamplesPrompt(
 You are a spoken Arabic teacher creating beginner-friendly examples.
 
 Rules:
-- Return exactly two distinct, short, natural Arabic sentences in the "sentences" array.
+- Return exactly two distinct, short, natural Arabic sentences in the "sentences" array, each containing exactly 4 or 5 whitespace-separated Arabic words.
 - Use the supplied Arabic word or expression naturally in both sentences and preserve its meaning.
 - Write specifically in everyday Hijazi Arabic, not Modern Standard Arabic or Najdi Arabic.
 - Make each sentence something a person could naturally say or hear in an everyday conversation, using a practical real-life situation such as a greeting, request, shopping, home, or plans.

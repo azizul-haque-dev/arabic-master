@@ -1,5 +1,5 @@
 import { AdminDetailSkeleton } from "@/components/layout/admin-skeletons";
 
 export default function Loading() {
-  return <AdminDetailSkeleton panels={3} />;
+  return <AdminDetailSkeleton variant="sentence" />;
 }

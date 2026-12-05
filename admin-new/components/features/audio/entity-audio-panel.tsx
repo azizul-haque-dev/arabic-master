@@ -319,7 +319,7 @@ export function EntityAudioPanel({
                     variant="ghost"
                     size="sm"
                     onClick={() => handleOpenUpload(audio.variant)}
-                    className="text-xs text-text-secondary hover:text-text min-h-[36px]"
+                    className="hidden sm:inline-flex text-xs text-text-secondary hover:text-text min-h-[36px]"
                   >
                     <FileAudio className="h-3.5 w-3.5" aria-hidden="true" />
                     Replace audio
