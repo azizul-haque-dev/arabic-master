@@ -150,7 +150,7 @@ export function WordDetailView({
   }
 
   async function handleGenerateSentences() {
-    if (isGeneratingSentences) return;
+    if (isGeneratingSentences || linkedSentences.length > 0) return;
     setIsGeneratingSentences(true);
     setSentenceGenerationError(null);
     try {
@@ -454,7 +454,8 @@ export function WordDetailView({
               isGenerating ||
               isRegeneratingUsage ||
               isRegeneratingBanglaPronunciation ||
-              isGeneratingSentences
+              isGeneratingSentences ||
+              linkedSentences.length > 0
             }
             onClick={() => void handleGenerateSentences()}
           >
