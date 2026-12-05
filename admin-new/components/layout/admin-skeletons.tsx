@@ -10,6 +10,62 @@ type AdminListVariant =
   | "lessons"
   | "conversations";
 
+export function AdminWorkspaceSkeleton({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading admin workspace"
+      className="admin-theme min-h-screen bg-background text-text lg:flex"
+    >
+      <aside
+        aria-hidden="true"
+        className="hidden w-64 shrink-0 border-r border-border bg-surface px-3 py-5 lg:sticky lg:top-0 lg:block lg:h-screen"
+      >
+        <div className="flex items-center gap-3 px-3">
+          <Skeleton className="h-10 w-10 rounded-lg" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-2.5 w-24" />
+          </div>
+        </div>
+        <div className="mt-10 space-y-2 px-1">
+          <div className="mb-3 flex items-center gap-3 px-2">
+            <Skeleton className="h-2.5 w-12" />
+            <div className="h-px flex-1 bg-border" />
+          </div>
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div key={index} className="flex h-10 items-center gap-2.5 px-2">
+              <Skeleton className="h-4 w-4 shrink-0" />
+              <Skeleton className="h-3.5 flex-1" />
+            </div>
+          ))}
+        </div>
+      </aside>
+
+      <div className="flex min-h-screen flex-1 flex-col">
+        <header
+          aria-hidden="true"
+          className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-6"
+        >
+          <Skeleton className="h-9 w-9 rounded-lg lg:hidden" />
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-9" />
+            <Skeleton className="h-9 w-9 rounded-full" />
+          </div>
+        </header>
+
+        <main className="flex-1 bg-background px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mx-auto max-w-[1280px]">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
 const ADMIN_LIST_LAYOUTS: Record<
   AdminListVariant,
   {
@@ -244,54 +300,56 @@ export function AdminListSkeleton({
   const layout = ADMIN_LIST_LAYOUTS[variant];
 
   return (
-    <div
-      aria-busy="true"
-      aria-label={`Loading ${layout.label}`}
-      className="flex flex-col gap-6"
-    >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1">
-          <Skeleton className="h-7 w-40 max-w-full" />
-          <Skeleton className="mt-1 h-4 w-full max-w-xl" />
+    <AdminWorkspaceSkeleton>
+      <div
+        aria-busy="true"
+        aria-label={`Loading ${layout.label}`}
+        className="flex flex-col gap-6"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-7 w-40 max-w-full" />
+            <Skeleton className="mt-1 h-4 w-full max-w-xl" />
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {Array.from({ length: layout.actions }).map((_, index) => (
+              <Skeleton
+                key={index}
+                className={index === 0 && layout.actions > 1 ? "h-11 w-36" : "h-11 w-32"}
+              />
+            ))}
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {Array.from({ length: layout.actions }).map((_, index) => (
-            <Skeleton
-              key={index}
-              className={index === 0 && layout.actions > 1 ? "h-11 w-36" : "h-11 w-32"}
-            />
-          ))}
-        </div>
-      </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Skeleton className="h-11 w-full flex-1 sm:min-w-56" />
-          {Array.from({ length: layout.filters }).map((_, index) => (
-            <Skeleton
-              key={index}
-              className={
-                index === 0
-                  ? "h-9 w-full sm:w-36"
-                  : "h-9 w-full sm:w-32"
-              }
-            />
-          ))}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Skeleton className="h-11 w-full flex-1 sm:min-w-56" />
+            {Array.from({ length: layout.filters }).map((_, index) => (
+              <Skeleton
+                key={index}
+                className={
+                  index === 0
+                    ? "h-9 w-full sm:w-36"
+                    : "h-9 w-full sm:w-32"
+                }
+              />
+            ))}
+          </div>
+          <Skeleton className="h-3 w-24" />
         </div>
-        <Skeleton className="h-3 w-24" />
-      </div>
 
-      <AdminListTableSkeleton
-        rows={layout.rows}
-        columns={layout.columns}
-        selectable={layout.selectable}
-        pagination={layout.pagination}
-        arabic={layout.arabic}
-        multilineColumns={layout.multilineColumns}
-        badgeColumns={layout.badgeColumns}
-        rowActions={layout.rowActions}
-      />
-    </div>
+        <AdminListTableSkeleton
+          rows={layout.rows}
+          columns={layout.columns}
+          selectable={layout.selectable}
+          pagination={layout.pagination}
+          arabic={layout.arabic}
+          multilineColumns={layout.multilineColumns}
+          badgeColumns={layout.badgeColumns}
+          rowActions={layout.rowActions}
+        />
+      </div>
+    </AdminWorkspaceSkeleton>
   );
 }
 
@@ -551,79 +609,81 @@ export function AdminDetailSkeleton({
   const segments = variant === "section" ? 3 : 2;
 
   return (
-    <div
-      aria-busy="true"
-      aria-label={`Loading ${variant.replace("-", " ")} details`}
-      className="flex flex-col gap-6"
-    >
-      <BreadcrumbSkeleton segments={segments} />
-      <DetailHeaderSkeleton variant={variant} />
+    <AdminWorkspaceSkeleton>
+      <div
+        aria-busy="true"
+        aria-label={`Loading ${variant.replace("-", " ")} details`}
+        className="flex flex-col gap-6"
+      >
+        <BreadcrumbSkeleton segments={segments} />
+        <DetailHeaderSkeleton variant={variant} />
 
-      {variant === "lesson" ? (
-        <LessonTabsSkeleton />
-      ) : variant === "course" || variant === "section" ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            <DetailPanelSkeleton kind="curriculum" />
-            <DetailPanelSkeleton kind="review" />
+        {variant === "lesson" ? (
+          <LessonTabsSkeleton />
+        ) : variant === "course" || variant === "section" ? (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="flex flex-col gap-6 lg:col-span-2">
+              <DetailPanelSkeleton kind="curriculum" />
+              <DetailPanelSkeleton kind="review" />
+            </div>
+            <div className="flex flex-col gap-6">
+              <DetailPanelSkeleton kind="metadata" />
+            </div>
           </div>
-          <div className="flex flex-col gap-6">
-            <DetailPanelSkeleton kind="metadata" />
+        ) : variant === "conversation" ? (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="flex flex-col gap-6 lg:col-span-2">
+              <DetailPanelSkeleton kind="turns" />
+              <DetailPanelSkeleton kind="review" />
+            </div>
+            <div className="flex flex-col gap-6">
+              <DetailPanelSkeleton kind="metadata" />
+            </div>
           </div>
-        </div>
-      ) : variant === "conversation" ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            <DetailPanelSkeleton kind="turns" />
-            <DetailPanelSkeleton kind="review" />
-          </div>
-          <div className="flex flex-col gap-6">
-            <DetailPanelSkeleton kind="metadata" />
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="flex flex-col gap-6 lg:col-span-2">
-            <DetailPanelSkeleton
-              kind="fields"
-              fieldCount={variant === "arabic-entity" ? 2 : variant === "word" ? 6 : 4}
-            />
-            {variant === "arabic-entity" ? (
-              <>
-                <DetailPanelSkeleton kind="audio" />
-                <DetailPanelSkeleton kind="review" />
-              </>
-            ) : variant === "word" ? (
-              <>
-                <DetailPanelSkeleton kind="paragraphs" />
-                <DetailPanelSkeleton kind="source" />
+        ) : (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="flex flex-col gap-6 lg:col-span-2">
+              <DetailPanelSkeleton
+                kind="fields"
+                fieldCount={variant === "arabic-entity" ? 2 : variant === "word" ? 6 : 4}
+              />
+              {variant === "arabic-entity" ? (
+                <>
+                  <DetailPanelSkeleton kind="audio" />
+                  <DetailPanelSkeleton kind="review" />
+                </>
+              ) : variant === "word" ? (
+                <>
+                  <DetailPanelSkeleton kind="paragraphs" />
+                  <DetailPanelSkeleton kind="source" />
+                  <DetailPanelSkeleton kind="list" />
+                </>
+              ) : (
+                <>
+                  <DetailPanelSkeleton kind="context" />
+                  <DetailPanelSkeleton kind="source" />
+                </>
+              )}
+            </div>
+            <div className="flex flex-col gap-6">
+              {variant === "arabic-entity" ? (
                 <DetailPanelSkeleton kind="list" />
-              </>
-            ) : (
-              <>
-                <DetailPanelSkeleton kind="context" />
-                <DetailPanelSkeleton kind="source" />
-              </>
-            )}
+              ) : (
+                <>
+                  <DetailPanelSkeleton kind="status" />
+                  {variant === "sentence" ? (
+                    <>
+                      <DetailPanelSkeleton kind="list" />
+                      <DetailPanelSkeleton kind="usage" />
+                    </>
+                  ) : null}
+                </>
+              )}
+              <DetailPanelSkeleton kind="metadata" />
+            </div>
           </div>
-          <div className="flex flex-col gap-6">
-            {variant === "arabic-entity" ? (
-              <DetailPanelSkeleton kind="list" />
-            ) : (
-              <>
-                <DetailPanelSkeleton kind="status" />
-                {variant === "sentence" ? (
-                  <>
-                    <DetailPanelSkeleton kind="list" />
-                    <DetailPanelSkeleton kind="usage" />
-                  </>
-                ) : null}
-              </>
-            )}
-            <DetailPanelSkeleton kind="metadata" />
-          </div>
-        </div>
-      )}
-    </div>
+        )}
+      </div>
+    </AdminWorkspaceSkeleton>
   );
 }
