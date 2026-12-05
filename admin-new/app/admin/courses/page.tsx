@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
+import { AdminListSkeleton } from "@/components/layout/admin-skeletons";
 import { CourseListView } from "@/components/features/courses/course-list-view";
 import { getCoursesForAdmin } from "@/lib/courses/data";
-import Loading from "./loading";
 
 export default function CoursesPage() {
   return (
     <AdminAuthBoundary>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<AdminListSkeleton variant="courses" />}>
         <CourseListData />
       </Suspense>
     </AdminAuthBoundary>

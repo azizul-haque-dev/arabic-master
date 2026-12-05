@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
+import { AdminDetailSkeleton } from "@/components/layout/admin-skeletons";
 import { notFound } from "next/navigation";
 import { CourseDetailView } from "@/components/features/courses/course-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
 import { getCourseForAdmin } from "@/lib/courses/data";
-import Loading from "./loading";
 
 export default function CourseDetailPage({
   params,
@@ -13,7 +13,7 @@ export default function CourseDetailPage({
 }) {
   return (
     <AdminAuthBoundary>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<AdminDetailSkeleton variant="course" />}>
         <CourseDetailData params={params} />
       </Suspense>
     </AdminAuthBoundary>

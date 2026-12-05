@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
+import { AdminDetailSkeleton } from "@/components/layout/admin-skeletons";
 import { notFound } from "next/navigation";
 import { WordDetailView } from "@/components/features/words/word-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
 import { getWordForAdmin } from "@/lib/words/data";
 import { getSentencesForWordAdmin } from "@/lib/sentences/data";
-import Loading from "./loading";
 
 export default function WordDetailPage({
   params,
@@ -14,7 +14,7 @@ export default function WordDetailPage({
 }) {
   return (
     <AdminAuthBoundary>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<AdminDetailSkeleton variant="word" />}>
         <WordDetailData params={params} />
       </Suspense>
     </AdminAuthBoundary>

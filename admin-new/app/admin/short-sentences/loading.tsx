@@ -1,6 +1,6 @@
-import { AdminListSkeleton } from "@/components/layout/admin-skeletons";
+import { AdminListWorkspaceSkeleton } from "@/components/layout/admin-skeletons";
 
 export default function Loading() {
-  return <AdminListSkeleton variant="short-sentences" />;
+  return <AdminListWorkspaceSkeleton variant="short-sentences" />;
 }
 

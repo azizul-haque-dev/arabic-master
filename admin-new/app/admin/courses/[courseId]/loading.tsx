@@ -1,5 +1,5 @@
-import { AdminDetailSkeleton } from "@/components/layout/admin-skeletons";
+import { AdminDetailWorkspaceSkeleton } from "@/components/layout/admin-skeletons";
 
 export default function Loading() {
-  return <AdminDetailSkeleton variant="course" />;
+  return <AdminDetailWorkspaceSkeleton variant="course" />;
 }

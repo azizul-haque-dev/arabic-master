@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
+import { AdminDetailSkeleton } from "@/components/layout/admin-skeletons";
 import { ConversationDetailView } from "@/components/features/conversations/conversation-detail-view";
 import { getConversationAction } from "@/actions/content/conversation-actions";
-import Loading from "./loading";
 
 async function ConversationDetailData({
   params,
@@ -28,7 +28,7 @@ export default function ConversationDetailPage({
 }) {
   return (
     <AdminAuthBoundary>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<AdminDetailSkeleton variant="conversation" />}>
         <ConversationDetailData params={params} />
       </Suspense>
     </AdminAuthBoundary>

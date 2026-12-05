@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
+import { AdminDetailSkeleton } from "@/components/layout/admin-skeletons";
 import { notFound } from "next/navigation";
 import { SentenceDetailView } from "@/components/features/sentences/sentence-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
 import { getSentenceForAdmin } from "@/lib/sentences/data";
-import Loading from "./loading";
 
 export default function SentenceDetailPage({
   params,
@@ -13,7 +13,7 @@ export default function SentenceDetailPage({
 }) {
   return (
     <AdminAuthBoundary>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<AdminDetailSkeleton variant="sentence" />}>
         <SentenceDetailData params={params} />
       </Suspense>
     </AdminAuthBoundary>
