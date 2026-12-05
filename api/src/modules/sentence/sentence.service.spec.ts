@@ -133,7 +133,7 @@ describe('SentenceService.resolveWithAi', () => {
     expect(translate).not.toHaveBeenCalled();
   });
 
-  it('generates two sentences and links both to their source Word', async () => {
+  it('generates short LONG sentences and links both to their source Word', async () => {
     vi.spyOn(WordRepository, 'findDetailedById').mockResolvedValue({
       arabicText: 'كتاب',
       meaningEn: 'book',
@@ -163,13 +163,13 @@ describe('SentenceService.resolveWithAi', () => {
       1,
       'هذا كتاب عربي جديد',
       admin,
-      { relatedWordId: 'word-1', sentenceType: 'SHORT' },
+      { relatedWordId: 'word-1', sentenceType: 'LONG' },
     );
     expect(generateSentence).toHaveBeenNthCalledWith(
       2,
       'أقرأ كتابًا جيدًا كل يوم',
       admin,
-      { relatedWordId: 'word-1', sentenceType: 'SHORT' },
+      { relatedWordId: 'word-1', sentenceType: 'LONG' },
     );
     expect(sentences).toEqual([firstSentence, secondSentence]);
   });

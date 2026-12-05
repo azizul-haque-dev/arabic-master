@@ -24,6 +24,9 @@ describe('AI dialect prompts', () => {
     expect(systemMessage.content).toContain(
       'each containing exactly 4 or 5 whitespace-separated Arabic words',
     );
+    expect(systemMessage.content).toContain(
+      'Use familiar everyday vocabulary and one simple clause per sentence',
+    );
     expect(systemMessage.content).toContain('brief, standalone utterance');
     expect(systemMessage.content).toContain(
       'Avoid abstract, literary, or textbook-style examples',

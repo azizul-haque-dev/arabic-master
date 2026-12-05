@@ -378,7 +378,7 @@ export const SentenceService = {
       sentences.push(
         await SentenceService.generateWithAi(text, actor, {
           relatedWordId: wordId,
-          sentenceType: SentenceType.SHORT,
+          sentenceType: SentenceType.LONG,
         }),
       );
     }

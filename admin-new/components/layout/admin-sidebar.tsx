@@ -12,7 +12,7 @@ export function AdminSidebarContent({ onNavigate }: { onNavigate?: () => void })
   return (
     <nav
       aria-label="Admin navigation"
-      className="flex h-full flex-col overflow-y-auto px-3 py-5"
+      className="scrollbar-hide flex h-full flex-col overflow-y-auto px-3 py-5"
     >
       <Link
         href="/admin/arabic-entities"

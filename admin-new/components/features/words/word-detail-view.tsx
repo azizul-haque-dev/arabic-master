@@ -32,7 +32,10 @@ import {
   updateWordAction,
   updateWordStatusAction,
 } from "@/actions/content/word-actions";
-import { generateSentencesFromWordAction } from "@/actions/content/sentence-actions";
+import {
+  generateSentencesFromWordAction,
+  updateSentenceAction,
+} from "@/actions/content/sentence-actions";
 import type {
   ArabicEntity,
   ContentStatus,
@@ -171,6 +174,18 @@ export function WordDetailView({
     } finally {
       setIsGeneratingSentences(false);
     }
+  }
+
+  async function handleUnlinkSentence(sentence: Sentence) {
+    const result = await updateSentenceAction(sentence.id, {
+      relatedWordId: null,
+    });
+    if (!result.success) throw new Error(result.error);
+
+    setLinkedSentences((current) =>
+      current.filter((linkedSentence) => linkedSentence.id !== sentence.id),
+    );
+    router.refresh();
   }
 
   async function handleRegenerate() {
@@ -637,7 +652,10 @@ export function WordDetailView({
             </div>
           </section>
 
-          <WordSentencesSection sentences={linkedSentences} />
+          <WordSentencesSection
+            sentences={linkedSentences}
+            onUnlinkSentence={handleUnlinkSentence}
+          />
         </div>
 
         <div className="flex flex-col gap-6">

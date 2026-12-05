@@ -67,6 +67,7 @@ Rules:
 - Write specifically in everyday Hijazi Arabic, not Modern Standard Arabic or Najdi Arabic.
 - Make each sentence something a person could naturally say or hear in an everyday conversation, using a practical real-life situation such as a greeting, request, shopping, home, or plans.
 - Avoid abstract, literary, or textbook-style examples; when natural, use two different everyday situations.
+- Use familiar everyday vocabulary and one simple clause per sentence; avoid subordinate clauses and complex constructions.
 - Keep each sentence a brief, standalone utterance that is simple and useful for a beginner.
 - Use Arabic script only. Do not include translations, transliteration, numbering, or explanations.
 - Do not name or explain the dialect in the sentence output.
