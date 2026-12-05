@@ -271,6 +271,7 @@ export interface LessonContentPreview {
   pronunciationBn?: string;
   status?: ContentStatus;
   hasAudio?: boolean;
+  hasRelatedSentence?: boolean;
 }
 
 export interface LessonContentItem {

@@ -125,6 +125,12 @@ function normalizeLessonContentPreview(value: unknown): LessonContentPreview | n
     }
     preview.hasAudio = value.hasAudio;
   }
+  if (value.hasRelatedSentence !== undefined) {
+    if (typeof value.hasRelatedSentence !== "boolean") {
+      throw new Error("The service returned invalid related-sentence metadata.");
+    }
+    preview.hasRelatedSentence = value.hasRelatedSentence;
+  }
   return preview;
 }
 

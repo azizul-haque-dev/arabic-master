@@ -9,12 +9,17 @@ import type { LessonContentItem } from "@/lib/types/content";
 
 type StatusFilter = "all" | "approved" | "not-approved";
 type AudioFilter = "all" | "with" | "without";
+type SentenceFilter = "all" | "with" | "without";
 
 function parseStatusFilter(value: string | null): StatusFilter {
     return value === "approved" || value === "not-approved" ? value : "all";
 }
 
 function parseAudioFilter(value: string | null): AudioFilter {
+    return value === "with" || value === "without" ? value : "all";
+}
+
+function parseSentenceFilter(value: string | null): SentenceFilter {
     return value === "with" || value === "without" ? value : "all";
 }
 
@@ -68,8 +73,12 @@ export function LessonContentPanel({
     const [itemToRemove, setItemToRemove] = useState<LessonContentItem | null>(null);
     const statusParam = filterParamPrefix ? `${filterParamPrefix}Status` : undefined;
     const audioParam = filterParamPrefix ? `${filterParamPrefix}Audio` : undefined;
+    const sentenceParam = filterParamPrefix === "word" ? "wordSentence" : undefined;
     const statusFilter = parseStatusFilter(statusParam ? searchParams.get(statusParam) : null);
     const audioFilter = parseAudioFilter(audioParam ? searchParams.get(audioParam) : null);
+    const sentenceFilter = parseSentenceFilter(
+        sentenceParam ? searchParams.get(sentenceParam) : null,
+    );
 
     const visibleItems = useMemo(
         () =>
@@ -78,11 +87,20 @@ export function LessonContentPanel({
                 if (statusFilter === "not-approved" && item.preview?.status === "APPROVED") return false;
                 if (audioFilter === "with" && item.preview?.hasAudio !== true) return false;
                 if (audioFilter === "without" && item.preview?.hasAudio === true) return false;
+                if (
+                    sentenceFilter === "with" &&
+                    item.preview?.hasRelatedSentence !== true
+                ) return false;
+                if (
+                    sentenceFilter === "without" &&
+                    item.preview?.hasRelatedSentence !== false
+                ) return false;
                 return true;
             }),
-        [items, statusFilter, audioFilter],
+        [items, statusFilter, audioFilter, sentenceFilter],
     );
-    const filtersActive = statusFilter !== "all" || audioFilter !== "all";
+    const filtersActive =
+        statusFilter !== "all" || audioFilter !== "all" || sentenceFilter !== "all";
 
     function moveItem(index: number, direction: -1 | 1) {
         const target = index + direction;
@@ -152,6 +170,27 @@ export function LessonContentPanel({
                             <option value="without">Without audio</option>
                         </select>
                     </label>
+                    {sentenceParam ? (
+                        <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
+                            Sentence link
+                            <select
+                                aria-label="Filter by linked sentence"
+                                value={sentenceFilter}
+                                onChange={(event) => {
+                                    updateFilterUrl(
+                                        sentenceParam,
+                                        parseSentenceFilter(event.target.value),
+                                        "all",
+                                    );
+                                }}
+                                className="h-9 rounded-default border border-border-strong bg-white px-3 text-sm text-text"
+                            >
+                                <option value="all">All words</option>
+                                <option value="with">With sentence</option>
+                                <option value="without">Without sentence</option>
+                            </select>
+                        </label>
+                    ) : null}
                 </div>
             ) : null}
 

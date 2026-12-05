@@ -270,6 +270,10 @@ export const LessonRepository = {
         status: schema.word.status,
         arabicText: schema.arabicEntity.arabicText,
         hasAudio: hasEntityAudio,
+        hasRelatedSentence: sql<boolean>`EXISTS (
+          SELECT 1 FROM ${schema.sentence}
+          WHERE ${schema.sentence.relatedWordId} = ${schema.word.id}
+        )`,
       })
       .from(schema.word)
       .leftJoin(
