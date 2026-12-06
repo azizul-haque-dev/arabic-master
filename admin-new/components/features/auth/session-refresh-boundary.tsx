@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { refreshAuthSession } from "@/lib/auth/client-refresh";
 import { ClearSessionBoundary } from "./clear-session-boundary";
-import { SessionLoadingSkeleton } from "./session-loading-skeleton";
+import { SessionRefreshLoading } from "./session-refresh-loading";
 
 export function SessionRefreshBoundary() {
   const router = useRouter();
@@ -36,5 +36,5 @@ export function SessionRefreshBoundary() {
     return <ClearSessionBoundary />;
   }
 
-  return <SessionLoadingSkeleton />;
+  return <SessionRefreshLoading />;
 }
