@@ -204,6 +204,15 @@ describe('AI dialect prompts', () => {
         'If the expression is commonly used as a reply, explicitly say so in both whenToUse fields',
       );
       expect(prompt).toContain(
+        'accepting an apology for a minor mistake, inconvenience, or lateness',
+      );
+      expect(prompt).toContain(
+        'responding when something is unavailable or plans change',
+      );
+      expect(prompt).toContain(
+        '"কোনো ব্যাপার না" / "সমস্যা নেই" in Bangla and "no worries" / "it\'s fine" / "it\'s okay" / "no big deal" in English',
+      );
+      expect(prompt).toContain(
         'do not invent uncertain triggers',
       );
       expect(prompt).toContain(

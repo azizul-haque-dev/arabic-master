@@ -2,6 +2,8 @@ const USAGE_CONTEXT_GUIDANCE = `
 Usage-context formatting (apply only to whenToUseEn and whenToUseBn):
 - Give a simple, natural explanation of when and why the expression is used.
 - If the expression is commonly used as a reply, explicitly say so in both whenToUse fields and name the common word, phrase, or question it responds to. Include multiple common triggers when supported by the expression and meaning; do not invent uncertain triggers.
+- For an expression meaning "no worries", "it's fine", or "it's okay", explain which supported situations it fits: accepting an apology for a minor mistake, inconvenience, or lateness; responding when something is unavailable or plans change; or reassuring someone / brushing off a small issue. Include only situations that match the expression's meaning.
+- Use natural equivalents in each language, such as "কোনো ব্যাপার না" / "সমস্যা নেই" in Bangla and "no worries" / "it's fine" / "it's okay" / "no big deal" in English, only when they fit. Say that nothing bad will happen only when that reassurance is actually part of the expression's meaning.
 - If the reply is specifically to an Arabic word, phrase, or question, include that exact Arabic trigger and its pronunciation in the usage explanation. Use Latin-letter pronunciation in English and Bangla-script pronunciation in Bangla, for example: "شكرًا (shukran)" / "شكرًا (শুকরান)". Do not guess the trigger or its pronunciation.
 - Use any supplied meaning, pronunciation, and feminine-form details as authoritative context. If only Arabic text is supplied, infer cautiously and do not invent unsupported details.
 - Do not mention dialects, dialect names, regions, or compare varieties.
