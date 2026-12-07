@@ -7,6 +7,7 @@ export const logger = pino({
     paths: [
       'req.headers.authorization',
       'req.headers.cookie',
+      'req.headers.x-password-reset-handoff',
       'req.url',
       'req.query.code',
       'req.query.state',

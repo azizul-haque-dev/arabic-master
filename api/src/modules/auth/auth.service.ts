@@ -18,7 +18,6 @@ import type {
   ValidatedRefreshToken,
 } from './auth.types.js';
 import { AuthRepository } from './auth.repository.js';
-import { EmailService } from './email.service.js';
 
 import { PasswordService } from './password.service.js';
 import { SecurityLoggerService } from './security-logger.service.js';
@@ -136,7 +135,7 @@ export const AuthService = {
 
   async forgotPassword(emailAddress: string, meta: RequestMeta) {
     const user = await UserService.findByEmail(emailAddress);
-    if (!user?.passwordHash) return; // Prevent user enumeration: response will not reveal if user exists
+    if (!user?.passwordHash) return null;
 
     await AuthRepository.invalidateOpenResetTokens(user.id);
     const { rawToken, hash } = TokenService.generateResetToken();
@@ -149,15 +148,12 @@ export const AuthService = {
       expiresAt,
     });
 
-    await EmailService.sendPasswordResetEmail(
-      user.email,
-      `${env.FRONTEND_URL ?? ''}/reset-password?token=${rawToken}`,
-    );
     security.log({
       event: 'PASSWORD_RESET_REQUESTED',
       ...meta,
       userId: user.id,
     });
+    return rawToken;
   },
 
   async resetPassword(

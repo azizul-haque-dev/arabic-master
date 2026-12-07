@@ -21,6 +21,7 @@ const EnvSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: duration.default('30d'),
   TOKEN_HASH_SECRET: z.string().min(32),
   PASSWORD_RESET_EXPIRES_IN: duration.default('15m'),
+  PASSWORD_RESET_HANDOFF_SECRET: z.string().trim().min(32).optional(),
 
   GOOGLE_API_KEY: z.string().min(1),
   AI_MODEL_NAME: z.string().min(1),

@@ -10,18 +10,12 @@ import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import * as React from "react";
 import { useForm } from "react-hook-form";
 import { loginSchema, type LoginFormValues } from "./login-schema";
-import { getPostLoginRedirect } from "@/lib/auth/redirect";
-import { useUser } from "@/lib/auth/user-context";
 
 export function LoginForm({ returnTo }: { returnTo?: string }) {
-  const router = useRouter();
-  const { setUser } = useUser();
   const [formError, setFormError] = React.useState<string | null>(null);
-  const [notice, setNotice] = React.useState<string | null>(null);
 
   const {
     register,
@@ -34,10 +28,9 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
   });
 
   async function handleLogin(values: LoginFormValues) {
-    setNotice(null);
     setFormError(null);
 
-    const result = await loginAction(values);
+    const result = await loginAction({ ...values, returnTo });
     if (!result.success) {
       setFormError(result.error);
       if (result.fieldErrors) {
@@ -56,10 +49,6 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
       }
       return;
     }
-    setUser(result.data.user);
-    setNotice("Signed in successfully.");
-    router.push(getPostLoginRedirect(result.data.user.role, returnTo));
-    router.refresh();
   }
 
 
@@ -88,15 +77,6 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
           Continue with Google
         </Button>
       </form>
-
-      {notice ? (
-        <p
-          role="status"
-          className="mt-space-sm rounded-default border border-border-strong bg-info-bg px-3 py-2 font-body-sm text-body-sm text-info-text"
-        >
-          {notice}
-        </p>
-      ) : null}
 
       <div
         className="my-space-lg flex items-center gap-space-sm"

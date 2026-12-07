@@ -1338,6 +1338,7 @@ Request:
 
 ```http
 POST /auth/forgot-password
+X-Password-Reset-Handoff: <shared server secret>
 ```
 
 ```json
@@ -1349,9 +1350,9 @@ POST /auth/forgot-password
 Flow:
 
 ```text
-Request
- ↓
-Rate limit
+Next.js server action
+ ↓ shared-secret protected API request
+API rate limit
  ↓
 Email validation
  ↓
@@ -1365,10 +1366,15 @@ Hash token
  ↓
 Hash DB-তে save
  ↓
-Raw token email link-এ
+Raw token শুধু Next.js server response-এ
  ↓
-Generic response
+Next.js Nodemailer দিয়ে reset email পাঠায়
+ ↓
+Browser-এ generic response; token ফেরত যায় না
 ```
+
+API ও `admin-new`-এ `PASSWORD_RESET_HANDOFF_SECRET` একই random, 32+ character
+value হতে হবে। API endpoint browser থেকে call করা যাবে না।
 
 ---
 
@@ -1432,13 +1438,14 @@ return {
 hash
 ```
 
-Email-এ যায়:
+Trusted Next.js server-এ যায়:
 
 ```text
 rawToken
 ```
 
-অর্থাৎ password reset token-ও plaintext DB-তে রাখা হচ্ছে না। Pasted text
+Next.js Nodemailer token দিয়ে reset email পাঠায়। Token database-এ plaintext
+হিসেবে রাখা হয় না এবং browser response-এ ফেরত যায় না।
 
 ---
 

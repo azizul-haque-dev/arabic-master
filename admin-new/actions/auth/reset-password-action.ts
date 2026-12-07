@@ -19,6 +19,7 @@ const DEFAULT_ERROR_MESSAGE =
 const apiResponseSchema = z.object({
   success: z.boolean().optional(),
   message: z.string().optional(),
+  data: z.object({ message: z.string().optional() }).optional(),
 });
 
 export async function resetPasswordAction(
@@ -50,7 +51,7 @@ export async function resetPasswordAction(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         token: parsedInput.data.token,
-        password: parsedInput.data.password,
+        newPassword: parsedInput.data.password,
       }),
       cache: "no-store",
     });
@@ -66,7 +67,10 @@ export async function resetPasswordAction(
     if (response.ok && body.success !== false) {
       return {
         success: true,
-        message: body.message ?? "Your password has been reset. You can now sign in.",
+        message:
+          body.data?.message ??
+          body.message ??
+          "Your password has been reset. You can now sign in.",
       };
     }
 

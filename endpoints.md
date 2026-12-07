@@ -9,7 +9,8 @@
 * `GET /auth/google/callback`
 * `POST /auth/verify-email`
 * `POST /auth/resend-verification`
-* `POST /auth/forgot-password`
+* `POST /auth/forgot-password` — internal Next.js server request only; requires
+  `X-Password-Reset-Handoff`
 * `POST /auth/reset-password`
 * `POST /auth/change-password`
 

@@ -1,7 +1,9 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { loginSchema } from "@/components/features/auth/login-schema";
 import { mapHttpError, serverApiFetch } from "@/lib/auth/server-api";
+import { getPostLoginRedirect } from "@/lib/auth/redirect";
 import { setAuthSession } from "@/lib/auth/session";
 import {
   ActionFieldErrors,
@@ -10,10 +12,13 @@ import {
 } from "@/lib/types/auth";
 
 export async function loginAction(
-  input: { email: string, password: string }
+  input: { email: string; password: string; returnTo?: string },
 ): Promise<LoginActionResult> {
   // 1. Validate form input
-  const result = loginSchema.safeParse(input);
+  const result = loginSchema.safeParse({
+    email: input.email,
+    password: input.password,
+  });
 
   if (!result.success) {
     const fieldErrors: ActionFieldErrors = {};
@@ -33,6 +38,7 @@ export async function loginAction(
     };
   }
 
+  let redirectTo: string;
   try {
     // 2. Send login request to backend
     const response = await serverApiFetch("/auth/login", {
@@ -52,29 +58,20 @@ export async function loginAction(
         user,
       });
 
-      return {
-        success: true,
-        data: {
-          user,
-        },
-      };
+      redirectTo = getPostLoginRedirect(user.role, input.returnTo);
+    } else {
+      // 5. Login failed
+      const message = Array.isArray(body.message)
+        ? body.message[0]
+        : body.message;
+
+      const fieldErrors: ActionFieldErrors | undefined =
+        response.status === 400 && Array.isArray(body.message)
+          ? { form: body.message }
+          : undefined;
+
+      return mapHttpError(response.status, message, fieldErrors);
     }
-
-    // 5. Login failed
-    const message = Array.isArray(body.message)
-      ? body.message[0]
-      : body.message;
-
-    const fieldErrors: ActionFieldErrors | undefined =
-      response.status === 400 && Array.isArray(body.message)
-        ? { form: body.message }
-        : undefined;
-
-    return mapHttpError(
-      response.status,
-      message,
-      fieldErrors
-    );
   } catch {
     // 6. Backend/network error
     return {
@@ -83,4 +80,6 @@ export async function loginAction(
       code: "NETWORK_ERROR",
     };
   }
+
+  redirect(redirectTo);
 }

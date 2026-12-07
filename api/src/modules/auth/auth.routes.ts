@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import { validate } from '../../common/middleware/validate.js';
 import { limit } from '../../common/middleware/rate-limit.js';
+import { requirePasswordResetHandoff } from '../../common/middleware/password-reset-handoff.js';
 import { csrfGuard } from '../../common/middleware/csrf.js';
 import { AuthController } from './auth.controller.js';
 import {
@@ -38,6 +39,7 @@ authRoutes.post('/logout', authenticate, AuthController.logout);
 authRoutes.post('/logout-all', authenticate, AuthController.logoutAll);
 authRoutes.post(
   '/forgot-password',
+  requirePasswordResetHandoff,
   limit(3),
   validate({ body: forgotPasswordSchema }),
   AuthController.forgotPassword,

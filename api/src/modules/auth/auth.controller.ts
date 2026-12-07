@@ -76,14 +76,11 @@ export const AuthController = {
     ok(res, { message: 'Logged out of all sessions' });
   },
   forgotPassword: async (req: Request, res: Response) => {
-    await AuthService.forgotPassword(
+    const resetToken = await AuthService.forgotPassword(
       bodyOf<ForgotPasswordInput>(req).email,
       meta(req),
     );
-    ok(res, {
-      message:
-        'If the account exists, password reset instructions have been sent.',
-    });
+    ok(res, { resetToken });
   },
   resetPassword: async (req: Request, res: Response) => {
     const { token, newPassword } = bodyOf<ResetPasswordInput>(req);
