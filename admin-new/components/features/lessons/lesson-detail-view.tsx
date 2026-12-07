@@ -306,6 +306,7 @@ export function LessonDetailView({
           <LessonContentPanel
             items={wordItems}
             maxRecommended={maxItems}
+            presentation="word-card"
             addLabel="Add word"
             pickerTitle="Add a word"
             pickerDescription="Search existing words to add to this lesson."
@@ -317,18 +318,35 @@ export function LessonDetailView({
               return (
                 <Link
                   href={`/admin/words/${contentId}`}
-                  className="flex items-center gap-3 hover:underline"
+                  className="group block min-w-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
                 >
                   <p
                     dir="rtl"
                     lang="ar"
-                    className="font-[var(--font-arabic)] text-lg text-[var(--color-text)]"
+                    className="break-words font-[var(--font-arabic)] text-xl font-semibold leading-relaxed text-[var(--color-text)] transition-colors group-hover:text-[var(--color-primary)] sm:text-2xl"
                   >
                     {preview?.arabicText || "Word"}
                   </p>
-                  <span className="text-sm text-[var(--color-text-secondary)]">
-                    {preview?.meaningEn || preview?.meaningBn || ""}
-                  </span>
+                  {preview?.meaningEn || preview?.meaningBn ? (
+                    <div className="mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                      {preview.meaningEn ? (
+                        <span
+                          lang="en"
+                          className="text-sm leading-6 text-[var(--color-text-secondary)]"
+                        >
+                          {preview.meaningEn}
+                        </span>
+                      ) : null}
+                      {preview.meaningBn ? (
+                        <span
+                          lang="bn"
+                          className="font-[var(--font-bengali)] text-sm leading-6 text-[var(--color-text-muted)]"
+                        >
+                          {preview.meaningBn}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </Link>
               );
             }}

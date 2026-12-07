@@ -49,6 +49,7 @@ export function LessonContentPanel({
     onAdd,
     onRemove,
     onReorder,
+    presentation = "row",
     extraAction,
     reviewFilters = false,
     filterParamPrefix,
@@ -64,6 +65,7 @@ export function LessonContentPanel({
     onAdd: (contentId: string) => void;
     onRemove: (itemId: string) => void;
     onReorder: (reordered: LessonContentItem[]) => void;
+    presentation?: "row" | "word-card";
     extraAction?: React.ReactNode;
     reviewFilters?: boolean;
     filterParamPrefix?: "word" | "sentence";
@@ -203,21 +205,52 @@ export function LessonContentPanel({
                     {visibleItems.map((item, index) => (
                         <li
                             key={item.id}
-                            className="flex items-center gap-3 rounded-[var(--radius-default)] border border-[var(--color-border)] bg-white p-3"
+                            className={
+                                presentation === "word-card"
+                                    ? "grid min-w-0 grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 transition-colors hover:border-[var(--color-border-strong)] sm:grid-cols-[2.75rem_minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:p-5"
+                                    : "flex items-center gap-3 rounded-[var(--radius-default)] border border-[var(--color-border)] bg-white p-3"
+                            }
                         >
-                            <span className="w-5 flex-shrink-0 text-center text-xs font-semibold text-[var(--color-text-muted)]">
-                                {item.order}
+                            <span
+                                className={
+                                    presentation === "word-card"
+                                        ? "grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--color-primary)]/20 bg-[var(--color-primary-light)]/20 text-xs font-semibold tabular-nums text-[var(--color-primary)] sm:h-11 sm:w-11"
+                                        : "w-5 flex-shrink-0 text-center text-xs font-semibold text-[var(--color-text-muted)]"
+                                }
+                            >
+                                {presentation === "word-card" ? (
+                                    <span className="sr-only">Word position </span>
+                                ) : null}
+                                {presentation === "word-card"
+                                    ? String(item.order).padStart(2, "0")
+                                    : item.order}
                             </span>
-                            <div className="flex-1">{renderPreview(item.contentId, item)}</div>
-                            <div className="flex flex-shrink-0 gap-1">
+                            <div className={presentation === "word-card" ? "min-w-0" : "flex-1"}>
+                                {renderPreview(item.contentId, item)}
+                            </div>
+                            <div
+                                className={
+                                    presentation === "word-card"
+                                        ? "col-span-2 flex justify-end gap-2 border-t border-[var(--color-border)] pt-2 sm:col-span-1 sm:border-0 sm:pt-0"
+                                        : "flex flex-shrink-0 gap-1"
+                                }
+                            >
                                 {!filtersActive ? (
                                     <>
                                         <button
                                             type="button"
                                             onClick={() => moveItem(index, -1)}
                                             disabled={index === 0}
-                                            aria-label="Move up"
-                                            className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-neutral-bg)] disabled:opacity-30"
+                                            aria-label={
+                                                presentation === "word-card"
+                                                    ? `Move word ${item.preview?.arabicText ?? item.order} up`
+                                                    : "Move up"
+                                            }
+                                            className={
+                                                presentation === "word-card"
+                                                    ? "flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-neutral-bg)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 disabled:opacity-40"
+                                                    : "flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-neutral-bg)] disabled:opacity-30"
+                                            }
                                         >
                                             <ChevronUp className="h-4 w-4" />
                                         </button>
@@ -225,8 +258,16 @@ export function LessonContentPanel({
                                             type="button"
                                             onClick={() => moveItem(index, 1)}
                                             disabled={index === items.length - 1}
-                                            aria-label="Move down"
-                                            className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-neutral-bg)] disabled:opacity-30"
+                                            aria-label={
+                                                presentation === "word-card"
+                                                    ? `Move word ${item.preview?.arabicText ?? item.order} down`
+                                                    : "Move down"
+                                            }
+                                            className={
+                                                presentation === "word-card"
+                                                    ? "flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-neutral-bg)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 disabled:opacity-40"
+                                                    : "flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-neutral-bg)] disabled:opacity-30"
+                                            }
                                         >
                                             <ChevronDown className="h-4 w-4" />
                                         </button>
@@ -235,8 +276,16 @@ export function LessonContentPanel({
                                 <button
                                     type="button"
                                     onClick={() => setItemToRemove(item)}
-                                    aria-label="Remove"
-                                    className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-error-bg)] hover:text-[var(--color-error-text)]"
+                                    aria-label={
+                                        presentation === "word-card"
+                                            ? `Remove word ${item.preview?.arabicText ?? item.order} from lesson`
+                                            : "Remove"
+                                    }
+                                    className={
+                                        presentation === "word-card"
+                                            ? "flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-error-bg)] hover:text-[var(--color-error-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-error-text)] focus-visible:ring-offset-2"
+                                            : "flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-error-bg)] hover:text-[var(--color-error-text)]"
+                                    }
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </button>
