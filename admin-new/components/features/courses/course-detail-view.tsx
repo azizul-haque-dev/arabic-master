@@ -208,7 +208,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
       <header className="grid min-w-0 gap-7 border-b border-[var(--color-border)] pb-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-primary-dark)]">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-primary)]">
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               Course
             </span>
@@ -235,13 +235,13 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
           <div className="grid grid-cols-2 gap-5 border-y border-[var(--color-border)] py-4">
             <div>
               <p className="text-sm text-[var(--color-text-muted)]">Sections</p>
-              <p className="mt-1 font-[var(--font-heading)] text-3xl font-bold tabular-nums text-[var(--color-primary-dark)]">
+              <p className="mt-1 font-[var(--font-heading)] text-3xl font-bold tabular-nums text-[var(--color-primary)]">
                 {sections.length}
               </p>
             </div>
             <div>
               <p className="text-sm text-[var(--color-text-muted)]">Lessons</p>
-              <p className="mt-1 font-[var(--font-heading)] text-3xl font-bold tabular-nums text-[var(--color-primary-dark)]">
+              <p className="mt-1 font-[var(--font-heading)] text-3xl font-bold tabular-nums text-[var(--color-primary)]">
                 {lessonCount}
               </p>
             </div>

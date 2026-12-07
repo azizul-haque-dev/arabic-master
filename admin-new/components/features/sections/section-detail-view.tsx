@@ -244,14 +244,14 @@ export function SectionDetailView({
           </p>
           <Link
             href={`/admin/courses/${section.courseId}`}
-            className="mt-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[var(--radius-default)] px-2 text-sm font-medium text-[var(--color-primary-dark)] hover:bg-[var(--color-primary-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+            className="mt-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[var(--radius-default)] px-2 text-sm font-medium text-[var(--color-primary)] hover:bg-[var(--color-primary-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
           >
             <span className="truncate">Part of {courseTitle}</span>
             <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
           </Link>
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--color-text-secondary)]">
             <span>
-              <strong className="font-[var(--font-heading)] text-base font-bold tabular-nums text-[var(--color-primary-dark)]">
+              <strong className="font-[var(--font-heading)] text-base font-bold tabular-nums text-[var(--color-primary)]">
                 {lessons.length}
               </strong>{" "}
               {lessons.length === 1 ? "lesson" : "lessons"}
@@ -261,7 +261,7 @@ export function SectionDetailView({
               aria-hidden="true"
             />
             <span>
-              <strong className="font-[var(--font-heading)] text-base font-bold tabular-nums text-[var(--color-primary-dark)]">
+              <strong className="font-[var(--font-heading)] text-base font-bold tabular-nums text-[var(--color-primary)]">
                 {itemCount}
               </strong>{" "}
               {itemCount === 1 ? "learning item" : "learning items"}
