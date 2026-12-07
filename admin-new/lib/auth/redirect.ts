@@ -63,5 +63,5 @@ export function getPostLoginRedirect(
     }
   }
 
-  return role && ADMIN_ROLES.has(role) ? "/admin/arabic-entities" : "/profile";
+  return role && ADMIN_ROLES.has(role) ? "/admin" : "/profile";
 }

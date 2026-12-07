@@ -31,4 +31,9 @@ describe("post-login redirects", () => {
       "/admin/words",
     );
   });
+
+  it("sends administrators and content managers to the dashboard by default", () => {
+    assert.equal(getPostLoginRedirect("ADMIN"), "/admin");
+    assert.equal(getPostLoginRedirect("CONTENT_MANAGER"), "/admin");
+  });
 });

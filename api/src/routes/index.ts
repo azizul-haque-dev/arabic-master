@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { pool } from '../database/db.js';
 import { arabicEntityRoutes } from '../modules/arabic-entities/arabic-entity.routes.js';
 import { authRoutes } from '../modules/auth/auth.routes.js';
+import { adminRoutes } from '../modules/admin/admin.routes.js';
 import { conversationRoutes } from '../modules/conversations/conversation.routes.js';
 import { courseRoutes } from '../modules/curriculum/courses/course.routes.js';
 import { lessonRoutes } from '../modules/curriculum/lessons/lesson.routes.js';
@@ -31,6 +32,7 @@ router.get('/health', async (_req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/admin', adminRoutes);
 router.use('/learner', learnerRoutes);
 router.use('/arabic-entities', arabicEntityRoutes);
 router.use('/words', wordRoutes);

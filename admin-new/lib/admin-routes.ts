@@ -1,5 +1,7 @@
 export const adminRoutes = {
     root: () => "/admin",
+    users: () => "/admin/users",
+    user: (id: string) => `/admin/users/${encodeURIComponent(id)}`,
     arabicEntities: () => "/admin/arabic-entities",
     arabicEntity: (id: string) => `/admin/arabic-entities/${id}`,
     words: () => "/admin/words",

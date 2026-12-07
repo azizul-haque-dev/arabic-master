@@ -8,6 +8,8 @@ import {
   MessageSquareText,
   MessagesSquare,
   Languages,
+  LayoutDashboard,
+  UsersRound,
 } from "lucide-react";
 
 export interface AdminNavItem {
@@ -26,4 +28,9 @@ export const CONTENT_NAV: AdminNavItem[] = [
   { label: "Sentences", href: "/admin/sentences", icon: MessageSquareText, implemented: true },
   { label: "Conversations", href: "/admin/conversations", icon: MessagesSquare, implemented: true },
   { label: "Arabic Entities", href: "/admin/arabic-entities", icon: Languages, implemented: true },
+];
+
+export const WORKSPACE_NAV: AdminNavItem[] = [
+  { label: "Overview", href: "/admin", icon: LayoutDashboard, implemented: true },
+  { label: "Users", href: "/admin/users", icon: UsersRound, implemented: true },
 ];

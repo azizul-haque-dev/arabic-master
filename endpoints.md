@@ -94,12 +94,20 @@
 
 ### Admin — Users
 
-* `GET /admin/users`
-* `GET /admin/users/:userId`
-* `PATCH /admin/users/:userId/status`
-* `PATCH /admin/users/:userId/role`
-* `GET /admin/users/:userId/sessions`
-* `DELETE /admin/users/:userId/sessions/:sessionId`
+All user-management endpoints require the `ADMIN` role. The list supports
+`page`, `limit`, `search` (name or email), `role`, and `status` query filters.
+Account status and role changes are validated; the last active administrator
+cannot be suspended or demoted, and administrators cannot change their own
+role or status. Suspending a user revokes their active sessions. Session
+responses mark the caller's current session, which cannot be revoked by that
+request.
+
+* `GET /admin/users` — paginated, safe user summaries
+* `GET /admin/users/:userId` — safe user summary
+* `PATCH /admin/users/:userId/status` — `{ "status": "ACTIVE" | "SUSPENDED" }`
+* `PATCH /admin/users/:userId/role` — `{ "role": "USER" | "CONTENT_MANAGER" | "ADMIN" }`
+* `GET /admin/users/:userId/sessions` — session and device metadata
+* `DELETE /admin/users/:userId/sessions/:sessionId` — revoke a session
 
 ### Admin — Words
 
@@ -180,7 +188,7 @@
 
 ### Admin — Dashboard
 
-* `GET /admin/dashboard`
-* `GET /admin/dashboard/users`
-* `GET /admin/dashboard/content`
-* `GET /admin/dashboard/revenue`
+* `GET /admin/dashboard` — available to `ADMIN` and `CONTENT_MANAGER`; returns
+  content totals by type, the review queue, recent content updates, and
+  aggregate active/suspended user counts. User details and management actions
+  remain Admin-only.
