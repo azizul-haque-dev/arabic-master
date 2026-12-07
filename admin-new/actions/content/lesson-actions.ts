@@ -8,6 +8,7 @@ import {
   lessonAddItemSchema,
   lessonCreateSchema,
   lessonListQuerySchema,
+  lessonReorderInSectionSchema,
   lessonReorderItemsSchema,
   lessonStatusSchema,
   lessonUpdateSchema,
@@ -18,13 +19,18 @@ import {
   requestLessonList,
   requestSectionOptions,
 } from "@/lib/lessons/data";
+import { normalizeSectionLesson } from "@/lib/sections/api";
 import {
   normalizeLesson,
   type LessonListResponse,
   type SectionOption,
 } from "@/lib/lessons/api";
 import { splitSentenceBatch } from "@/lib/sentences/split-sentence-batch";
-import type { ContentStatus, Lesson } from "@/lib/types/content";
+import type {
+  ContentStatus,
+  Lesson,
+  SectionLessonSummary,
+} from "@/lib/types/content";
 
 function toFailure<T>(
   result: Extract<ContentActionResult<unknown>, { success: false }>,
@@ -300,6 +306,41 @@ export async function reorderLessonItemsAction(
     const lesson = normalizeLesson(response.data);
     revalidatePath(`/admin/lessons/${encodeURIComponent(lessonId.data)}`);
     return { success: true, data: lesson };
+  } catch {
+    return safeFailure();
+  }
+}
+
+export async function reorderLessonsInSectionAction(
+  sectionIdInput: unknown,
+  idsInput: unknown,
+): Promise<ContentActionResult<SectionLessonSummary[]>> {
+  const authorization = await requireContentAdmin();
+  if (!authorization.success) return toFailure(authorization);
+
+  const parsed = lessonReorderInSectionSchema.safeParse({
+    sectionId: sectionIdInput,
+    ids: idsInput,
+  });
+  if (!parsed.success) return validationFailure(parsed.error.issues);
+
+  try {
+    const response = await callBackend(
+      `/sections/${encodeURIComponent(parsed.data.sectionId)}/lessons/reorder`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: parsed.data.ids }),
+      },
+    );
+
+    if (!response.success) return toFailure(response);
+    if (!Array.isArray(response.data)) return safeFailure();
+
+    const lessons = response.data.map(normalizeSectionLesson);
+    revalidatePath(`/admin/sections/${encodeURIComponent(parsed.data.sectionId)}`);
+    revalidatePath("/admin/lessons");
+    return { success: true, data: lessons };
   } catch {
     return safeFailure();
   }

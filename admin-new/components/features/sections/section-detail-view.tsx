@@ -3,14 +3,24 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Pencil, XCircle, GraduationCap, Plus } from "lucide-react";
+import {
+  ChevronRight,
+  Pencil,
+  XCircle,
+  GraduationCap,
+  Plus,
+} from "lucide-react";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { ContentActionBar } from "@/components/shared/content-action-bar";
+import { CurriculumSequenceList } from "@/components/shared/curriculum-sequence-list";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { SectionFormDialog } from "@/components/features/sections/section-form-dialog";
 import { LessonMetaDialog } from "@/components/features/lessons/lesson-meta-dialog";
 import { Button } from "@/components/ui/button";
-import { createLessonAction } from "@/actions/content/lesson-actions";
+import {
+  createLessonAction,
+  reorderLessonsInSectionAction,
+} from "@/actions/content/lesson-actions";
 import {
   getSectionAction,
   updateSectionAction,
@@ -41,6 +51,7 @@ export function SectionDetailView({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
 
   async function syncSection(savedSection: Section) {
     const refreshed = await refetchAfterSave(savedSection, () =>
@@ -68,8 +79,42 @@ export function SectionDetailView({
   }, [section, courseOptions]);
 
   const lessons = useMemo(() => {
-    return section.lessons ?? [];
+    return section.lessons?.slice().sort((a, b) => a.order - b.order) ?? [];
   }, [section.lessons]);
+
+  async function moveLesson(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= lessons.length || isReordering) return;
+
+    const next = [...lessons];
+    [next[index], next[target]] = [next[target], next[index]];
+    const updated = next.map((lesson, lessonIndex) => ({
+      ...lesson,
+      order: lessonIndex + 1,
+    }));
+    setSection((current) => ({ ...current, lessons: updated }));
+
+    setIsReordering(true);
+    setActionError(null);
+    try {
+      const res = await reorderLessonsInSectionAction(
+        section.id,
+        updated.map((lesson) => lesson.id),
+      );
+      if (!res.success) {
+        setActionError(res.error);
+        setSection((current) => ({ ...current, lessons }));
+      } else {
+        setSection((current) => ({ ...current, lessons: res.data }));
+        router.refresh();
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to reorder lessons.");
+      setSection((current) => ({ ...current, lessons }));
+    } finally {
+      setIsReordering(false);
+    }
+  }
 
   async function handleSetStatus(status: ContentStatus, rejectionReason?: string) {
     if (isUpdatingStatus) return;
@@ -121,152 +166,197 @@ export function SectionDetailView({
     router.push(`/admin/lessons/${res.data.id}`);
   }
 
+  const itemCount = lessons.reduce((total, lesson) => total + lesson.itemCount, 0);
+  const sequenceItems = lessons.map((lesson) => ({
+    id: lesson.id,
+    title: lesson.title,
+    code: lesson.lessonKey,
+    order: lesson.order,
+    summary: `${lesson.itemCount} ${lesson.itemCount === 1 ? "item" : "items"}`,
+    status: lesson.status,
+    href: `/admin/lessons/${lesson.id}`,
+  }));
+
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
       <nav
-        className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"
+        className="flex min-w-0 items-center gap-2 text-sm text-[var(--color-text-muted)]"
         aria-label="Breadcrumb"
       >
-        <Link href="/admin/courses" className="hover:text-[var(--color-text)]">
+        <Link
+          href="/admin/courses"
+          className="inline-flex min-h-11 items-center hover:text-[var(--color-text)]"
+        >
           Courses
         </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden="true" />
+        <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <Link
           href={`/admin/courses/${section.courseId}`}
-          className="hover:text-[var(--color-text)]"
+          className="inline-flex min-h-11 min-w-0 max-w-[45%] items-center truncate hover:text-[var(--color-text)]"
         >
           {courseTitle}
         </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden="true" />
-        <span className="text-[var(--color-text-secondary)]">{section.sectionKey}</span>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span aria-current="page" className="truncate text-[var(--color-text-secondary)]">
+          {section.sectionKey}
+        </span>
       </nav>
 
       {actionError ? (
         <div
           role="alert"
-          className="flex items-center justify-between rounded-[var(--radius-default)] border border-[var(--color-error)]/20 bg-[var(--color-error-bg)] p-3.5 text-sm text-[var(--color-error-text)]"
+          className="flex min-w-0 items-start justify-between gap-3 rounded-[var(--radius-default)] border border-[var(--color-error)]/20 bg-[var(--color-error-bg)] p-3.5 text-sm text-[var(--color-error-text)]"
         >
-          <span>{actionError}</span>
+          <span className="min-w-0 break-words">{actionError}</span>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setActionError(null)}
-            className="text-xs"
+            className="shrink-0 text-xs"
           >
             Dismiss
           </Button>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="font-[var(--font-heading)] text-2xl font-bold text-[var(--color-text)]">
-            {section.title}
-          </h1>
-          <p className="mt-1 max-w-xl text-sm text-[var(--color-text-secondary)]">
-            {section.description || "No description provided."}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[var(--color-text-muted)]">
+      <header className="grid min-w-0 gap-6 border-b border-[var(--color-border)] pb-7 sm:grid-cols-[6rem_minmax(0,1fr)] xl:grid-cols-[6rem_minmax(0,1fr)_auto]">
+        <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-2">
+          <span className="inline-flex h-14 min-w-14 items-center justify-center rounded-xl bg-[var(--color-primary-dark)] px-3 font-[var(--font-heading)] text-3xl font-bold leading-none tabular-nums text-white sm:h-16 sm:min-w-16 sm:text-4xl">
+            {String(section.order).padStart(2, "0")}
+          </span>
+          <span className="text-sm font-medium text-[var(--color-text-secondary)]">
+            Section order
+          </span>
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm text-[var(--color-text-secondary)]">
               {section.sectionKey}
             </span>
             <ContentStatusBadge status={section.status} />
           </div>
+          <h1 className="mt-3 break-words font-[var(--font-heading)] text-3xl font-bold leading-tight tracking-tight text-[var(--color-text)] sm:text-4xl">
+            {section.title}
+          </h1>
+          <p className="mt-3 max-w-3xl text-base leading-7 text-[var(--color-text-secondary)]">
+            {section.description || "No section description added yet."}
+          </p>
+          <Link
+            href={`/admin/courses/${section.courseId}`}
+            className="mt-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[var(--radius-default)] px-2 text-sm font-medium text-[var(--color-primary-dark)] hover:bg-[var(--color-primary-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+          >
+            <span className="truncate">Part of {courseTitle}</span>
+            <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--color-text-secondary)]">
+            <span>
+              <strong className="font-[var(--font-heading)] text-base font-bold tabular-nums text-[var(--color-primary-dark)]">
+                {lessons.length}
+              </strong>{" "}
+              {lessons.length === 1 ? "lesson" : "lessons"}
+            </span>
+            <span
+              className="hidden h-4 w-px bg-[var(--color-border-strong)] sm:inline-block"
+              aria-hidden="true"
+            />
+            <span>
+              <strong className="font-[var(--font-heading)] text-base font-bold tabular-nums text-[var(--color-primary-dark)]">
+                {itemCount}
+              </strong>{" "}
+              {itemCount === 1 ? "learning item" : "learning items"}
+            </span>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => setCreateLessonOpen(true)}>
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+
+        <div className="flex min-w-0 flex-col gap-2 sm:col-span-2 sm:flex-row xl:col-span-1 xl:flex-col">
+          <Button
+            onClick={() => setCreateLessonOpen(true)}
+            className="min-h-11 w-full xl:min-w-40"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Add lesson
           </Button>
-          <Button variant="secondary" onClick={() => setEditOpen(true)}>
-            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            Edit
+          <Button
+            variant="outline"
+            onClick={() => setEditOpen(true)}
+            className="min-h-11 w-full xl:min-w-40"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            Edit section
           </Button>
         </div>
-      </div>
+      </header>
 
       {section.status === "REJECTED" && section.rejectionReason ? (
-        <div className="flex gap-2.5 rounded-[var(--radius-default)] border border-[var(--color-error)]/20 bg-[var(--color-error-bg)] p-3.5 text-sm text-[var(--color-error-text)]">
-          <XCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
-          <div>
+        <div className="flex min-w-0 gap-2.5 border-l-2 border-[var(--color-error)] bg-[var(--color-error-bg)] p-4 text-sm text-[var(--color-error-text)]">
+          <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 break-words">
             <p className="font-medium">Reason for rejection</p>
             <p className="mt-0.5">{section.rejectionReason}</p>
           </div>
         </div>
       ) : null}
 
-      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-          <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
-            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
-                  Lessons
-                </h2>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"} in this section
-                </p>
-              </div>
-              <Button
-                size="sm"
-                className="self-end sm:self-auto"
-                onClick={() => setCreateLessonOpen(true)}
+      <div className="grid min-w-0 grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-10">
+        <main className="min-w-0">
+          <section aria-labelledby="section-sequence-title">
+            <div className="border-b border-[var(--color-border)] pb-5">
+              <h2
+                id="section-sequence-title"
+                className="font-[var(--font-heading)] text-2xl font-bold text-[var(--color-text)]"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Add lesson
-              </Button>
+                Lesson sequence
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--color-text-secondary)]">
+                Ordered lessons and learning content in this section.
+              </p>
             </div>
+
             {lessons.length === 0 ? (
-              <div className="mt-4 rounded-[var(--radius-default)] border border-dashed border-[var(--color-border)] p-6 text-center">
-                <GraduationCap className="mx-auto h-8 w-8 text-[var(--color-text-muted)] opacity-60" />
-                <p className="mt-2 text-sm font-medium text-[var(--color-text)]">
-                  No lessons in this section yet
-                </p>
-                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                  Add a lesson to start building the curriculum for this section.
-                </p>
+              <div className="flex flex-col items-start gap-3 border-b border-[var(--color-border)] py-8 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <GraduationCap
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-primary)]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="font-medium text-[var(--color-text)]">
+                      This section has no lessons yet
+                    </p>
+                    <p className="mt-1 text-sm leading-6 text-[var(--color-text-muted)]">
+                      Create the first lesson to start building this sequence.
+                    </p>
+                  </div>
+                </div>
                 <Button
-                  size="sm"
-                  className="mt-4"
                   onClick={() => setCreateLessonOpen(true)}
+                  className="min-h-11 shrink-0"
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Add lesson
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add first lesson
                 </Button>
               </div>
             ) : (
-              <ul className="mt-3 flex flex-col gap-2">
-                {lessons.map((lesson) => (
-                  <li key={lesson.id}>
-                    <Link
-                      href={`/admin/lessons/${lesson.id}`}
-                      className="flex min-w-0 flex-col items-start gap-2 rounded-[var(--radius-default)] border border-[var(--color-border)] px-3.5 py-2.5 transition-colors hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-primary-light)]/10 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium text-[var(--color-text)]">
-                          {lesson.title}
-                        </p>
-                        <p className="text-xs text-[var(--color-text-muted)]">
-                          {lesson.lessonKey} · {lesson.itemCount} item(s)
-                        </p>
-                      </div>
-                      <ContentStatusBadge
-                        status={lesson.status}
-                        className="self-end sm:self-auto"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <div className="pt-5">
+                <CurriculumSequenceList
+                  items={sequenceItems}
+                  itemType="lesson"
+                  isReordering={isReordering}
+                  onMove={moveLesson}
+                />
+              </div>
             )}
           </section>
+        </main>
 
-          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
-            <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
-              Review & publishing
+        <aside className="flex min-w-0 flex-col xl:border-l xl:border-[var(--color-border)] xl:pl-8">
+          <section className="border-t border-[var(--color-border)] pt-5 xl:border-t-0 xl:pt-0">
+            <h2 className="font-[var(--font-heading)] text-lg font-semibold text-[var(--color-text)]">
+              Review and publish
             </h2>
-            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              Signed in as {role === "ADMIN" ? "Admin" : "Content Manager"} — actions below reflect your role.
+            <p className="mt-1 text-sm leading-6 text-[var(--color-text-muted)]">
+              Actions available to your current role.
             </p>
             <div className="mt-4">
               <ContentActionBar
@@ -285,47 +375,33 @@ export function SectionDetailView({
               />
             </div>
           </section>
-        </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5 text-xs text-[var(--color-text-muted)]">
-            <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
-              Metadata
+          <section className="mt-8 border-t border-[var(--color-border)] pt-5">
+            <h2 className="font-[var(--font-heading)] text-lg font-semibold text-[var(--color-text)]">
+              Section details
             </h2>
-            <dl className="mt-3 flex flex-col gap-2">
-              <div className="flex justify-between">
-                <dt>Order</dt>
-                <dd className="font-medium text-[var(--color-text-secondary)]">
-                  #{section.order}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Course</dt>
-                <dd className="font-medium text-[var(--color-text-secondary)]">
-                  {courseTitle}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Created by</dt>
-                <dd className="text-[var(--color-text-secondary)]">
+            <dl className="mt-1 divide-y divide-[var(--color-border)] text-sm">
+              <div className="flex items-start justify-between gap-4 py-3">
+                <dt className="text-[var(--color-text-muted)]">Created by</dt>
+                <dd className="min-w-0 break-words text-right text-[var(--color-text-secondary)]">
                   {section.createdBy}
                 </dd>
               </div>
-              <div className="flex justify-between">
-                <dt>Last updated</dt>
-                <dd className="text-[var(--color-text-secondary)]">
+              <div className="flex items-start justify-between gap-4 py-3">
+                <dt className="shrink-0 text-[var(--color-text-muted)]">Last updated</dt>
+                <dd className="text-right text-[var(--color-text-secondary)]">
                   {new Date(section.updatedAt).toLocaleDateString()}
                 </dd>
               </div>
-              <div className="flex justify-between">
-                <dt>Created at</dt>
-                <dd className="text-[var(--color-text-secondary)]">
+              <div className="flex items-start justify-between gap-4 py-3">
+                <dt className="shrink-0 text-[var(--color-text-muted)]">Created at</dt>
+                <dd className="text-right text-[var(--color-text-secondary)]">
                   {new Date(section.createdAt).toLocaleDateString()}
                 </dd>
               </div>
             </dl>
           </section>
-        </div>
+        </aside>
       </div>
 
       <SectionFormDialog

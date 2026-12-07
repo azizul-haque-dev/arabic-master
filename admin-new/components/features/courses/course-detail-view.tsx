@@ -3,9 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Pencil, Plus, XCircle, ChevronUp, ChevronDown } from "lucide-react";
+import {
+  ChevronRight,
+  Pencil,
+  Plus,
+  XCircle,
+  BookOpen,
+} from "lucide-react";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { ContentActionBar } from "@/components/shared/content-action-bar";
+import { CurriculumSequenceList } from "@/components/shared/curriculum-sequence-list";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { CourseFormDialog } from "@/components/features/courses/course-form-dialog";
 import { SectionFormDialog } from "@/components/features/sections/section-form-dialog";
@@ -147,47 +154,100 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
     }
   }
 
+  const lessonCount = sections.reduce(
+    (total, section) => total + (section.lessonCount ?? 0),
+    0,
+  );
+  const sequenceItems = sections.map((section) => ({
+    id: section.id,
+    title: section.title,
+    code: section.sectionKey,
+    order: section.order,
+    summary: `${section.lessonCount ?? 0} ${
+      (section.lessonCount ?? 0) === 1 ? "lesson" : "lessons"
+    }`,
+    status: section.status,
+    href: `/admin/sections/${section.id}`,
+  }));
+
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
       <nav
-        className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"
+        className="flex min-w-0 items-center gap-2 text-sm text-[var(--color-text-muted)]"
         aria-label="Breadcrumb"
       >
-        <Link href="/admin/courses" className="hover:text-[var(--color-text)]">
+        <Link
+          href="/admin/courses"
+          className="inline-flex min-h-11 items-center hover:text-[var(--color-text)]"
+        >
           Courses
         </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden="true" />
-        <span className="text-[var(--color-text-secondary)]">{course.courseKey}</span>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span aria-current="page" className="truncate text-[var(--color-text-secondary)]">
+          {course.courseKey}
+        </span>
       </nav>
 
       {actionError ? (
         <div
           role="alert"
-          className="flex items-center justify-between rounded-[var(--radius-default)] border border-[var(--color-error)]/20 bg-[var(--color-error-bg)] p-3.5 text-sm text-[var(--color-error-text)]"
+          className="flex min-w-0 items-start justify-between gap-3 rounded-[var(--radius-default)] border border-[var(--color-error)]/20 bg-[var(--color-error-bg)] p-3.5 text-sm text-[var(--color-error-text)]"
         >
-          <span>{actionError}</span>
+          <span className="min-w-0 break-words">{actionError}</span>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setActionError(null)}
-            className="text-xs"
+            className="shrink-0 text-xs"
           >
             Dismiss
           </Button>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="font-[var(--font-heading)] text-2xl font-bold text-[var(--color-text)]">
+      <header className="grid min-w-0 gap-7 border-b border-[var(--color-border)] pb-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-primary-dark)]">
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              Course
+            </span>
+            <span className="rounded border border-[var(--color-border)] px-2.5 py-1 text-sm text-[var(--color-text-secondary)]">
+              {course.courseKey}
+            </span>
+          </div>
+          <h1 className="mt-4 break-words font-[var(--font-heading)] text-3xl font-bold leading-tight tracking-tight text-[var(--color-text)] sm:text-4xl">
             {course.title}
           </h1>
-          <p className="mt-1 max-w-xl text-sm text-[var(--color-text-secondary)]">
-            {course.description}
+          <p className="mt-3 max-w-3xl text-base leading-7 text-[var(--color-text-secondary)]">
+            {course.description || "No course description added yet."}
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[var(--color-text-muted)]">{course.courseKey}</span>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5 lg:border-l lg:border-[var(--color-border)] lg:pl-8">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-[var(--color-text-secondary)]">
+              Review status
+            </span>
             <ContentStatusBadge status={course.status} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-5 border-y border-[var(--color-border)] py-4">
+            <div>
+              <p className="text-sm text-[var(--color-text-muted)]">Sections</p>
+              <p className="mt-1 font-[var(--font-heading)] text-3xl font-bold tabular-nums text-[var(--color-primary-dark)]">
+                {sections.length}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-[var(--color-text-muted)]">Lessons</p>
+              <p className="mt-1 font-[var(--font-heading)] text-3xl font-bold tabular-nums text-[var(--color-primary-dark)]">
+                {lessonCount}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <Badge className="bg-[var(--color-neutral-bg)] text-[var(--color-neutral-text)]">
               {DIFFICULTY_LABEL[course.level]}
             </Badge>
@@ -198,124 +258,106 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
                   : "bg-[var(--color-success-bg)] text-[var(--color-success-text)]"
               }
             >
-              {course.courseType === "PRO" ? "Pro" : "Free"}
+              {course.courseType === "PRO" ? "Pro access" : "Free access"}
             </Badge>
           </div>
+
+          <Button
+            variant="outline"
+            onClick={() => setEditOpen(true)}
+            className="min-h-11 w-full"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            Edit course
+          </Button>
         </div>
-        <Button variant="secondary" onClick={() => setEditOpen(true)}>
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          Edit
-        </Button>
-      </div>
+      </header>
 
       {course.status === "REJECTED" && course.rejectionReason ? (
-        <div className="flex gap-2.5 rounded-[var(--radius-default)] border border-[var(--color-error)]/20 bg-[var(--color-error-bg)] p-3.5 text-sm text-[var(--color-error-text)]">
-          <XCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
-          <div>
+        <div className="flex min-w-0 gap-2.5 border-l-2 border-[var(--color-error)] bg-[var(--color-error-bg)] p-4 text-sm text-[var(--color-error-text)]">
+          <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 break-words">
             <p className="font-medium">Reason for rejection</p>
             <p className="mt-0.5">{course.rejectionReason}</p>
           </div>
         </div>
       ) : null}
 
-      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
-          <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
-            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-10">
+        <main className="min-w-0">
+          <section aria-labelledby="course-sequence-title">
+            <div className="flex min-w-0 flex-col gap-4 border-b border-[var(--color-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
-                  Sections
+                <h2
+                  id="course-sequence-title"
+                  className="font-[var(--font-heading)] text-2xl font-bold text-[var(--color-text)]"
+                >
+                  Course sequence
                 </h2>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  Ordered sequence of topics within this course.
+                <p className="mt-1 text-sm leading-6 text-[var(--color-text-secondary)]">
+                  Sections appear in the order learners will study them.
                 </p>
               </div>
               <Button
-                size="sm"
-                className="self-end sm:self-auto"
                 onClick={() => setAddSectionOpen(true)}
+                className="min-h-11 shrink-0 self-start sm:self-auto"
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Add section
               </Button>
             </div>
 
             {sections.length === 0 ? (
-              <p className="mt-4 text-sm text-[var(--color-text-muted)]">
-                No sections yet. Click &ldquo;Add section&rdquo; to begin building this track.
-              </p>
+              <div className="flex flex-col items-start gap-3 border-b border-[var(--color-border)] py-8 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <BookOpen
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-primary)]"
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <p className="font-medium text-[var(--color-text)]">
+                      This course has no sections yet
+                    </p>
+                    <p className="mt-1 text-sm leading-6 text-[var(--color-text-muted)]">
+                      Add a section to begin arranging the learning path.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() => setAddSectionOpen(true)}
+                  className="min-h-11 shrink-0"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add first section
+                </Button>
+              </div>
             ) : (
-              <ul className="mt-4 flex flex-col gap-2">
-                {sections.map((section, index) => (
-                  <li
-                    key={section.id}
-                    className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-default)] border border-[var(--color-border)] p-3 transition-colors hover:border-[var(--color-border-strong)] sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex flex-col">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          disabled={index === 0 || isReordering}
-                          aria-label={`Move ${section.title} up`}
-                          onClick={() => moveSection(index, -1)}
-                        >
-                          <ChevronUp className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          disabled={index === sections.length - 1 || isReordering}
-                          aria-label={`Move ${section.title} down`}
-                          onClick={() => moveSection(index, 1)}
-                        >
-                          <ChevronDown className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
-                        </Button>
-                      </div>
-                      <span className="font-mono text-xs text-[var(--color-text-muted)]">
-                        #{section.order}
-                      </span>
-                      <div className="min-w-0">
-                        <Link
-                          href={`/admin/sections/${section.id}`}
-                          className="font-medium text-[var(--color-text)] hover:underline"
-                        >
-                          {section.title}
-                        </Link>
-                        <p className="text-xs text-[var(--color-text-muted)]">
-                          {section.sectionKey} · {section.lessonCount ?? 0} lesson
-                          {(section.lessonCount ?? 0) === 1 ? "" : "s"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
-                      <ContentStatusBadge status={section.status} />
-                      <Link href={`/admin/sections/${section.id}`}>
-                        <Button variant="ghost" size="icon" aria-label={`View ${section.title}`}>
-                          <ChevronRight className="h-4 w-4 text-[var(--color-text-muted)]" />
-                        </Button>
-                      </Link>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div className="pt-5">
+                <CurriculumSequenceList
+                  items={sequenceItems}
+                  itemType="section"
+                  isReordering={isReordering}
+                  onMove={moveSection}
+                />
+              </div>
             )}
           </section>
+        </main>
 
-          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
-            <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
-              Review & publishing
+        <aside className="flex min-w-0 flex-col xl:border-l xl:border-[var(--color-border)] xl:pl-8">
+          <section className="border-t border-[var(--color-border)] pt-5 xl:border-t-0 xl:pt-0">
+            <h2 className="font-[var(--font-heading)] text-lg font-semibold text-[var(--color-text)]">
+              Review and publish
             </h2>
-            <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              Signed in as {role === "ADMIN" ? "Admin" : "Content Manager"} — actions below reflect your role.
+            <p className="mt-1 text-sm leading-6 text-[var(--color-text-muted)]">
+              Actions available to your current role.
             </p>
             <div className="mt-4">
               <ContentActionBar
                 role={role}
                 status={course.status}
+                isStatusUpdating={isUpdatingStatus}
                 onSaveDraft={() => handleSetStatus("DRAFT")}
                 onSubmitForReview={() => handleSetStatus("IN_REVIEW")}
                 onApprove={() => handleSetStatus("APPROVED")}
@@ -324,53 +366,33 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
               />
             </div>
           </section>
-        </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5 text-xs text-[var(--color-text-muted)]">
-            <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
-              Metadata
+          <section className="mt-8 border-t border-[var(--color-border)] pt-5">
+            <h2 className="font-[var(--font-heading)] text-lg font-semibold text-[var(--color-text)]">
+              Course details
             </h2>
-            <dl className="mt-3 flex flex-col gap-2">
-              <div className="flex justify-between">
-                <dt>Course ID</dt>
-                <dd className="font-mono text-[var(--color-text-secondary)]">{course.courseKey}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Level</dt>
-                <dd className="text-[var(--color-text-secondary)]">
-                  {DIFFICULTY_LABEL[course.level]}
+            <dl className="mt-2 divide-y divide-[var(--color-border)] text-sm">
+              <div className="flex items-start justify-between gap-4 py-3">
+                <dt className="text-[var(--color-text-muted)]">Created by</dt>
+                <dd className="min-w-0 break-words text-right text-[var(--color-text-secondary)]">
+                  {course.createdBy}
                 </dd>
               </div>
-              <div className="flex justify-between">
-                <dt>Access</dt>
-                <dd className="text-[var(--color-text-secondary)]">
-                  {course.courseType === "PRO" ? "Pro" : "Free"}
-                </dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Sections</dt>
-                <dd className="text-[var(--color-text-secondary)]">{sections.length}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Created by</dt>
-                <dd className="text-[var(--color-text-secondary)]">{course.createdBy}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt>Last updated</dt>
-                <dd className="text-[var(--color-text-secondary)]">
+              <div className="flex items-start justify-between gap-4 py-3">
+                <dt className="shrink-0 text-[var(--color-text-muted)]">Last updated</dt>
+                <dd className="text-right text-[var(--color-text-secondary)]">
                   {new Date(course.updatedAt).toLocaleDateString()}
                 </dd>
               </div>
-              <div className="flex justify-between">
-                <dt>Created at</dt>
-                <dd className="text-[var(--color-text-secondary)]">
+              <div className="flex items-start justify-between gap-4 py-3">
+                <dt className="shrink-0 text-[var(--color-text-muted)]">Created at</dt>
+                <dd className="text-right text-[var(--color-text-secondary)]">
                   {new Date(course.createdAt).toLocaleDateString()}
                 </dd>
               </div>
             </dl>
           </section>
-        </div>
+        </aside>
       </div>
 
       <CourseFormDialog
