@@ -49,7 +49,7 @@ export function CurriculumSequenceList({
               <div className="min-w-0">
                 <Link
                   href={item.href}
-                  className="break-words font-[var(--font-heading)] text-lg font-semibold leading-6 text-[var(--color-text)] hover:text-[var(--color-primary-dark)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+                  className="break-words font-[var(--font-heading)] text-lg font-semibold leading-6 text-[var(--color-text)] hover:text-[var(--color-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
                 >
                   {item.title}
                 </Link>
