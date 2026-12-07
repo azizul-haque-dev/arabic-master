@@ -122,7 +122,7 @@ export function SectionDetailView({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <nav
         className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"
         aria-label="Breadcrumb"
@@ -195,11 +195,11 @@ export function SectionDetailView({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
-            <div className="flex items-center justify-between">
-              <div>
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+          <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
                   Lessons
                 </h2>
@@ -207,7 +207,11 @@ export function SectionDetailView({
                   {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"} in this section
                 </p>
               </div>
-              <Button size="sm" onClick={() => setCreateLessonOpen(true)}>
+              <Button
+                size="sm"
+                className="self-end sm:self-auto"
+                onClick={() => setCreateLessonOpen(true)}
+              >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add lesson
               </Button>
@@ -236,9 +240,9 @@ export function SectionDetailView({
                   <li key={lesson.id}>
                     <Link
                       href={`/admin/lessons/${lesson.id}`}
-                      className="flex items-center justify-between rounded-[var(--radius-default)] border border-[var(--color-border)] px-3.5 py-2.5 transition-colors hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-primary-light)]/10"
+                      className="flex min-w-0 flex-col items-start gap-2 rounded-[var(--radius-default)] border border-[var(--color-border)] px-3.5 py-2.5 transition-colors hover:border-[var(--color-primary)]/40 hover:bg-[var(--color-primary-light)]/10 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-medium text-[var(--color-text)]">
                           {lesson.title}
                         </p>
@@ -246,7 +250,10 @@ export function SectionDetailView({
                           {lesson.lessonKey} · {lesson.itemCount} item(s)
                         </p>
                       </div>
-                      <ContentStatusBadge status={lesson.status} />
+                      <ContentStatusBadge
+                        status={lesson.status}
+                        className="self-end sm:self-auto"
+                      />
                     </Link>
                   </li>
                 ))}
@@ -280,7 +287,7 @@ export function SectionDetailView({
           </section>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5 text-xs text-[var(--color-text-muted)]">
             <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
               Metadata

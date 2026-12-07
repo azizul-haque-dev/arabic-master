@@ -148,7 +148,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <nav
         className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"
         aria-label="Breadcrumb"
@@ -218,11 +218,11 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
-            <div className="flex items-center justify-between">
-              <div>
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+          <section className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
                   Sections
                 </h2>
@@ -230,7 +230,11 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
                   Ordered sequence of topics within this course.
                 </p>
               </div>
-              <Button size="sm" onClick={() => setAddSectionOpen(true)}>
+              <Button
+                size="sm"
+                className="self-end sm:self-auto"
+                onClick={() => setAddSectionOpen(true)}
+              >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add section
               </Button>
@@ -245,9 +249,9 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
                 {sections.map((section, index) => (
                   <li
                     key={section.id}
-                    className="flex items-center justify-between gap-3 rounded-[var(--radius-default)] border border-[var(--color-border)] p-3 transition-colors hover:border-[var(--color-border-strong)]"
+                    className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-default)] border border-[var(--color-border)] p-3 transition-colors hover:border-[var(--color-border-strong)] sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <div className="flex flex-col">
                         <Button
                           variant="ghost"
@@ -273,7 +277,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
                       <span className="font-mono text-xs text-[var(--color-text-muted)]">
                         #{section.order}
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <Link
                           href={`/admin/sections/${section.id}`}
                           className="font-medium text-[var(--color-text)] hover:underline"
@@ -287,7 +291,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
                       <ContentStatusBadge status={section.status} />
                       <Link href={`/admin/sections/${section.id}`}>
                         <Button variant="ghost" size="icon" aria-label={`View ${section.title}`}>
@@ -322,7 +326,7 @@ export function CourseDetailView({ initialCourse }: { initialCourse: Course }) {
           </section>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5 text-xs text-[var(--color-text-muted)]">
             <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
               Metadata

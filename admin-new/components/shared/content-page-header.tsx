@@ -11,7 +11,7 @@ export function ContentPageHeader({
 }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div>
+      <div className="min-w-0">
         <h1 className="font-heading text-2xl font-bold tracking-[-0.015em] text-text">
           {title}
         </h1>
@@ -20,7 +20,7 @@ export function ContentPageHeader({
         ) : null}
       </div>
       {(primaryAction || secondaryAction) && (
-        <div className="flex flex-shrink-0 items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2 sm:flex-nowrap sm:flex-shrink-0 [&>div]:flex-wrap">
           {secondaryAction}
           {primaryAction}
         </div>

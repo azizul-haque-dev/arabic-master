@@ -46,12 +46,12 @@ export function AdminShell({
           </div>
         ) : null}
 
-        <div className="flex min-h-screen flex-1 flex-col">
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           <AdminTopbar
             onOpenSidebar={() => setDrawerOpen(true)}
           />
-          <main className="flex-1 bg-background px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <div className="mx-auto max-w-[1280px]">{children}</div>
+          <main className="min-w-0 flex-1 bg-background px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            <div className="mx-auto min-w-0 max-w-[1280px] [overflow-wrap:anywhere]">{children}</div>
           </main>
         </div>
       </div>

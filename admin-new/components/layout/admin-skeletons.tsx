@@ -46,7 +46,7 @@ export function AdminWorkspaceSkeleton({
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-1 flex-col">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <header
           aria-hidden="true"
           className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-6"
@@ -58,8 +58,8 @@ export function AdminWorkspaceSkeleton({
           </div>
         </header>
 
-        <main className="flex-1 bg-background px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto max-w-[1280px]">{children}</div>
+        <main className="min-w-0 flex-1 bg-background px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <div className="mx-auto min-w-0 max-w-[1280px] [overflow-wrap:anywhere]">{children}</div>
         </main>
       </div>
     </div>

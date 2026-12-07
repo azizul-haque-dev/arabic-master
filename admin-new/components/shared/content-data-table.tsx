@@ -107,20 +107,26 @@ export function ContentDataTable<T>({
       </div>
 
       {/* Mobile cards */}
-      <ul className="flex flex-col gap-3 md:hidden">
+      <ul className="flex min-w-0 flex-col gap-3 md:hidden">
         {rows.map((row) => {
           const href = getRowHref?.(row);
           return (
             <li
               key={rowKey(row)}
               onClick={() => onRowClick?.(row)}
-              className="rounded-lg border border-border bg-white p-4"
+              className="min-w-0 rounded-lg border border-border bg-white p-4"
             >
               {href ? (
-                <Link href={href} className="block" onClick={(event) => event.stopPropagation()}>
-                  {renderMobileCard(row)}
+                <Link href={href} className="block min-w-0" onClick={(event) => event.stopPropagation()}>
+                  <div className="min-w-0 [overflow-wrap:anywhere] [&>*]:min-w-0">
+                    {renderMobileCard(row)}
+                  </div>
                 </Link>
-              ) : renderMobileCard(row)}
+              ) : (
+                <div className="min-w-0 [overflow-wrap:anywhere] [&>*]:min-w-0">
+                  {renderMobileCard(row)}
+                </div>
+              )}
             </li>
           );
         })}

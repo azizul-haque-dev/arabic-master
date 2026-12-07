@@ -182,7 +182,7 @@ export function LessonDetailView({
   const maxItems = lesson.maxItemsRecommended ?? 10;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <nav
         className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"
         aria-label="Breadcrumb"

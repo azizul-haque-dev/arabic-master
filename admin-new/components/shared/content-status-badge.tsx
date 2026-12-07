@@ -12,10 +12,16 @@ const STATUS_STYLE: Record<ContentStatus, { bg: string; text: string; icon: type
   ARCHIVED: { bg: "border border-border bg-neutral-bg", text: "text-text-muted", icon: Archive },
 };
 
-export function ContentStatusBadge({ status }: { status: ContentStatus }) {
+export function ContentStatusBadge({
+  status,
+  className,
+}: {
+  status: ContentStatus;
+  className?: string;
+}) {
   const { bg, text, icon: Icon } = STATUS_STYLE[status];
   return (
-    <Badge className={cn(bg, text)}>
+    <Badge className={cn("shrink-0", bg, text, className)}>
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       {CONTENT_STATUS_LABEL[status]}
     </Badge>

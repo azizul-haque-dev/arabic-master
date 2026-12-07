@@ -409,7 +409,7 @@ export function WordDetailView({
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <nav className="flex items-center gap-1.5 text-xs text-text-muted" aria-label="Breadcrumb">
         <Link href="/admin/words" className="hover:text-text">
           Words
@@ -499,7 +499,7 @@ export function WordDetailView({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section className="rounded-lg border border-border bg-white p-5">
             <h2 className="font-heading text-sm font-semibold text-text">Meaning</h2>

@@ -128,7 +128,7 @@ export function ConversationDetailView({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <nav
         className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]"
         aria-label="Breadcrumb"
@@ -163,7 +163,7 @@ export function ConversationDetailView({
             <ContentStatusBadge status={conversation.status} />
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="ghost" onClick={() => setPreviewOpen((v) => !v)}>
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             {previewOpen ? "Hide preview" : "Preview"}
@@ -193,7 +193,7 @@ export function ConversationDetailView({
           <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
             Learner preview
           </h2>
-          <div className="mt-4 flex flex-col gap-3 max-w-[480px]">
+          <div className="mt-4 flex max-w-full flex-col gap-3 sm:max-w-[480px]">
             {conversation.turns.map((turn) => {
               const sentence = turn.sentence;
               if (!sentence) return null;
@@ -222,7 +222,7 @@ export function ConversationDetailView({
         </section>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
             <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">

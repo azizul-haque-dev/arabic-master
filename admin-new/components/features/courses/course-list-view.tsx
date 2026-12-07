@@ -304,11 +304,11 @@ export function CourseListView({
           />
 
           {totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-[var(--color-border)] pt-4 text-xs text-[var(--color-text-muted)]">
+            <div className="flex flex-col items-start gap-3 border-t border-[var(--color-border)] pt-4 text-xs text-[var(--color-text-muted)] sm:flex-row sm:items-center sm:justify-between">
               <span>
                 Page {page} of {totalPages} ({total} total)
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 self-end sm:self-auto">
                 <Button
                   variant="secondary"
                   size="sm"
