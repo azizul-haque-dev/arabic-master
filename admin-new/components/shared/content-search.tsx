@@ -8,7 +8,7 @@ export function ContentSearch({
   value,
   onChange,
   placeholder = "Search...",
-  debounceMs = 250,
+  debounceMs = 1000,
 }: {
   value: string;
   onChange: (value: string) => void;
