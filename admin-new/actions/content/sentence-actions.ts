@@ -14,6 +14,7 @@ import {
   sentenceCreateSchema,
   sentenceStatusSchema,
   sentenceUpdateSchema,
+  wordSentenceBatchJobStatusSchema,
 } from "@/lib/content/validation";
 import { requestSentenceById, requestSentenceList } from "@/lib/sentences/data";
 import { normalizeSentence, type SentenceListResponse } from "@/lib/sentences/api";
@@ -206,7 +207,7 @@ export async function generateSentenceAction(input: unknown): Promise<ContentAct
 
 export async function generateSentencesFromWordAction(
   wordIdInput: unknown,
-): Promise<ContentActionResult<Sentence[]>> {
+): Promise<ContentActionResult<{ jobId: string; queued: boolean }>> {
   const authorization = await requireContentAdmin();
   if (!authorization.success) return toFailure(authorization);
 
@@ -219,17 +220,43 @@ export async function generateSentencesFromWordAction(
       { method: "POST" },
     );
     if (!response.success) return toFailure(response);
-    if (!Array.isArray(response.data) || response.data.length !== 2) {
-      return safeFailure();
-    }
-
-    const sentences = response.data.map(normalizeSentence);
-    revalidateSentencePaths();
-    revalidatePath(`/admin/words/${encodeURIComponent(wordId.data)}`);
-    return { success: true, data: sentences };
+    const queued = aiJobQueueResponseSchema.safeParse(response.data);
+    if (!queued.success) return safeFailure();
+    return { success: true, data: queued.data };
   } catch {
     return safeFailure();
   }
+}
+
+export async function getWordSentenceBatchJobStatusAction(
+  jobIdInput: unknown,
+): Promise<
+  ContentActionResult<{
+    jobId: string;
+    wordId: string;
+    state: string;
+    sentenceIds: string[];
+    failedReason: string | null;
+  }>
+> {
+  const authorization = await requireContentAdmin();
+  if (!authorization.success) return toFailure(authorization);
+
+  const jobId = contentIdSchema.safeParse(jobIdInput);
+  if (!jobId.success) return validationFailure(jobId.error.issues);
+
+  const response = await callBackend(
+    `/sentences/from-word/ai/jobs/${encodeURIComponent(jobId.data)}`,
+  );
+  if (!response.success) return toFailure(response);
+
+  const status = wordSentenceBatchJobStatusSchema.safeParse(response.data);
+  if (!status.success) return safeFailure();
+  if (status.data.state === "completed") {
+    revalidateSentencePaths();
+    revalidatePath(`/admin/words/${encodeURIComponent(status.data.wordId)}`);
+  }
+  return { success: true, data: status.data };
 }
 
 export interface SentenceBatchResult {

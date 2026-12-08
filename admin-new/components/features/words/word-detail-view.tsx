@@ -33,6 +33,8 @@ import {
   updateWordStatusAction,
 } from "@/actions/content/word-actions";
 import {
+  getSentenceAction,
+  getWordSentenceBatchJobStatusAction,
   generateSentencesFromWordAction,
   updateSentenceAction,
 } from "@/actions/content/sentence-actions";
@@ -113,6 +115,12 @@ export function WordDetailView({
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [isGeneratingSentences, setIsGeneratingSentences] = useState(false);
   const [linkedSentences, setLinkedSentences] = useState(initialSentences);
+  const [sentenceGenerationJobId, setSentenceGenerationJobId] = useState<
+    string | null
+  >(null);
+  const [sentenceGenerationMessage, setSentenceGenerationMessage] = useState<
+    string | null
+  >(null);
   const [sentenceGenerationError, setSentenceGenerationError] = useState<
     string | null
   >(null);
@@ -129,6 +137,92 @@ export function WordDetailView({
   );
   const [pronunciationError, setPronunciationError] = useState<string | null>(null);
   const autoRegenerateUsageStarted = useRef(false);
+
+  useEffect(() => {
+    if (!sentenceGenerationJobId) return;
+
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+
+    const pollBatchStatus = async () => {
+      try {
+        const status =
+          await getWordSentenceBatchJobStatusAction(sentenceGenerationJobId);
+        if (cancelled) return;
+        if (!status.success) {
+          setSentenceGenerationError(status.error);
+          setSentenceGenerationMessage(null);
+          setIsGeneratingSentences(false);
+          setSentenceGenerationJobId(null);
+          return;
+        }
+
+        if (status.data.state === "failed") {
+          setSentenceGenerationError(
+            status.data.failedReason ||
+              "Unable to generate both sentences for this word.",
+          );
+          setSentenceGenerationMessage(null);
+          setIsGeneratingSentences(false);
+          setSentenceGenerationJobId(null);
+          return;
+        }
+
+        if (status.data.state === "completed") {
+          const results = await Promise.all(
+            status.data.sentenceIds.map((id) => getSentenceAction(id)),
+          );
+          if (cancelled) return;
+
+          const failedResult = results.find((result) => !result.success);
+          if (failedResult && !failedResult.success) {
+            setSentenceGenerationError(failedResult.error);
+            setSentenceGenerationMessage(null);
+            setIsGeneratingSentences(false);
+            setSentenceGenerationJobId(null);
+            return;
+          }
+
+          const sentences = results.flatMap((result) =>
+            result.success ? [result.data] : [],
+          );
+          setLinkedSentences((current) => {
+            const byId = new Map(current.map((sentence) => [sentence.id, sentence]));
+            for (const sentence of sentences) byId.set(sentence.id, sentence);
+            return [...byId.values()];
+          });
+          setSentenceGenerationMessage("Two sentences are ready.");
+          setIsGeneratingSentences(false);
+          setSentenceGenerationJobId(null);
+          router.refresh();
+          return;
+        }
+
+        setSentenceGenerationMessage(
+          status.data.state === "waiting"
+            ? "Two sentences are queued for background generation…"
+            : "Generating two sentences in the background…",
+        );
+        timer = setTimeout(() => void pollBatchStatus(), 2000);
+      } catch (error) {
+        if (cancelled) return;
+        setSentenceGenerationError(
+          error instanceof Error
+            ? error.message
+            : "Unable to check sentence-generation progress.",
+        );
+        setSentenceGenerationMessage(null);
+        setIsGeneratingSentences(false);
+        setSentenceGenerationJobId(null);
+      }
+    };
+
+    timer = setTimeout(() => void pollBatchStatus(), 2000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [router, sentenceGenerationJobId]);
 
   async function handleSave(entity: ArabicEntity, values: WordFormValues) {
     const result = await updateWordAction(word.id, buildWordUpdatePayload(values));
@@ -153,18 +247,19 @@ export function WordDetailView({
     if (isGeneratingSentences || linkedSentences.length > 0) return;
     setIsGeneratingSentences(true);
     setSentenceGenerationError(null);
+    setSentenceGenerationMessage(null);
+    let queued = false;
     try {
       const result = await generateSentencesFromWordAction(word.id);
       if (!result.success) {
         setSentenceGenerationError(result.error);
         return;
       }
-      setLinkedSentences((current) => {
-        const byId = new Map(current.map((sentence) => [sentence.id, sentence]));
-        for (const sentence of result.data) byId.set(sentence.id, sentence);
-        return [...byId.values()];
-      });
-      router.refresh();
+      queued = true;
+      setSentenceGenerationJobId(result.data.jobId);
+      setSentenceGenerationMessage(
+        "Two sentences queued. Generation will continue in the background.",
+      );
     } catch (error) {
       setSentenceGenerationError(
         error instanceof Error
@@ -172,7 +267,7 @@ export function WordDetailView({
           : "Unable to generate sentences for this word.",
       );
     } finally {
-      setIsGeneratingSentences(false);
+      if (!queued) setIsGeneratingSentences(false);
     }
   }
 
@@ -487,6 +582,11 @@ export function WordDetailView({
       {sentenceGenerationError ? (
         <p role="alert" className="text-sm text-error-text">
           {sentenceGenerationError}
+        </p>
+      ) : null}
+      {sentenceGenerationMessage ? (
+        <p role="status" className="text-sm text-text-secondary">
+          {sentenceGenerationMessage}
         </p>
       ) : null}
       {word.status === "REJECTED" && word.rejectionReason ? (

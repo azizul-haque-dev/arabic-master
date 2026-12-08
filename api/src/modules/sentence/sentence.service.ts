@@ -192,7 +192,7 @@ export const SentenceService = {
 
   async generateWithAi(
     rawText: string,
-    actor: RequestUser,
+    actor: Pick<RequestUser, 'userId' | 'role'>,
     typeOrOptions: SentenceType | SentenceAiOptions = SentenceType.LONG,
   ) {
     const opts: SentenceAiOptions =
@@ -363,7 +363,10 @@ export const SentenceService = {
     return (await SentenceRepository.findById(sentence.id)) ?? sentence;
   },
 
-  async generateExamplesFromWord(wordId: string, actor: RequestUser) {
+  async generateExamplesFromWord(
+    wordId: string,
+    actor: Pick<RequestUser, 'userId' | 'role'>,
+  ) {
     const word = await WordRepository.findDetailedById(wordId);
     if (!word) throw new NotFoundError('Word not found');
 
@@ -383,6 +386,24 @@ export const SentenceService = {
       );
     }
     return sentences;
+  },
+
+  async queueExamplesFromWord(
+    wordId: string,
+    actor: Pick<RequestUser, 'userId' | 'role'>,
+  ) {
+    const word = await WordRepository.findDetailedById(wordId);
+    if (!word) throw new NotFoundError('Word not found');
+
+    const job = await sentenceQueue.add(
+      'generate-sentences-from-word',
+      {
+        wordId,
+        actor: { userId: actor.userId, role: actor.role },
+      },
+      { jobId: randomUUIDv7() },
+    );
+    return { jobId: job.id!, queued: true };
   },
 
   async resolveWithAi(
@@ -506,6 +527,72 @@ export const SentenceService = {
       attemptsMade: job.attemptsMade,
       maxAttempts: job.opts.attempts ?? 1,
       failedReason: job.failedReason || null,
+    };
+  },
+
+  async getWordSentenceBatchJobStatus(jobId: string) {
+    const job = await sentenceQueue.getJob(jobId);
+    if (!job || job.name !== 'generate-sentences-from-word') {
+      throw new NotFoundError('Word sentence-generation job not found');
+    }
+
+    const queueState = await job.getState();
+    let state = queueState;
+    let failedReason = job.failedReason || null;
+    let sentenceIds: string[] = [];
+
+    if (queueState === 'completed') {
+      const result = job.returnvalue as { sentenceIds?: unknown } | null;
+      if (
+        !result ||
+        !Array.isArray(result.sentenceIds) ||
+        result.sentenceIds.length !== 2 ||
+        !result.sentenceIds.every((id): id is string => typeof id === 'string')
+      ) {
+        state = 'failed';
+        failedReason = 'The batch job did not return two sentence IDs.';
+      } else {
+        sentenceIds = result.sentenceIds;
+        const childStates = await Promise.all(
+          sentenceIds.map(async (sentenceId) => {
+            const childJob = await sentenceQueue.getJob(sentenceId);
+            if (childJob) return childJob.getState();
+
+            const sentence = await SentenceRepository.findById(sentenceId);
+            if (sentence?.meaningEn?.trim() && sentence.meaningBn?.trim()) {
+              return 'completed';
+            }
+            return 'missing';
+          }),
+        );
+
+        const failedIndex = childStates.findIndex(
+          (childState) => childState === 'failed' || childState === 'missing',
+        );
+        if (failedIndex !== -1) {
+          state = 'failed';
+          failedReason =
+            childStates[failedIndex] === 'missing'
+              ? `Sentence job ${sentenceIds[failedIndex]} could not be found.`
+              : (
+                  await sentenceQueue.getJob(sentenceIds[failedIndex])
+                )?.failedReason || 'A sentence-generation job failed.';
+        } else if (childStates.every((childState) => childState === 'completed')) {
+          state = 'completed';
+        } else if (childStates.some((childState) => childState === 'active')) {
+          state = 'active';
+        } else {
+          state = 'waiting';
+        }
+      }
+    }
+
+    return {
+      jobId: job.id!,
+      wordId: job.data.wordId,
+      state,
+      sentenceIds,
+      failedReason,
     };
   },
 

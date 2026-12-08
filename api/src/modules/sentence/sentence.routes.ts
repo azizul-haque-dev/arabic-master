@@ -60,6 +60,12 @@ sentenceRoutes.post(
   params,
   SentenceController.generateExamplesFromWord,
 );
+sentenceRoutes.get(
+  '/from-word/ai/jobs/:id',
+  ...staff,
+  params,
+  SentenceController.getWordSentenceBatchJobStatus,
+);
 sentenceRoutes.post(
   '/ai',
   ...staff,

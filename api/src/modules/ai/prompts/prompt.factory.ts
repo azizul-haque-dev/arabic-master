@@ -1,15 +1,19 @@
 const USAGE_CONTEXT_GUIDANCE = `
 Usage-context formatting (apply only to whenToUseEn and whenToUseBn):
-- Give a simple, natural explanation of when and why the expression is used.
-- If the expression is commonly used as a reply, explicitly say so in both whenToUse fields and name the common word, phrase, or question it responds to. Include multiple common triggers when supported by the expression and meaning; do not invent uncertain triggers.
+- Give 2 or 3 concise, practical situations explaining when the expression is used. Format each field as a numbered list with one situation per line: use "1.", "2.", optionally "3." in English, and "১.", "২.", optionally "৩." in Bangla. Use the same number of corresponding situations in both languages.
+- If the expression is commonly used as a reply, identify useful triggers by pronunciation only: use Latin-letter pronunciation in English and Bangla-script pronunciation in Bangla. Include multiple common triggers when supported by the expression and meaning; do not invent uncertain triggers. Do not write Arabic-script characters anywhere in either usage-context field.
 - For an expression meaning "no worries", "it's fine", or "it's okay", explain which supported situations it fits: accepting an apology for a minor mistake, inconvenience, or lateness; responding when something is unavailable or plans change; or reassuring someone / brushing off a small issue. Include only situations that match the expression's meaning.
 - Use natural equivalents in each language, such as "কোনো ব্যাপার না" / "সমস্যা নেই" in Bangla and "no worries" / "it's fine" / "it's okay" / "no big deal" in English, only when they fit. Say that nothing bad will happen only when that reassurance is actually part of the expression's meaning.
-- If the reply is specifically to an Arabic word, phrase, or question, include that exact Arabic trigger and its pronunciation in the usage explanation. Use Latin-letter pronunciation in English and Bangla-script pronunciation in Bangla, for example: "شكرًا (shukran)" / "شكرًا (শুকরান)". Do not guess the trigger or its pronunciation.
+- If a reply trigger is useful, include only its pronunciation in the usage explanation, for example: "shukran" in English and "শুকরান" in Bangla. Do not include the Arabic spelling or guess an uncertain trigger or pronunciation.
 - Use any supplied meaning, pronunciation, and feminine-form details as authoritative context. If only Arabic text is supplied, infer cautiously and do not invent unsupported details.
 - Do not mention dialects, dialect names, regions, or compare varieties.
 - Use this as an adaptable style example for a shared greeting:
-  English: "Arabs use this daily as a warm greeting when meeting someone or welcoming them."
-  Bangla: "আরবরা দৈনন্দিন জীবনে কারও সাথে দেখা হলে বা কাউকে স্বাগত জানাতে এই শব্দটি ব্যবহার করেন।"
+  English:
+  1. Arabs use this as a warm greeting when meeting someone.
+  2. They use it to welcome someone.
+  Bangla:
+  ১. কারও সাথে দেখা হলে আরবরা উষ্ণ শুভেচ্ছা হিসেবে এটি ব্যবহার করেন।
+  ২. কাউকে স্বাগত জানাতেও এটি বলা হয়।
 - Describe only the practical situation and tone; do not add alternate forms or bracketed dialect labels.
 `.trim();
 

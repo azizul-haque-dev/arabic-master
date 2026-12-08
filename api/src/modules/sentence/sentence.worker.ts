@@ -18,7 +18,18 @@ import type { Role } from '../../database/drizzle/enums.js';
 import { AiService } from '../ai/ai.service.js';
 import { AiWordService } from '../ai/ai-word.service.js';
 import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
+import type { RequestUser } from '../auth/auth.types.js';
+import { SentenceService } from './sentence.service.js';
 import { SentenceRepository } from './sentence.repository.js';
+
+export interface SentenceExamplesFromWordData {
+  wordId: string;
+  actor: Pick<RequestUser, 'userId' | 'role'>;
+}
+
+export interface SentenceExamplesFromWordResult {
+  sentenceIds: string[];
+}
 
 export interface SentenceProcessData {
   sentenceId: string;
@@ -38,6 +49,7 @@ export interface SentenceContextData extends SentenceResyncData {
 }
 
 export type SentenceJobData =
+  | SentenceExamplesFromWordData
   | SentenceProcessData
   | SentenceResyncData
   | SentenceContextData;
@@ -49,6 +61,10 @@ export interface SentenceProcessorDependencies {
   ai?: AiService;
   aiWords?: AiWordService;
   logger?: Logger;
+  generateExamplesFromWord?: (
+    wordId: string,
+    actor: SentenceExamplesFromWordData['actor'],
+  ) => ReturnType<typeof SentenceService.generateExamplesFromWord>;
 }
 
 export const SentenceProcessor = {
@@ -63,6 +79,20 @@ export const SentenceProcessor = {
     const log = (dependencies.logger ?? defaultLogger).child({
       context: 'SentenceProcessor',
     });
+
+    if (job.name === 'generate-sentences-from-word') {
+      const { wordId, actor } = job.data as SentenceExamplesFromWordData;
+      const generateExamples =
+        dependencies.generateExamplesFromWord ??
+        SentenceService.generateExamplesFromWord;
+      const sentences = await generateExamples(wordId, actor);
+      if (sentences.length !== 2) {
+        throw new Error(
+          `Expected two generated sentences for word ${wordId}, received ${sentences.length}.`,
+        );
+      }
+      return { sentenceIds: sentences.map((sentence) => sentence.id) };
+    }
 
     const replaceWords = (sentenceId: string, words: WordLink[]) =>
       withTransaction((tx) => sentences.replaceWords(sentenceId, words, tx));
@@ -246,7 +276,9 @@ export function createSentenceProcessor(
 }
 
 export function createSentenceWorker(
-  handler?: (job: Job<SentenceJobData>) => Promise<void>,
+  handler?: (
+    job: Job<SentenceJobData>,
+  ) => Promise<void | SentenceExamplesFromWordResult>,
   logger?: Logger,
 ) {
   const log = logger ?? defaultLogger;

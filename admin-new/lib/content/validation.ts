@@ -177,6 +177,13 @@ export const aiJobStatusSchema = z.object({
   state: z.string(),
   failedReason: z.string().nullable(),
 });
+export const wordSentenceBatchJobStatusSchema = z.object({
+  jobId: z.string(),
+  wordId: z.string(),
+  state: z.string(),
+  sentenceIds: z.array(z.string()),
+  failedReason: z.string().nullable(),
+});
 export const generateSentenceSchema = z.union([
   generateQuerySchema.transform((query) => ({
     query,

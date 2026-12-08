@@ -2,10 +2,35 @@ import type { Job } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
 import type { AiService } from '../ai/ai.service.js';
 import type { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
+import { Role } from '../../database/drizzle/enums.js';
 import type { SentenceRepository } from './sentence.repository.js';
 import { SentenceProcessor, type SentenceJobData } from './sentence.worker.js';
 
 describe('SentenceProcessor', () => {
+  it('runs word sentence example generation as a background batch job', async () => {
+    const generateExamplesFromWord = vi.fn().mockResolvedValue([
+      { id: 'sentence-1' },
+      { id: 'sentence-2' },
+    ]);
+    const job = {
+      name: 'generate-sentences-from-word',
+      data: {
+        wordId: 'word-1',
+        actor: { userId: 'user-1', role: Role.ADMIN },
+      },
+    } as Job<SentenceJobData>;
+
+    const result = await SentenceProcessor.process(job, {
+      generateExamplesFromWord,
+    });
+
+    expect(generateExamplesFromWord).toHaveBeenCalledWith('word-1', {
+      userId: 'user-1',
+      role: Role.ADMIN,
+    });
+    expect(result).toEqual({ sentenceIds: ['sentence-1', 'sentence-2'] });
+  });
+
   it('persists reply usage in the bilingual when-to-use text', async () => {
     const sentences = {
       findById: vi.fn().mockResolvedValue({ entityId: 'entity-1' }),
@@ -22,8 +47,10 @@ describe('SentenceProcessor', () => {
         pronunciationBn: 'শুকরান',
         feminineEn: 'Same for both genders',
         feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
-        whenToUseEn: 'Say this in reply to شكراً (shukran).',
-        whenToUseBn: 'شكراً (শুকরান) বললে জবাবে এটি বলা হয়।',
+        whenToUseEn:
+          '1. Say this in reply to "shukran".\n2. Use it to show gratitude.',
+        whenToUseBn:
+          '১. কেউ "শুকরান" বললে জবাবে এটি বলা হয়।\n২. কৃতজ্ঞতা জানাতেও এটি ব্যবহার হয়।',
         category: 'Greetings & Introductions',
       }),
     } as unknown as AiService;
@@ -39,8 +66,10 @@ describe('SentenceProcessor', () => {
     expect(sentences.update).toHaveBeenCalledWith(
       'sentence-1',
       expect.objectContaining({
-        whenToUseEn: 'Say this in reply to شكراً (shukran).',
-        whenToUseBn: 'شكراً (শুকরান) বললে জবাবে এটি বলা হয়।',
+        whenToUseEn:
+          '1. Say this in reply to "shukran".\n2. Use it to show gratitude.',
+        whenToUseBn:
+          '১. কেউ "শুকরান" বললে জবাবে এটি বলা হয়।\n২. কৃতজ্ঞতা জানাতেও এটি ব্যবহার হয়।',
       }),
     );
   });
@@ -64,8 +93,10 @@ describe('SentenceProcessor', () => {
     } as unknown as ArabicEntityRepository;
     const ai = {
       generateUsageContext: vi.fn().mockResolvedValue({
-        whenToUseEn: 'Use it as a morning greeting.',
-        whenToUseBn: 'সকালে শুভেচ্ছা জানানোর জন্য এটি ব্যবহার করুন।',
+        whenToUseEn:
+          '1. Use it as a morning greeting.\n2. Say it when meeting someone in the morning.',
+        whenToUseBn:
+          '১. সকালের শুভেচ্ছা জানাতে এটি ব্যবহার করুন।\n২. সকালে কারও সাথে দেখা হলে এটি বলা হয়।',
       }),
     } as unknown as AiService;
     const job = {
@@ -85,8 +116,10 @@ describe('SentenceProcessor', () => {
     expect(update).toHaveBeenCalledWith(
       'sentence-1',
       expect.objectContaining({
-        whenToUseEn: 'Use it as a morning greeting.',
-        whenToUseBn: 'সকালে শুভেচ্ছা জানানোর জন্য এটি ব্যবহার করুন।',
+        whenToUseEn:
+          '1. Use it as a morning greeting.\n2. Say it when meeting someone in the morning.',
+        whenToUseBn:
+          '১. সকালের শুভেচ্ছা জানাতে এটি ব্যবহার করুন।\n২. সকালে কারও সাথে দেখা হলে এটি বলা হয়।',
       }),
     );
     const updatedFields = Object.keys(update.mock.calls[0][1]);

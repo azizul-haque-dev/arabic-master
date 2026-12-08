@@ -14,17 +14,21 @@ const response = {
   pronunciationEn: 'tislam',
   feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
   feminineEn: 'Same for both genders',
-  whenToUseBn: 'কেউ "تسلم (তিসলাম)" বললে জবাবে এটি বলা হয়।',
-  whenToUseEn: 'Say this in response to "تسلم (tislam)".',
+  whenToUseBn:
+    '১. কেউ "তিসলাম" বললে জবাবে এটি বলা হয়।\n২. কৃতজ্ঞতা জানাতেও এটি ব্যবহার হয়।',
+  whenToUseEn:
+    '1. Say this in response to "tislam".\n2. Use it to express gratitude.',
   category: 'Greetings & Introductions',
 };
 
 describe('AIResponseSchema', () => {
-  it('keeps reply-use information in the bilingual usage fields', () => {
+  it('keeps numbered reply-use information without Arabic script', () => {
     const parsed = AIResponseSchema.parse(response);
 
-    expect(parsed.whenToUseEn).toContain('تسلم (tislam)');
-    expect(parsed.whenToUseBn).toContain('تسلم (তিসলাম)');
+    expect(parsed.whenToUseEn).toContain('1. Say this in response to "tislam".');
+    expect(parsed.whenToUseBn).toContain('১. কেউ "তিসলাম" বললে');
+    expect(parsed.whenToUseEn).not.toMatch(/\p{Script=Arabic}/u);
+    expect(parsed.whenToUseBn).not.toMatch(/\p{Script=Arabic}/u);
   });
 });
 
@@ -98,7 +102,10 @@ describe('createSaudiTeacherPrompt', () => {
     expect(systemMessage).toContain('whenToUseEn');
     expect(systemMessage).toContain('whenToUseBn');
     expect(systemMessage).toContain('commonly used as a reply');
-    expect(systemMessage).toContain('name the common word, phrase, or question');
+    expect(systemMessage).toContain('identify useful triggers by pronunciation only');
+    expect(systemMessage).toContain(
+      'Do not write Arabic-script characters anywhere in either usage-context field.',
+    );
     expect(systemMessage).not.toContain('replyOptions');
   });
 });

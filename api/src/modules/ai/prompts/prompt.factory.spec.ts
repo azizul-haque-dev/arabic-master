@@ -198,10 +198,22 @@ describe('AI dialect prompts', () => {
 
     for (const prompt of prompts) {
       expect(prompt).toContain(
-        'Give a simple, natural explanation of when and why the expression is used.',
+        'Give 2 or 3 concise, practical situations explaining when the expression is used.',
       );
       expect(prompt).toContain(
-        'If the expression is commonly used as a reply, explicitly say so in both whenToUse fields',
+        'Format each field as a numbered list with one situation per line',
+      );
+      expect(prompt).toContain(
+        'use "1.", "2.", optionally "3." in English, and "১.", "২.", optionally "৩." in Bangla.',
+      );
+      expect(prompt).toContain(
+        'Use the same number of corresponding situations in both languages.',
+      );
+      expect(prompt).toContain(
+        'If the expression is commonly used as a reply, identify useful triggers by pronunciation only',
+      );
+      expect(prompt).toContain(
+        'Do not write Arabic-script characters anywhere in either usage-context field.',
       );
       expect(prompt).toContain(
         'accepting an apology for a minor mistake, inconvenience, or lateness',
@@ -216,9 +228,9 @@ describe('AI dialect prompts', () => {
         'do not invent uncertain triggers',
       );
       expect(prompt).toContain(
-        'include that exact Arabic trigger and its pronunciation in the usage explanation',
+        'include only its pronunciation in the usage explanation',
       );
-      expect(prompt).toContain('"شكرًا (shukran)" / "شكرًا (শুকরান)"');
+      expect(prompt).toContain('"shukran" in English and "শুকরান" in Bangla');
       expect(prompt).toContain(
         'Include multiple common triggers when supported by the expression and meaning',
       );
@@ -226,11 +238,12 @@ describe('AI dialect prompts', () => {
         'Do not mention dialects, dialect names, regions, or compare varieties.',
       );
       expect(prompt).toContain(
-        'Arabs use this daily as a warm greeting when meeting someone or welcoming them.',
+        'Arabs use this as a warm greeting when meeting someone.',
       );
       expect(prompt).toContain(
-        'আরবরা দৈনন্দিন জীবনে কারও সাথে দেখা হলে বা কাউকে স্বাগত জানাতে এই শব্দটি ব্যবহার করেন।',
+        'কারও সাথে দেখা হলে আরবরা উষ্ণ শুভেচ্ছা হিসেবে এটি ব্যবহার করেন।',
       );
+      expect(prompt).not.toContain('شكرًا');
       expect(prompt).not.toContain('This is the Hijazi form');
       expect(prompt).not.toContain('[Najdi form]');
       expect(prompt).not.toContain('[নাজদি রূপ]');

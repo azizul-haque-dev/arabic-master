@@ -14,25 +14,37 @@ const validResponse: AiResponse = {
   pronunciationEn: 'Marhaba',
   feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
   feminineEn: 'Same for both genders',
-  whenToUseBn: 'আরবরা দৈনন্দিন জীবনে শুভেচ্ছা জানাতে এটি ব্যবহার করেন।',
-  whenToUseEn: 'Arabs use this as a friendly everyday greeting.',
+  whenToUseBn:
+    '১. কারও সাথে দেখা হলে এটি উষ্ণ শুভেচ্ছা হিসেবে ব্যবহার করা হয়।\n২. কাউকে স্বাগত জানাতেও এটি বলা হয়।',
+  whenToUseEn:
+    '1. Use this as a warm greeting when meeting someone.\n2. Say it to welcome someone.',
   category: DEFAULT_CATEGORY,
   noteEn: 'A warm and friendly expression.',
   noteBn: 'একটি আন্তরিক ও বন্ধুত্বপূর্ণ অভিব্যক্তি।',
 };
 
 describe('assertAiOutputLabelsAllowed', () => {
-  it('accepts a simple, natural usage explanation', () => {
+  it('accepts two or three concise, numbered usage situations', () => {
     expect(() => assertAiOutputLabelsAllowed(validResponse)).not.toThrow();
+
+    expect(() =>
+      assertAiOutputLabelsAllowed({
+        ...validResponse,
+        whenToUseEn:
+          '1. Use it as a greeting.\n2. Use it to welcome someone.\n3. Use it to open a friendly conversation.',
+        whenToUseBn:
+          '১. শুভেচ্ছা হিসেবে এটি ব্যবহার করুন।\n২. কাউকে স্বাগত জানাতে এটি বলুন।\n৩. বন্ধুত্বপূর্ণ কথোপকথন শুরু করতেও এটি ব্যবহার করুন।',
+      }),
+    ).not.toThrow();
   });
 
   it.each([
-    ['Saudi', 'Saudi speakers use this phrase.'],
-    ['Saudis', 'Saudis use this phrase.'],
-    ['Saudi Arabia', 'This phrase is used in Saudi Arabia.'],
-    ['Saudi Arabian', 'A Saudi Arabian expression.'],
-    ['Bangla সৌদি', 'সৌদি আরবের মানুষ এটি ব্যবহার করেন।'],
-    ['Bangla সৌদি আরব', 'সৌদি-আরবের মানুষ এটি ব্যবহার করেন।'],
+    ['Saudi', '1. Saudi speakers use this phrase.\n2. Use it in this setting.'],
+    ['Saudis', '1. Saudis use this phrase.\n2. Use it in this setting.'],
+    ['Saudi Arabia', '1. This phrase is used in Saudi Arabia.\n2. Use it here.'],
+    ['Saudi Arabian', '1. A Saudi Arabian expression.\n2. Use it here.'],
+    ['Bangla সৌদি', '১. সৌদি মানুষ এটি ব্যবহার করেন।\n২. এই অবস্থায় এটি বলা হয়।'],
+    ['Bangla সৌদি আরব', '১. সৌদি-আরবের মানুষ এটি বলেন।\n২. এই অবস্থায় এটি বলা হয়।'],
   ])('rejects prohibited label: %s', (_label, whenToUseEn) => {
     expect(() =>
       assertAiOutputLabelsAllowed({
@@ -55,14 +67,16 @@ describe('assertAiOutputLabelsAllowed', () => {
     expect(() =>
       assertAiOutputLabelsAllowed({
         ...validResponse,
-        whenToUseEn: 'Arabs use it as a Hijazi greeting.',
+        whenToUseEn:
+          '1. Arabs use it as a Hijazi greeting.\n2. They use it to welcome someone.',
       }),
     ).toThrow(/whenToUseEn/);
 
     expect(() =>
       assertUsageContextLabelsAllowed({
-        whenToUseEn: 'Arabs use this as a warm greeting.',
-        whenToUseBn: 'নাজদিতে আরবরা এটি ব্যবহার করেন।',
+        whenToUseEn:
+          '1. Arabs use this as a warm greeting.\n2. They use it to welcome someone.',
+        whenToUseBn: '১. নাজদিতে আরবরা এটি বলেন।\n২. কাউকে স্বাগত জানাতেও বলেন।',
       }),
     ).toThrow(/whenToUseBn/);
   });
@@ -70,16 +84,57 @@ describe('assertAiOutputLabelsAllowed', () => {
   it('rejects Saudi-related labels in focused usage-context results', () => {
     expect(() =>
       assertUsageContextLabelsAllowed({
-        whenToUseEn: 'Saudi speakers use it in this setting.',
-        whenToUseBn: 'আরবরা এই পরিস্থিতিতে এটি ব্যবহার করেন।',
+        whenToUseEn: '1. Saudi speakers use it here.\n2. They use it as a reply.',
+        whenToUseBn: '১. আরবরা এই পরিস্থিতিতে এটি বলেন।\n২. জবাব হিসেবেও বলেন।',
       }),
     ).toThrow(/whenToUseEn/);
 
     expect(() =>
       assertUsageContextLabelsAllowed({
-        whenToUseEn: 'Arabs use it in this setting.',
-        whenToUseBn: 'সৌদি আরবের মানুষ এটি ব্যবহার করেন।',
+        whenToUseEn: '1. Arabs use it here.\n2. They use it as a reply.',
+        whenToUseBn: '১. সৌদি আরবের মানুষ এটি বলেন।\n২. জবাব হিসেবেও বলেন।',
       }),
     ).toThrow(/whenToUseBn/);
+  });
+
+  it.each([
+    ['one point', '1. Use it as a greeting.'],
+    [
+      'four points',
+      '1. Use it as a greeting.\n2. Use it to welcome someone.\n3. Use it to start a conversation.\n4. Use it to say goodbye.',
+    ],
+    ['unnumbered text', 'Use it as a greeting.\nSay it to welcome someone.'],
+  ])('rejects %s in usage context', (_description, whenToUseEn) => {
+    expect(() =>
+      assertUsageContextLabelsAllowed({
+        whenToUseEn,
+        whenToUseBn: validResponse.whenToUseBn,
+      }),
+    ).toThrow(/2 or 3 numbered usage points/);
+  });
+
+  it('rejects Arabic script in usage context but leaves pronunciation fields alone', () => {
+    expect(() =>
+      assertAiOutputLabelsAllowed({
+        ...validResponse,
+        whenToUseEn:
+          '1. Say this in response to تسلم.\n2. Use it to show gratitude.',
+      }),
+    ).toThrow(/whenToUseEn.*Arabic-script/);
+
+    expect(() =>
+      assertUsageContextLabelsAllowed({
+        whenToUseEn: '1. Use it as a greeting.\n2. Use it to welcome someone.',
+        whenToUseBn: '১. صباح الخير বলার সময়।\n২. কাউকে স্বাগত জানাতে।',
+      }),
+    ).toThrow(/whenToUseBn.*Arabic-script/);
+
+    expect(() =>
+      assertAiOutputLabelsAllowed({
+        ...validResponse,
+        pronunciationBn: 'صباح الخير',
+        pronunciationEn: 'صباح الخير',
+      }),
+    ).not.toThrow();
   });
 });

@@ -174,6 +174,112 @@ describe('SentenceService.resolveWithAi', () => {
     expect(sentences).toEqual([firstSentence, secondSentence]);
   });
 
+  it('queues word sentence generation without calling AI in the request', async () => {
+    vi.spyOn(WordRepository, 'findDetailedById').mockResolvedValue({
+      arabicText: 'كتاب',
+      meaningEn: 'book',
+      meaningBn: 'বই',
+    } as never);
+    vi.mocked(sentenceQueue.add).mockResolvedValue({ id: 'batch-1' } as never);
+    const generateExamples = vi.spyOn(AiService, 'generateWordSentenceExamples');
+
+    const result = await SentenceService.queueExamplesFromWord('word-1', admin);
+
+    expect(result).toEqual({ jobId: 'batch-1', queued: true });
+    expect(sentenceQueue.add).toHaveBeenCalledWith(
+      'generate-sentences-from-word',
+      {
+        wordId: 'word-1',
+        actor: { userId: admin.userId, role: admin.role },
+      },
+      { jobId: expect.any(String) },
+    );
+    expect(generateExamples).not.toHaveBeenCalled();
+  });
+
+  it('keeps the batch active until both sentence jobs complete', async () => {
+    vi.mocked(sentenceQueue.getJob)
+      .mockResolvedValueOnce({
+        id: 'batch-1',
+        name: 'generate-sentences-from-word',
+        data: { wordId: 'word-1' },
+        returnvalue: { sentenceIds: ['sentence-1', 'sentence-2'] },
+        failedReason: '',
+        getState: vi.fn().mockResolvedValue('completed'),
+      } as never)
+      .mockResolvedValueOnce({
+        getState: vi.fn().mockResolvedValue('completed'),
+      } as never)
+      .mockResolvedValueOnce({
+        getState: vi.fn().mockResolvedValue('active'),
+      } as never);
+
+    const result =
+      await SentenceService.getWordSentenceBatchJobStatus('batch-1');
+
+    expect(result).toEqual({
+      jobId: 'batch-1',
+      wordId: 'word-1',
+      state: 'active',
+      sentenceIds: ['sentence-1', 'sentence-2'],
+      failedReason: null,
+    });
+  });
+
+  it('reports the batch complete after both sentence jobs complete', async () => {
+    vi.mocked(sentenceQueue.getJob)
+      .mockResolvedValueOnce({
+        id: 'batch-1',
+        name: 'generate-sentences-from-word',
+        data: { wordId: 'word-1' },
+        returnvalue: { sentenceIds: ['sentence-1', 'sentence-2'] },
+        failedReason: '',
+        getState: vi.fn().mockResolvedValue('completed'),
+      } as never)
+      .mockResolvedValueOnce({
+        getState: vi.fn().mockResolvedValue('completed'),
+      } as never)
+      .mockResolvedValueOnce({
+        getState: vi.fn().mockResolvedValue('completed'),
+      } as never);
+
+    const result =
+      await SentenceService.getWordSentenceBatchJobStatus('batch-1');
+
+    expect(result.state).toBe('completed');
+    expect(result.sentenceIds).toEqual(['sentence-1', 'sentence-2']);
+    expect(result.failedReason).toBeNull();
+  });
+
+  it('surfaces a failed child sentence job in batch status', async () => {
+    vi.mocked(sentenceQueue.getJob)
+      .mockResolvedValueOnce({
+        id: 'batch-1',
+        name: 'generate-sentences-from-word',
+        data: { wordId: 'word-1' },
+        returnvalue: { sentenceIds: ['sentence-1', 'sentence-2'] },
+        failedReason: '',
+        getState: vi.fn().mockResolvedValue('completed'),
+      } as never)
+      .mockResolvedValueOnce({
+        getState: vi.fn().mockResolvedValue('completed'),
+      } as never)
+      .mockResolvedValueOnce({
+        getState: vi.fn().mockResolvedValue('failed'),
+        failedReason: 'Gemini unavailable',
+      } as never)
+      .mockResolvedValueOnce({
+        failedReason: 'Gemini unavailable',
+      } as never);
+
+    const result =
+      await SentenceService.getWordSentenceBatchJobStatus('batch-1');
+
+    expect(result.state).toBe('failed');
+    expect(result.failedReason).toBe('Gemini unavailable');
+    expect(result.sentenceIds).toEqual(['sentence-1', 'sentence-2']);
+  });
+
   it('creates an Arabic Entity and links generated Sentence records to the Word', async () => {
     const entity = { id: 'entity-1' } as NonNullable<
       Awaited<

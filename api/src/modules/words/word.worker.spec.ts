@@ -22,8 +22,10 @@ describe('WordProcessor', () => {
         pronunciationBn: 'তিসলাম',
         feminineEn: 'Same for both genders',
         feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
-        whenToUseEn: 'Say this in reply to تسلم (tislam).',
-        whenToUseBn: 'تسلم (তিসলাম) বললে জবাবে এটি বলা হয়।',
+        whenToUseEn:
+          '1. Say this in reply to "tislam".\n2. Use it to express gratitude.',
+        whenToUseBn:
+          '১. কেউ "তিসলাম" বললে জবাবে এটি বলা হয়।\n২. কৃতজ্ঞতা জানাতেও এটি ব্যবহার হয়।',
         category: 'Greetings & Introductions',
       }),
     } as unknown as AiService;
@@ -39,8 +41,10 @@ describe('WordProcessor', () => {
     expect(words.update).toHaveBeenCalledWith(
       'word-1',
       expect.objectContaining({
-        whenToUseEn: 'Say this in reply to تسلم (tislam).',
-        whenToUseBn: 'تسلم (তিসলাম) বললে জবাবে এটি বলা হয়।',
+        whenToUseEn:
+          '1. Say this in reply to "tislam".\n2. Use it to express gratitude.',
+        whenToUseBn:
+          '১. কেউ "তিসলাম" বললে জবাবে এটি বলা হয়।\n২. কৃতজ্ঞতা জানাতেও এটি ব্যবহার হয়।',
       }),
     );
   });
@@ -66,8 +70,8 @@ describe('WordProcessor', () => {
         pronunciationBn: 'সিদা',
         feminineEn: 'Same for both genders',
         feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
-        whenToUseEn: 'Use for giving directions.',
-        whenToUseBn: 'দিকনির্দেশ দিতে ব্যবহার করুন।',
+        whenToUseEn: '1. Use it to give directions.\n2. Use it to guide someone.',
+        whenToUseBn: '১. দিকনির্দেশ দিতে এটি ব্যবহার করুন।\n২. কাউকে পথ দেখাতেও বলা হয়।',
         category: 'Numbers',
       }),
     } as unknown as AiService;
@@ -115,8 +119,10 @@ describe('WordProcessor', () => {
     } as unknown as WordRepository;
     const ai = {
       generateUsageContext: vi.fn().mockResolvedValue({
-        whenToUseEn: 'Use it when referring to yourself.',
-        whenToUseBn: 'নিজের কথা বলার সময় এটি ব্যবহার করুন।',
+        whenToUseEn:
+          '1. Use it when referring to yourself.\n2. Use it to say that you are the speaker.',
+        whenToUseBn:
+          '১. নিজের কথা বলার সময় এটি ব্যবহার করুন।\n২. বক্তা নিজেকে বোঝালেও এটি বলা হয়।',
       }),
     } as unknown as AiService;
     const job = {
@@ -140,8 +146,10 @@ describe('WordProcessor', () => {
     expect(update).toHaveBeenCalledWith(
       'word-1',
       expect.objectContaining({
-        whenToUseEn: 'Use it when referring to yourself.',
-        whenToUseBn: 'নিজের কথা বলার সময় এটি ব্যবহার করুন।',
+        whenToUseEn:
+          '1. Use it when referring to yourself.\n2. Use it to say that you are the speaker.',
+        whenToUseBn:
+          '১. নিজের কথা বলার সময় এটি ব্যবহার করুন।\n২. বক্তা নিজেকে বোঝালেও এটি বলা হয়।',
       }),
     );
     const updatedFields = Object.keys(update.mock.calls[0][1]);
@@ -167,8 +175,10 @@ describe('WordProcessor', () => {
     } as unknown as WordRepository;
     const ai = {
       generateUsageContext: vi.fn().mockResolvedValue({
-        whenToUseEn: 'Use it when referring to yourself.',
-        whenToUseBn: 'নিজের কথা বলার সময় এটি ব্যবহার করুন।',
+        whenToUseEn:
+          '1. Use it when referring to yourself.\n2. Use it to say that you are the speaker.',
+        whenToUseBn:
+          '১. নিজের কথা বলার সময় এটি ব্যবহার করুন।\n২. বক্তা নিজেকে বোঝালেও এটি বলা হয়।',
       }),
     } as unknown as AiService;
     const job = {
@@ -223,8 +233,10 @@ describe('WordProcessor', () => {
     } as unknown as WordRepository;
     const ai = {
       generateUsageContext: vi.fn().mockResolvedValue({
-        whenToUseEn: 'Use it when referring to yourself.',
-        whenToUseBn: 'নিজের কথা বলার সময় এটি ব্যবহার করুন।',
+        whenToUseEn:
+          '1. Use it when referring to yourself.\n2. Use it to say that you are the speaker.',
+        whenToUseBn:
+          '১. নিজের কথা বলার সময় এটি ব্যবহার করুন।\n২. বক্তা নিজেকে বোঝালেও এটি বলা হয়।',
       }),
     } as unknown as AiService;
     const job = {

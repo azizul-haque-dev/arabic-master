@@ -25,8 +25,10 @@ describe('AiWordService', () => {
       generateContent: vi.fn().mockResolvedValue({
         meaningEn: 'Thank you',
         meaningBn: 'ধন্যবাদ',
-        whenToUseEn: 'Say this in reply to تسلم (tislam).',
-        whenToUseBn: 'تسلم (তিসলাম) বললে জবাবে এটি বলা হয়।',
+        whenToUseEn:
+          '1. Say this in reply to "tislam".\n2. Use it to express gratitude.',
+        whenToUseBn:
+          '১. কেউ "তিসলাম" বললে জবাবে এটি বলা হয়।\n২. কৃতজ্ঞতা জানাতেও এটি ব্যবহার হয়।',
         pronunciationEn: 'tislam',
         pronunciationBn: 'তিসলাম',
         feminineEn: 'Same for both genders',
@@ -40,8 +42,10 @@ describe('AiWordService', () => {
 
     expect(words.insert).toHaveBeenCalledWith(
       expect.objectContaining({
-        whenToUseEn: 'Say this in reply to تسلم (tislam).',
-        whenToUseBn: 'تسلم (তিসলাম) বললে জবাবে এটি বলা হয়।',
+        whenToUseEn:
+          '1. Say this in reply to "tislam".\n2. Use it to express gratitude.',
+        whenToUseBn:
+          '১. কেউ "তিসলাম" বললে জবাবে এটি বলা হয়।\n২. কৃতজ্ঞতা জানাতেও এটি ব্যবহার হয়।',
         status: 'DRAFT',
       }),
       expect.anything(),

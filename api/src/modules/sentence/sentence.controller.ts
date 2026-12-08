@@ -66,7 +66,7 @@ export const SentenceController = {
   generateExamplesFromWord: async (req: Request, res: Response) =>
     ok(
       res,
-      await SentenceService.generateExamplesFromWord(id(req), req.auth!),
+      await SentenceService.queueExamplesFromWord(id(req), req.auth!),
       202,
     ),
   generateShort: async (req: Request, res: Response) => {
@@ -136,6 +136,11 @@ export const SentenceController = {
   },
   getAiJobStatus: async (req: Request, res: Response) =>
     ok(res, await SentenceService.getAiJobStatus(id(req))),
+  getWordSentenceBatchJobStatus: async (req: Request, res: Response) =>
+    ok(
+      res,
+      await SentenceService.getWordSentenceBatchJobStatus(id(req)),
+    ),
   regenerate: async (req: Request, res: Response) =>
     ok(
       res,

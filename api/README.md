@@ -33,6 +33,8 @@ Layer-এর নিয়ম: **route → controller → service → repository*
 `/api/v1` এর অধীনে: `auth`, `words`, `sentences`, `conversations`, `courses`, `sections`, `lessons`, `health`।
 অতিরিক্ত nested route: `PATCH /courses/:id/sections/reorder`, `PATCH /sections/:id/lessons/reorder`, `POST|PATCH|DELETE /lessons/:id/items...`।
 
+Word detail-এর **Generate 2 sentences** flow-তে `POST /api/v1/sentences/from-word/:id/ai` এখন batch job queue করে সঙ্গে সঙ্গে `202` ফেরত দেয়। দুইটি sentence-এর পূর্ণ AI content তৈরি হওয়া পর্যন্ত অগ্রগতি `GET /api/v1/sentences/from-word/ai/jobs/:id` দিয়ে দেখা যায়।
+
 ## Auth session behavior
 
 Access token-এর default lifetime ১৫ মিনিট এবং refresh token-এর ৩০ দিন। Web client-এ Next.js HttpOnly cookie ধরে রাখে; browser response-এ token ফেরত দেওয়া হয় না। Google web callback browser URL-এ token না পাঠিয়ে ৬০ সেকেন্ডের single-use exchange code ব্যবহার করে; OAuth state browser-bound এবং Redis-এ একবারই consume করা হয়। Native client `x-client-type: mobile` পাঠিয়ে response body-তে token পায় এবং refresh token secure device storage-এ রাখে।
