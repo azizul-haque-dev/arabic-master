@@ -1,4 +1,3 @@
-import { Type, MessageSquareText, MessagesSquare, BookOpen } from "lucide-react";
 import Link from "next/link";
 import type {
   ArabicEntity,
@@ -16,7 +15,7 @@ export function RelationshipPanel({
 }) {
   if (!entity) {
     return (
-      <div className="rounded-lg border border-border bg-white p-5">
+      <div className="@container rounded-lg border border-border bg-white p-5">
         <h3 className="font-heading text-sm font-semibold text-text">
           Where this is used
         </h3>
@@ -28,7 +27,7 @@ export function RelationshipPanel({
   }
 
   return (
-    <div className="rounded-lg border border-border bg-white p-5">
+    <div className="@container rounded-lg border border-border bg-white p-5">
       <h3 className="font-heading text-sm font-semibold text-text">
         Where this is used
       </h3>
@@ -44,26 +43,21 @@ export function RelationshipPanel({
           </>
         ) : null}
 
-        <div className="flex w-full justify-center gap-3">
-          <UsageNode icon={Type} label="Words" count={entity.wordUsageCount} />
-          <UsageNode icon={MessageSquareText} label="Sentences" count={entity.sentenceUsageCount} />
-          <UsageNode icon={BookOpen} label="Lessons" count={entity.lessonUsageCount ?? 0} />
-        </div>
-
-        {entity.conversationUsageCount > 0 ? (
-          <>
-            <div className="h-6 w-px bg-border-strong" aria-hidden="true" />
+        <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-2">
+          <UsageNode label="Words" count={entity.wordUsageCount} />
+          <UsageNode label="Sentences" count={entity.sentenceUsageCount} />
+          <UsageNode label="Lessons" count={entity.lessonUsageCount ?? 0} />
+          {entity.conversationUsageCount > 0 ? (
             <UsageNode
-              icon={MessagesSquare}
               label="Conversations"
               count={entity.conversationUsageCount}
-              hint="via sentences above"
+              hint="via sentences"
             />
-          </>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-4 @lg:grid-cols-2">
         <RelatedContentList
           label="Words"
           count={entity.wordUsageCount}
@@ -195,24 +189,25 @@ function EntityNode({ arabic, label }: { arabic: string; label: string }) {
 }
 
 function UsageNode({
-  icon: Icon,
   label,
   count,
   hint,
 }: {
-  icon: typeof Type;
   label: string;
   count: number;
   hint?: string;
 }) {
   return (
-    <div className="flex min-w-[92px] flex-col items-center gap-1 rounded-default border border-border px-3 py-2.5 text-center">
-      <Icon className="h-4 w-4 text-secondary" aria-hidden="true" />
-      <span className="font-heading text-lg font-bold leading-none text-text">
+    <div className="flex min-w-0 flex-col items-start gap-1 rounded-default border border-border px-3 py-2.5">
+      <span className="font-heading text-xl font-semibold leading-none tabular-nums text-text">
         {count}
       </span>
-      <span className="text-[11px] text-text-muted">{label}</span>
-      {hint ? <span className="text-[10px] text-text-muted/80">{hint}</span> : null}
+      <span className="break-words text-xs leading-tight text-text-muted">{label}</span>
+      {hint ? (
+        <span className="break-words text-[11px] leading-tight text-text-muted/80">
+          {hint}
+        </span>
+      ) : null}
     </div>
   );
 }

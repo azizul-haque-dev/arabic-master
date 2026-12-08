@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Link2,
+  Loader2,
   Plus,
   RefreshCw,
   Trash2,
@@ -126,6 +127,15 @@ export function SentenceWordLinker({
         item.position === position,
     );
   }
+
+  const linkedWordIdsInSentence = new Set(
+    sentenceTokens
+      .map((token, index) => findLinkedWordForToken(token, index + 1)?.wordId)
+      .filter((wordId): wordId is string => wordId !== undefined),
+  );
+  const additionalLinkedWords = linkedWords.filter(
+    (item) => !linkedWordIdsInSentence.has(item.wordId),
+  );
 
   function pollSentenceForNewWordMeaning() {
     let attempts = 0;
@@ -361,7 +371,7 @@ export function SentenceWordLinker({
   }
 
   return (
-    <section className="rounded-lg border border-border bg-white p-5">
+    <section className="rounded-lg border border-border bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 font-heading text-sm font-semibold text-text">
           <Type className="h-3.5 w-3.5 text-primary-light" aria-hidden="true" />
@@ -444,13 +454,13 @@ export function SentenceWordLinker({
                 <li
                   key={tokenKey}
                   className={cn(
-                    "flex items-center justify-between gap-2 rounded-default border px-3 py-2 transition-colors",
+                    "grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 rounded-default border px-3 py-2 transition-colors",
                     linked
                       ? "border-primary-light/25 bg-primary-light/10"
                       : "border-border bg-white",
                   )}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <span
                       className={cn(
                         "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-medium",
@@ -464,14 +474,18 @@ export function SentenceWordLinker({
                     {linked ? (
                       <Link
                         href={`/admin/words/${encodeURIComponent(linked.wordId)}`}
-                        className="flex min-w-0 flex-1 items-center justify-between gap-2 hover:text-primary"
+                        className="flex min-w-0 flex-1 items-start gap-2 hover:text-primary"
                       >
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span dir="rtl" lang="ar" className="font-arabic text-lg text-text">
+                            <span
+                              dir="rtl"
+                              lang="ar"
+                              className="shrink-0 whitespace-nowrap font-arabic text-lg text-text"
+                            >
                               {token}
                             </span>
-                            <span className="inline-flex items-center gap-1 rounded-full border border-primary-light/20 bg-primary-light/10 px-2 py-0.5 text-[10px] font-semibold text-primary-light">
+                            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-primary-light/20 bg-primary-light/10 px-2 py-0.5 text-[10px] font-semibold text-primary-light">
                               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                               Linked
                             </span>
@@ -482,14 +496,21 @@ export function SentenceWordLinker({
                               "Generating meaning with AI…"}
                           </p>
                         </div>
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />
+                        <ChevronRight
+                          className="mt-1 h-3.5 w-3.5 shrink-0 text-text-muted"
+                          aria-hidden="true"
+                        />
                       </Link>
                     ) : (
-                      <div className="flex items-center gap-2">
-                        <span dir="rtl" lang="ar" className="font-arabic text-lg text-text">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <span
+                          dir="rtl"
+                          lang="ar"
+                          className="shrink-0 whitespace-nowrap font-arabic text-lg text-text"
+                        >
                           {token}
                         </span>
-                        <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] text-primary-dark">
+                        <span className="shrink-0 whitespace-nowrap rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] text-primary-dark">
                           Not linked
                         </span>
                       </div>
@@ -499,32 +520,35 @@ export function SentenceWordLinker({
                   {linked ? (
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="icon"
                       disabled={isSaving || Boolean(linkingTokenKey)}
                       aria-label={`Remove ${token}`}
-                      onClick={() => setWordToUnlink({ wordId: linked.wordId, label: token })}
-                      className="text-error hover:bg-error-container hover:text-on-error-container"
+                      onClick={() =>
+                        setWordToUnlink({ wordId: linked.wordId, label: token })
+                      }
+                      title={isThisRemoving ? "Removing word" : "Remove linked word"}
+                      className="h-11 w-11 shrink-0 text-error hover:bg-error-container hover:text-on-error-container"
                     >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      {isThisRemoving ? "Removing…" : "Remove"}
+                      {isThisRemoving ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      )}
                     </Button>
                   ) : (
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="border-primary/35 bg-primary/10 text-primary-dark hover:border-primary/60 hover:bg-primary/20"
+                      size="icon"
+                      className="h-11 w-11 shrink-0 border-primary/35 bg-primary/10 text-primary-dark hover:border-primary/60 hover:bg-primary/20"
                       disabled={Boolean(linkingTokenKey) || isSaving}
                       onClick={() => void handleLinkSentenceToken(token, position)}
+                      aria-label={isThisLinking ? `Linking ${token}` : `Link ${token}`}
+                      title={isThisLinking ? "Linking word" : "Link word"}
                     >
                       {isThisLinking ? (
-                        <>
-                          Linking…
-                        </>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                       ) : (
-                        <>
-                          <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Link
-                        </>
+                        <Link2 className="h-4 w-4" aria-hidden="true" />
                       )}
                     </Button>
                   )}
@@ -535,31 +559,41 @@ export function SentenceWordLinker({
         </div>
       ) : null}
 
-      {/* Section 2: All currently linked words summary + Remove */}
-      <div className="mt-4 border-t border-border pt-3">
-        <p className="mb-1.5 text-xs font-medium text-text-muted">
-          Currently linked words ({linkedWords.length})
+      {sentenceTokens.length === 0 && linkedWords.length === 0 ? (
+        <p className="mt-3 text-xs text-text-muted">
+          No Arabic words found in this sentence. Use{" "}
+          <strong>Add manually</strong> to link a word.
         </p>
-        {linkedWords.length > 0 ? (
+      ) : null}
+
+      {additionalLinkedWords.length > 0 ? (
+        <div className="mt-4 border-t border-border pt-3">
+          <p className="mb-1.5 text-xs font-medium text-text-muted">
+            Additional linked words ({additionalLinkedWords.length})
+          </p>
           <ul className="flex flex-col gap-2">
-            {linkedWords.map((item) => {
+            {additionalLinkedWords.map((item) => {
               const isThisRemoving = removingWordId === item.wordId;
               return (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-default border border-border bg-white px-3 py-2"
+                  className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 rounded-default border border-border bg-white px-3 py-2"
                 >
                   <Link
                     href={`/admin/words/${encodeURIComponent(item.wordId)}`}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-2 hover:text-primary"
+                    className="flex min-w-0 items-start gap-2 hover:text-primary"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p dir="rtl" lang="ar" className="font-arabic text-base text-text">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-1.5">
+                        <p
+                          dir="rtl"
+                          lang="ar"
+                          className="shrink-0 whitespace-nowrap font-arabic text-base text-text"
+                        >
                           {item.arabicText || item.wordKey}
                         </p>
                         {item.wordKey ? (
-                          <span className="text-[11px] text-text-muted">
+                          <span className="whitespace-nowrap text-[11px] text-text-muted">
                             ({item.wordKey})
                           </span>
                         ) : null}
@@ -570,11 +604,14 @@ export function SentenceWordLinker({
                           "Generating meaning with AI…"}
                       </p>
                     </div>
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />
+                    <ChevronRight
+                      className="mt-1 h-3.5 w-3.5 shrink-0 text-text-muted"
+                      aria-hidden="true"
+                    />
                   </Link>
                   <Button
                     variant="ghost"
-                    size="sm"
+                    size="icon"
                     disabled={isSaving || Boolean(linkingTokenKey)}
                     aria-label={`Remove ${item.arabicText || item.wordKey}`}
                     onClick={() =>
@@ -583,22 +620,21 @@ export function SentenceWordLinker({
                         label: item.arabicText || item.wordKey,
                       })
                     }
-                    className="text-rose-300 hover:bg-rose-300/10 hover:text-rose-200"
+                    title={isThisRemoving ? "Removing word" : "Remove linked word"}
+                    className="h-11 w-11 shrink-0 text-error hover:bg-error-container hover:text-on-error-container"
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {isThisRemoving ? "Removing…" : "Remove"}
+                    {isThisRemoving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    )}
                   </Button>
                 </li>
               );
             })}
           </ul>
-        ) : (
-          <p className="text-xs text-text-muted">
-            No words linked yet. Click <strong>Link</strong> on any word above or{" "}
-            <strong>Add manually</strong> to link a word.
-          </p>
-        )}
-      </div>
+        </div>
+      ) : null}
 
       {/* Manual Add / Link Dialog */}
       <Dialog open={dialogOpen} onOpenChange={(open) => !isSaving && setDialogOpen(open)}>

@@ -358,7 +358,7 @@ export function SentenceDetailView({
     const listLabel = sentence.sentenceType === "SHORT" ? "Short Sentences" : "Sentences";
 
     return (
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="@container flex min-w-0 flex-col gap-6">
             <nav className="flex items-center gap-1.5 text-xs text-text-muted" aria-label="Breadcrumb">
                 <Link href={listHref} className="hover:text-text">
                     {listLabel}
@@ -367,8 +367,8 @@ export function SentenceDetailView({
                 <span className="text-text-secondary">{sentence.sentenceKey}</span>
             </nav>
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
+            <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start @3xl:justify-between">
+                <div className="min-w-0">
                     <div className="flex items-start gap-2">
                         <p dir="rtl" lang="ar" className="font-arabic text-3xl leading-loose text-text">
                             {sentence.arabicText || "Arabic text is not included in this API response."}
@@ -427,8 +427,8 @@ export function SentenceDetailView({
                 </div>
             ) : null}
 
-            <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
-                <div className="flex flex-col gap-6 lg:col-span-2">
+            <div className="grid min-w-0 grid-cols-1 gap-6 @3xl:grid-cols-3">
+                <div className="flex min-w-0 flex-col gap-6 @3xl:col-span-2">
                     <section className="rounded-lg border border-border bg-white p-5">
                         <h2 className="font-heading text-sm font-semibold text-text">Meaning</h2>
                         <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -599,7 +599,7 @@ export function SentenceDetailView({
                     
                 </div>
 
-                <div className="flex flex-col gap-6">
+                <div className="flex min-w-0 flex-col gap-6">
                     
 
                     <section className="rounded-lg border border-border bg-white p-5">

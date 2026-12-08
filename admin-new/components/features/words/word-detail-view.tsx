@@ -507,7 +507,7 @@ export function WordDetailView({
   ]);
 
   return (
-    <div className="flex min-w-0 flex-col gap-6">
+    <div className="@container flex min-w-0 flex-col gap-6">
       <nav className="flex items-center gap-1.5 text-xs text-text-muted" aria-label="Breadcrumb">
         <Link href="/admin/words" className="hover:text-text">
           Words
@@ -516,8 +516,8 @@ export function WordDetailView({
         <span className="text-text-secondary">{word.wordKey}</span>
       </nav>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
+      <div className="flex flex-col gap-4 @3xl:flex-row @3xl:items-start @3xl:justify-between">
+        <div className="min-w-0">
           <div className="flex items-start gap-2">
             <p dir="rtl" lang="ar" className="font-arabic text-4xl leading-relaxed text-text">
               {word.arabicText}
@@ -602,8 +602,8 @@ export function WordDetailView({
         </div>
       ) : null}
 
-      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
+      <div className="grid min-w-0 grid-cols-1 gap-6 @3xl:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 @3xl:col-span-2">
           <section className="rounded-lg border border-border bg-white p-5">
             <h2 className="font-heading text-sm font-semibold text-text">Meaning</h2>
             <dl className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -723,7 +723,7 @@ export function WordDetailView({
             </p>
           </section>
 
-                    <section className="rounded-lg border border-border bg-white p-5">
+          <section className="@container rounded-lg border border-border bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
               <h2 className="flex items-center gap-1.5 font-heading text-sm font-semibold text-text">
                 Source Arabic Entity
@@ -735,11 +735,11 @@ export function WordDetailView({
                 View entity →
               </Link>
             </div>
-            <div className="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-default border border-border bg-neutral-bg/40 p-3.5">
-              <p dir="rtl" lang="ar" className="font-arabic text-2xl text-text leading-relaxed">
+            <div className="mt-3 flex flex-col gap-3 rounded-default border border-border bg-neutral-bg/40 p-3.5 @md:flex-row @md:items-center @md:justify-between">
+              <p dir="rtl" lang="ar" className="min-w-0 font-arabic text-2xl leading-relaxed text-text">
                 {word.arabicText || "Arabic text is unavailable."}
               </p>
-              <p className="text-xs text-text-muted break-all">
+              <p className="min-w-0 break-all text-xs text-text-muted">
                 Entity ID: <span className="font-mono text-text-secondary">{word.entityId}</span>
               </p>
             </div>
@@ -762,7 +762,7 @@ export function WordDetailView({
           />
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           
 
           <section className="rounded-lg border border-border bg-white p-5">
@@ -821,23 +821,29 @@ export function WordDetailView({
           <section className="rounded-lg border border-border bg-white p-5 text-xs text-text-muted">
             <h2 className="font-heading text-sm font-semibold text-text">Metadata</h2>
             <dl className="mt-3 flex flex-col gap-2">
-              <div className="flex justify-between">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] items-start gap-3">
                 <dt>Category</dt>
-                <dd className="text-text-secondary">{word.category}</dd>
+                <dd className="min-w-0 break-words text-right text-text-secondary">
+                  {word.category}
+                </dd>
               </div>
               {word.lessonName ? (
-                <div className="flex justify-between">
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] items-start gap-3">
                   <dt>Lesson</dt>
-                  <dd className="text-text-secondary">{word.lessonName}</dd>
+                  <dd className="min-w-0 break-words text-right text-text-secondary">
+                    {word.lessonName}
+                  </dd>
                 </div>
               ) : null}
-              <div className="flex justify-between">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] items-start gap-3">
                 <dt>Created by</dt>
-                <dd className="text-text-secondary">{word.createdBy}</dd>
+                <dd className="min-w-0 break-words text-right text-text-secondary">
+                  {word.createdBy}
+                </dd>
               </div>
-              <div className="flex justify-between">
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] items-start gap-3">
                 <dt>Last updated</dt>
-                <dd className="text-text-secondary">
+                <dd className="min-w-0 text-right text-text-secondary">
                   {new Date(word.updatedAt).toLocaleDateString()}
                 </dd>
               </div>

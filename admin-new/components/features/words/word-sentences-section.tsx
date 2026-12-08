@@ -38,7 +38,7 @@ export function WordSentencesSection({
   }
 
   return (
-    <section className="rounded-lg border border-border bg-white p-5">
+    <section className="rounded-lg border border-border bg-white p-4">
       <h2 className="font-heading text-sm font-semibold text-text">
         Sentences linked to this word
         <span className="ml-2 text-xs font-normal text-text-muted">
@@ -58,14 +58,18 @@ export function WordSentencesSection({
           {sentences.map((sentence) => (
             <li
               key={sentence.id}
-              className="flex items-center gap-2 rounded-default border border-border px-3 py-2 transition-colors hover:border-primary"
+              className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 rounded-default border border-border px-3 py-2 transition-colors hover:border-primary"
             >
               <Link
                 href={`/admin/sentences/${encodeURIComponent(sentence.id)}`}
-                className="flex min-w-0 flex-1 items-center justify-between gap-3"
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3"
               >
                 <span className="min-w-0">
-                  <span dir="rtl" lang="ar" className="block font-arabic text-lg">
+                  <span
+                    dir="rtl"
+                    lang="ar"
+                    className="block break-words font-arabic text-lg leading-relaxed"
+                  >
                     {sentence.arabicText}
                   </span>
                   <span className="mt-1 block truncate text-xs text-text-secondary">
@@ -83,6 +87,7 @@ export function WordSentencesSection({
                 type="button"
                 variant="ghost"
                 size="icon"
+                className="h-11 w-11 shrink-0 text-text-muted hover:text-error-text"
                 aria-label={`Unlink sentence ${sentence.sentenceKey} from this word`}
                 title="Unlink sentence"
                 disabled={Boolean(removingSentenceId)}
@@ -90,7 +95,6 @@ export function WordSentencesSection({
                   setError(null);
                   setSentenceToUnlink(sentence);
                 }}
-                className="shrink-0 text-text-muted hover:text-error-text"
               >
                 {removingSentenceId === sentence.id ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
