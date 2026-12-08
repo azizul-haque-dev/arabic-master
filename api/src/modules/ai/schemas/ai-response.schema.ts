@@ -51,6 +51,30 @@ export const AIResponseSchema = z.object({
 });
 export type AiResponse = z.infer<typeof AIResponseSchema>;
 
+export const AIFeminineFormSchema = z.strictObject({
+  feminineBn: z
+    .string()
+    .trim()
+    .min(1)
+    .refine(
+      (value) =>
+        value === 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ' ||
+        /^[\u0980-\u09FF\s]+$/u.test(value),
+      'Feminine Bangla form must use Bangla script only',
+    ),
+  feminineEn: z
+    .string()
+    .trim()
+    .min(1)
+    .refine(
+      (value) =>
+        value === 'Same for both genders' ||
+        /^[A-Za-z\s'’-]+$/u.test(value),
+      'Feminine English form must use Latin letters only',
+    ),
+});
+export type AiFeminineForm = z.infer<typeof AIFeminineFormSchema>;
+
 export const AIWordExampleSentencesSchema = z
   .strictObject({
     sentences: z

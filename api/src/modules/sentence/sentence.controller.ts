@@ -153,6 +153,8 @@ export const SentenceController = {
       await SentenceService.regenerateContext(id(req), req.auth?.userId),
       202,
     ),
+  regenerateFeminineForm: async (req: Request, res: Response) =>
+    ok(res, await SentenceService.regenerateFeminineForm(id(req)), 202),
   regenerateBanglaPronunciation: async (req: Request, res: Response) =>
     ok(res, await SentenceService.regenerateBanglaPronunciation(id(req)), 202),
   resyncWords: async (req: Request, res: Response) =>

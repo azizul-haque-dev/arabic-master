@@ -7,6 +7,54 @@ import type { SentenceRepository } from './sentence.repository.js';
 import { SentenceProcessor, type SentenceJobData } from './sentence.worker.js';
 
 describe('SentenceProcessor', () => {
+  it('updates only the feminine form during targeted regeneration', async () => {
+    const sentence = {
+      id: 'sentence-1',
+      entityId: 'entity-1',
+      meaningEn: 'Good morning',
+      meaningBn: 'সুপ্রভাত',
+    } as unknown as NonNullable<
+      Awaited<ReturnType<typeof SentenceRepository.findById>>
+    >;
+    const update = vi.fn();
+    const sentences = {
+      findById: vi.fn().mockResolvedValue(sentence),
+      update,
+    } as unknown as SentenceRepository;
+    const entities = {
+      findById: vi.fn().mockResolvedValue({ arabicText: 'صباح الخير' }),
+    } as unknown as ArabicEntityRepository;
+    const ai = {
+      generateFeminineForm: vi.fn().mockResolvedValue({
+        feminineEn: 'Sabah al-khair',
+        feminineBn: 'সাবাহ আল খাইর',
+      }),
+    } as unknown as AiService;
+    const job = {
+      name: 'regenerate-sentence-feminine-form',
+      data: { sentenceId: 'sentence-1' },
+    } as Job<SentenceJobData>;
+
+    await SentenceProcessor.process(job, { sentences, entities, ai });
+
+    expect(ai.generateFeminineForm).toHaveBeenCalledWith({
+      arabicText: 'صباح الخير',
+      meaningEn: 'Good morning',
+      meaningBn: 'সুপ্রভাত',
+    });
+    expect(update).toHaveBeenCalledOnce();
+    expect(update).toHaveBeenCalledWith(
+      'sentence-1',
+      expect.objectContaining({
+        feminineEn: 'Sabah al-khair',
+        feminineBn: 'সাবাহ আল খাইর',
+      }),
+    );
+    expect(Object.keys(update.mock.calls[0][1]).sort()).toEqual(
+      ['feminineBn', 'feminineEn', 'updatedAt'].sort(),
+    );
+  });
+
   it('runs word sentence example generation as a background batch job', async () => {
     const generateExamplesFromWord = vi.fn().mockResolvedValue([
       { id: 'sentence-1' },

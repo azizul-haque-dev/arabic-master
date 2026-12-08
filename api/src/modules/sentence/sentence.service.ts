@@ -718,6 +718,50 @@ export const SentenceService = {
     };
   },
 
+  async regenerateFeminineForm(id: string) {
+    const sentence = await SentenceRepository.findById(id);
+    if (!sentence) throw new NotFoundError('Sentence not found');
+
+    const entity = await ArabicEntityRepository.findById(sentence.entityId);
+    const arabicText = entity?.arabicText;
+    if (!arabicText || !isArabicText(arabicText)) {
+      throw new ConflictError('Sentence does not have valid associated Arabic text');
+    }
+
+    const existingJob = await sentenceQueue.getJob(sentence.id);
+    if (existingJob) {
+      const state = await existingJob.getState();
+      if (state === 'active' || state === 'waiting' || state === 'delayed') {
+        if (existingJob.name === 'regenerate-sentence-feminine-form') {
+          return {
+            sentenceId: sentence.id,
+            jobId: sentence.id,
+            queued: true,
+            message: 'Feminine-form regeneration is already in progress',
+          };
+        }
+        throw new ConflictError(
+          'Another AI operation is already in progress for this sentence',
+        );
+      }
+
+      await existingJob.remove();
+    }
+
+    await sentenceQueue.add(
+      'regenerate-sentence-feminine-form',
+      { sentenceId: sentence.id },
+      { jobId: sentence.id },
+    );
+
+    return {
+      sentenceId: sentence.id,
+      jobId: sentence.id,
+      queued: true,
+      message: 'Feminine-form regeneration queued successfully',
+    };
+  },
+
   async regenerateBanglaPronunciation(id: string) {
     const sentence = await SentenceRepository.findById(id);
     if (!sentence) throw new NotFoundError('Sentence not found');

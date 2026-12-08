@@ -280,6 +280,31 @@ describe('SentenceService.resolveWithAi', () => {
     expect(result.sentenceIds).toEqual(['sentence-1', 'sentence-2']);
   });
 
+  it('queues feminine-form regeneration for valid Arabic sentence text', async () => {
+    vi.spyOn(SentenceRepository, 'findById').mockResolvedValue({
+      id: 'sentence-1',
+      entityId: 'entity-1',
+    } as never);
+    vi.spyOn(ArabicEntityRepository, 'findById').mockResolvedValue({
+      arabicText: 'صباح الخير',
+    } as never);
+    vi.mocked(sentenceQueue.add).mockResolvedValue({ id: 'sentence-1' } as never);
+
+    const result = await SentenceService.regenerateFeminineForm('sentence-1');
+
+    expect(result).toEqual({
+      sentenceId: 'sentence-1',
+      jobId: 'sentence-1',
+      queued: true,
+      message: 'Feminine-form regeneration queued successfully',
+    });
+    expect(sentenceQueue.add).toHaveBeenCalledWith(
+      'regenerate-sentence-feminine-form',
+      { sentenceId: 'sentence-1' },
+      { jobId: 'sentence-1' },
+    );
+  });
+
   it('creates an Arabic Entity and links generated Sentence records to the Word', async () => {
     const entity = { id: 'entity-1' } as NonNullable<
       Awaited<

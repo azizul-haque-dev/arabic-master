@@ -111,6 +111,35 @@ Rules:
   ];
 }
 
+export interface FeminineFormPromptInput {
+  arabicText: string;
+  meaningEn: string;
+  meaningBn: string;
+}
+
+export function createFeminineFormPrompt(input: FeminineFormPromptInput) {
+  const systemMessage = `
+You are a spoken Arabic teacher. Generate phonetic transliterations of the feminine-address version of the Arabic sentence.
+
+Rules:
+- These fields are pronunciation/transliteration, not meaning or translation: feminineEn is the spoken Arabic pronunciation in Latin letters, and feminineBn is the same pronunciation in Bangla script.
+- First inspect the Arabic sentence for grammatical gender. It may already address a woman. If it contains feminine forms, preserve those forms and transliterate them; do not replace them with a masculine, neutral, or gender-independent answer.
+- If the source addresses a man, convert only the gendered wording needed to address a woman, then transliterate that feminine version. Keep all other wording and meaning unchanged.
+- Use the supplied meanings only to understand the sentence, never as text to translate into the output fields.
+- Return only the two transliterations: no Arabic script, meanings, explanations, labels, or extra text.
+- Use natural spoken Arabic pronunciation rather than formal Modern Standard Arabic.
+- Use "Same for both genders" for feminineEn and "ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ" for feminineBn only when the expression truly has no gender distinction. Never use these fallback strings for an Arabic sentence that contains feminine forms.
+- Example: for the already-feminine sentence "إذا احتجتي شي كلميني", output feminineEn "ijah ihtaj shay kallimini" and feminineBn "ইজা ইহতায শাই কাল্লিমীনি". Do not return the gender-neutral fallback for this sentence.
+- ${QAF_PRONUNCIATION_GUIDANCE}
+`.trim();
+  const userMessage = `Arabic sentence: ${input.arabicText.trim()}\nMeaning (English): ${input.meaningEn.trim()}\nMeaning (Bangla): ${input.meaningBn.trim()}`;
+
+  return [
+    { role: 'system', content: systemMessage },
+    { role: 'user', content: userMessage },
+  ];
+}
+
 export function textToTranslateSaudiNativeArabic(query: string) {
   const systemMessage = `
 You are an expert translator specializing in natural spoken Najdi and Hijazi Arabic.

@@ -3,20 +3,24 @@ import { logger } from '../../common/http/logger.js';
 import { env } from '../../config/env.js';
 import {
   createBanglaPronunciationPrompt,
+  createFeminineFormPrompt,
   createSaudiTeacherPrompt,
   createWordSentenceExamplesPrompt,
   createUsageContextPrompt,
   textToTranslateSaudiNativeArabic,
   type UsageContextPromptInput,
+  type FeminineFormPromptInput,
   type WordSentenceExamplesPromptInput,
 } from './prompts/prompt.factory.js';
 import {
   AIWordExampleSentencesSchema,
   AIUsageContextSchema,
+  AIFeminineFormSchema,
   AIBanglaPronunciationSchema,
   AIResponseSchema,
   SaudiArabicTranslationSchema,
   type AiUsageContext,
+  type AiFeminineForm,
   type AiResponse,
 } from './schemas/ai-response.schema.js';
 import {
@@ -149,6 +153,21 @@ export function createAiService() {
       });
     },
 
+    async generateFeminineForm(
+      input: FeminineFormPromptInput,
+    ): Promise<AiFeminineForm> {
+      const prompt = createFeminineFormPrompt(input);
+      const query = `${input.arabicText}\n${input.meaningEn}\n${input.meaningBn}`;
+
+      return runWithModelFallback(modelNames, query, async (modelName) => {
+        const generator = createChatModel(modelName).withStructuredOutput(
+          AIFeminineFormSchema,
+        );
+        const result = await generator.invoke(prompt);
+        return AIFeminineFormSchema.parse(result);
+      });
+    },
+
     async generateUsageContext(
       input: UsageContextPromptInput,
     ): Promise<AiUsageContext> {
@@ -250,6 +269,9 @@ export const AiService = {
   ): Promise<string[]> => getAiService().generateWordSentenceExamples(input),
   generateBanglaPronunciation: (query: string): Promise<string> =>
     getAiService().generateBanglaPronunciation(query),
+  generateFeminineForm: (
+    input: FeminineFormPromptInput,
+  ): Promise<AiFeminineForm> => getAiService().generateFeminineForm(input),
   generateUsageContext: (
     input: UsageContextPromptInput,
   ): Promise<AiUsageContext> => getAiService().generateUsageContext(input),

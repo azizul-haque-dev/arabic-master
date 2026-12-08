@@ -25,6 +25,7 @@ import {
     regenerateSentenceAction,
     regenerateSentenceBanglaPronunciationAction,
     regenerateSentenceContextAction,
+    regenerateSentenceFeminineFormAction,
     updateSentenceAction,
     updateSentenceStatusAction,
 } from "@/actions/content/sentence-actions";
@@ -108,6 +109,14 @@ export function SentenceDetailView({
     const [isRegeneratingContext, setIsRegeneratingContext] = useState(false);
     const [contextMessage, setContextMessage] = useState<string | null>(null);
     const [contextError, setContextError] = useState<string | null>(null);
+    const [isRegeneratingFeminineForm, setIsRegeneratingFeminineForm] =
+        useState(false);
+    const [feminineFormMessage, setFeminineFormMessage] = useState<string | null>(
+        null,
+    );
+    const [feminineFormError, setFeminineFormError] = useState<string | null>(
+        null,
+    );
     const [isRegeneratingBanglaPronunciation, setIsRegeneratingBanglaPronunciation] =
         useState(false);
     const [pronunciationMessage, setPronunciationMessage] = useState<string | null>(
@@ -190,7 +199,12 @@ export function SentenceDetailView({
     }
 
     const handleRegenerateContext = useCallback(async () => {
-        if (isRegeneratingContext || isGenerating) return;
+        if (
+            isRegeneratingContext ||
+            isRegeneratingFeminineForm ||
+            isGenerating ||
+            isRegeneratingBanglaPronunciation
+        ) return;
         setIsRegeneratingContext(true);
         setContextMessage("Context regeneration queued. Waiting for the updated content…");
         setContextError(null);
@@ -252,12 +266,101 @@ export function SentenceDetailView({
         } finally {
             setIsRegeneratingContext(false);
         }
-    }, [isGenerating, isRegeneratingContext, router, sentence.id]);
+    }, [
+        isGenerating,
+        isRegeneratingBanglaPronunciation,
+        isRegeneratingContext,
+        isRegeneratingFeminineForm,
+        router,
+        sentence.id,
+    ]);
+
+    const handleRegenerateFeminineForm = useCallback(async () => {
+        if (
+            isGenerating ||
+            isRegeneratingContext ||
+            isRegeneratingBanglaPronunciation ||
+            isRegeneratingFeminineForm
+        ) {
+            return;
+        }
+
+        setIsRegeneratingFeminineForm(true);
+        setFeminineFormMessage(
+            "Feminine form regeneration queued. Waiting for the updated content…",
+        );
+        setFeminineFormError(null);
+
+        try {
+            const queued = await regenerateSentenceFeminineFormAction(sentence.id);
+            if (!queued.success) {
+                setFeminineFormMessage(null);
+                setFeminineFormError(queued.error);
+                return;
+            }
+
+            for (let attempt = 0; attempt < 30; attempt += 1) {
+                await new Promise((resolve) => setTimeout(resolve, 2000));
+                const status = await getSentenceAiJobStatusAction(queued.data.jobId);
+                if (!status.success) {
+                    setFeminineFormMessage(null);
+                    setFeminineFormError(status.error);
+                    return;
+                }
+                if (status.data.state === "failed") {
+                    setFeminineFormMessage(null);
+                    setFeminineFormError(
+                        status.data.failedReason ||
+                            "AI could not regenerate the feminine form.",
+                    );
+                    return;
+                }
+                if (status.data.state === "completed") {
+                    const fresh = await getSentenceAction(sentence.id);
+                    if (!fresh.success) {
+                        setFeminineFormMessage(null);
+                        setFeminineFormError(fresh.error);
+                        return;
+                    }
+                    setSentence((prev) => ({
+                        ...fresh.data,
+                        arabicText: fresh.data.arabicText || prev.arabicText,
+                    }));
+                    setFeminineFormMessage(
+                        "Feminine form regenerated successfully.",
+                    );
+                    router.refresh();
+                    return;
+                }
+            }
+
+            setFeminineFormMessage(
+                "Regeneration is still running in the background. Refresh this page shortly.",
+            );
+        } catch (cause) {
+            setFeminineFormMessage(null);
+            setFeminineFormError(
+                cause instanceof Error
+                    ? cause.message
+                    : "Unable to regenerate the feminine form.",
+            );
+        } finally {
+            setIsRegeneratingFeminineForm(false);
+        }
+    }, [
+        isGenerating,
+        isRegeneratingBanglaPronunciation,
+        isRegeneratingContext,
+        isRegeneratingFeminineForm,
+        router,
+        sentence.id,
+    ]);
 
     const handleRegenerateBanglaPronunciation = useCallback(async () => {
         if (
             isGenerating ||
             isRegeneratingContext ||
+            isRegeneratingFeminineForm ||
             isRegeneratingBanglaPronunciation
         ) {
             return;
@@ -331,6 +434,7 @@ export function SentenceDetailView({
         isGenerating,
         isRegeneratingBanglaPronunciation,
         isRegeneratingContext,
+        isRegeneratingFeminineForm,
         router,
         sentence.id,
     ]);
@@ -390,6 +494,7 @@ export function SentenceDetailView({
                         disabled={
                             isGenerating ||
                             isRegeneratingContext ||
+                            isRegeneratingFeminineForm ||
                             isRegeneratingBanglaPronunciation
                         }
                         onClick={() => void handleRegenerate()}
@@ -460,6 +565,7 @@ export function SentenceDetailView({
                                         disabled={
                                             isGenerating ||
                                             isRegeneratingContext ||
+                                            isRegeneratingFeminineForm ||
                                             isRegeneratingBanglaPronunciation
                                         }
                                         onClick={() =>
@@ -526,6 +632,7 @@ export function SentenceDetailView({
                                 disabled={
                                     isGenerating ||
                                     isRegeneratingContext ||
+                                    isRegeneratingFeminineForm ||
                                     isRegeneratingBanglaPronunciation
                                 }
                                 onClick={() => void handleRegenerateContext()}
@@ -557,9 +664,50 @@ export function SentenceDetailView({
                             </div>
                         </dl>
                         <div className="mt-3 border-t border-border pt-3">
-                            <p className="text-xs text-text-muted">Feminine form</p>
+                            <div className="flex items-center gap-1">
+                                <p className="text-xs text-text-muted">Feminine form</p>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-text-muted hover:text-primary"
+                                    aria-label="Regenerate feminine form"
+                                    title="Regenerate feminine form"
+                                    disabled={
+                                        isGenerating ||
+                                        isRegeneratingContext ||
+                                        isRegeneratingFeminineForm ||
+                                        isRegeneratingBanglaPronunciation
+                                    }
+                                    onClick={() =>
+                                        void handleRegenerateFeminineForm()
+                                    }
+                                >
+                                    {isRegeneratingFeminineForm ? (
+                                        <Loader2
+                                            className="h-4 w-4 animate-spin"
+                                            aria-hidden="true"
+                                        />
+                                    ) : (
+                                        <RotateCcw
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                </Button>
+                            </div>
                             <p className="mt-0.5 text-sm text-text">{sentence.feminineEnglish || "—"}</p>
                             <p className="font-bengali text-sm text-text">{sentence.feminineBangla || "—"}</p>
+                            {feminineFormMessage ? (
+                                <p role="status" className="mt-1 text-xs text-text-secondary">
+                                    {feminineFormMessage}
+                                </p>
+                            ) : null}
+                            {feminineFormError ? (
+                                <p role="alert" className="mt-1 text-xs text-error-text">
+                                    {feminineFormError}
+                                </p>
+                            ) : null}
                         </div>
                     </section>
 

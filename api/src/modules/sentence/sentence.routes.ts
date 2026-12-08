@@ -145,6 +145,12 @@ sentenceRoutes.post(
   SentenceController.regenerateContext,
 );
 sentenceRoutes.post(
+  '/:id/regenerate-feminine-form',
+  ...staff,
+  params,
+  SentenceController.regenerateFeminineForm,
+);
+sentenceRoutes.post(
   '/:id/regenerate-pronunciation-bn',
   ...staff,
   params,
@@ -218,6 +224,12 @@ shortSentenceRoutes.post(
   ...staff,
   params,
   SentenceController.regenerateContext,
+);
+shortSentenceRoutes.post(
+  '/:id/regenerate-feminine-form',
+  ...staff,
+  params,
+  SentenceController.regenerateFeminineForm,
 );
 shortSentenceRoutes.post(
   '/:id/regenerate-pronunciation-bn',

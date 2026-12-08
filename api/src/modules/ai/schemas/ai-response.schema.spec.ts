@@ -3,6 +3,7 @@ import { createSaudiTeacherPrompt } from '../prompts/prompt.factory.js';
 import {
   AIWordExampleSentencesSchema,
   AIBanglaPronunciationSchema,
+  AIFeminineFormSchema,
   AIResponseSchema,
 } from './ai-response.schema.js';
 
@@ -43,6 +44,44 @@ describe('AIBanglaPronunciationSchema', () => {
     ).toThrow();
     expect(() =>
       AIBanglaPronunciationSchema.parse({ pronunciationBn: 'shobahul khair' }),
+    ).toThrow();
+  });
+});
+
+describe('AIFeminineFormSchema', () => {
+  it('accepts the requested Latin and Bangla feminine transliterations', () => {
+    expect(
+      AIFeminineFormSchema.parse({
+        feminineEn: 'ijah ihtaj shay kallimini',
+        feminineBn: 'ইজা ইহতায শাই কাল্লিমীনি',
+      }),
+    ).toEqual({
+      feminineEn: 'ijah ihtaj shay kallimini',
+      feminineBn: 'ইজা ইহতায শাই কাল্লিমীনি',
+    });
+  });
+
+  it('accepts paired gender-neutral fallback fields and rejects mixed scripts', () => {
+    expect(
+      AIFeminineFormSchema.parse({
+        feminineEn: 'Same for both genders',
+        feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+      }),
+    ).toEqual({
+      feminineEn: 'Same for both genders',
+      feminineBn: 'ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+    });
+    expect(() =>
+      AIFeminineFormSchema.parse({
+        feminineEn: 'صباح الخير',
+        feminineBn: 'সাবাহ আল খাইর',
+      }),
+    ).toThrow();
+    expect(() =>
+      AIFeminineFormSchema.parse({
+        feminineEn: 'Sabah al-khair',
+        feminineBn: 'صباح الخير',
+      }),
     ).toThrow();
   });
 });

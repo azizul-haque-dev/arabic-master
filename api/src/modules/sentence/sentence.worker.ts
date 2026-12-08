@@ -48,10 +48,15 @@ export interface SentenceContextData extends SentenceResyncData {
   createdById?: string;
 }
 
+export interface SentenceFeminineFormData {
+  sentenceId: string;
+}
+
 export type SentenceJobData =
   | SentenceExamplesFromWordData
   | SentenceProcessData
   | SentenceResyncData
+  | SentenceFeminineFormData
   | SentenceContextData;
 export type WordLink = { wordId: string; position: number };
 
@@ -124,6 +129,37 @@ export const SentenceProcessor = {
       await sentences.update(sentenceId, {
         whenToUseEn: usage.whenToUseEn,
         whenToUseBn: usage.whenToUseBn,
+        updatedAt: new Date(),
+      });
+      return;
+    }
+
+    if (job.name === 'regenerate-sentence-feminine-form') {
+      const { sentenceId } = job.data as SentenceFeminineFormData;
+      const sentence = await sentences.findById(sentenceId);
+      if (!sentence) {
+        log.warn(
+          `Sentence ${sentenceId} was deleted before feminine-form regeneration ran — skipping.`,
+        );
+        return;
+      }
+
+      const entity = await entities.findById(sentence.entityId);
+      if (!entity?.arabicText || !isArabicText(entity.arabicText)) {
+        throw new Error(
+          `Sentence ${sentenceId} does not have valid associated Arabic text.`,
+        );
+      }
+
+      const feminineForm = await ai.generateFeminineForm({
+        arabicText: entity.arabicText,
+        meaningEn: sentence.meaningEn,
+        meaningBn: sentence.meaningBn,
+      });
+
+      await sentences.update(sentenceId, {
+        feminineEn: feminineForm.feminineEn,
+        feminineBn: feminineForm.feminineBn,
         updatedAt: new Date(),
       });
       return;

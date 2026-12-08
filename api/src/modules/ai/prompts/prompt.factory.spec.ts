@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createBanglaPronunciationPrompt,
+  createFeminineFormPrompt,
   createSaudiTeacherPrompt,
   createUsageContextPrompt,
   createWordSentenceExamplesPrompt,
@@ -46,6 +47,30 @@ describe('AI dialect prompts', () => {
       'Whenever representing Arabic س or ص in Bangla pronunciation, always write ছ.',
     );
     expect(systemMessage.content).toContain('Return only the pronunciation field.');
+  });
+
+  it('transliterates already-feminine Arabic and reserves fallback for neutral expressions', () => {
+    const [systemMessage, userMessage] = createFeminineFormPrompt({
+      arabicText: 'إذا احتجتي شي كلميني',
+      meaningEn: 'If you need anything, call me',
+      meaningBn: 'কিছু লাগলে আমাকে ফোন করো',
+    });
+
+    expect(systemMessage.content).toContain(
+      'These fields are pronunciation/transliteration, not meaning or translation',
+    );
+    expect(systemMessage.content).toContain(
+      'If it contains feminine forms, preserve those forms and transliterate them',
+    );
+    expect(systemMessage.content).toContain(
+      'Never use these fallback strings for an Arabic sentence that contains feminine forms.',
+    );
+    expect(systemMessage.content).toContain(
+      '"إذا احتجتي شي كلميني", output feminineEn "ijah ihtaj shay kallimini" and feminineBn "ইজা ইহতায শাই কাল্লিমীনি"',
+    );
+    expect(userMessage.content).toBe(
+      'Arabic sentence: إذا احتجتي شي كلميني\nMeaning (English): If you need anything, call me\nMeaning (Bangla): কিছু লাগলে আমাকে ফোন করো',
+    );
   });
 
   it('sends only the Arabic text as the content-generation user message', () => {
