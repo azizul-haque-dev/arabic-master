@@ -7,7 +7,26 @@ import type {
   ArabicEntityWordReference,
 } from "@/lib/types/content";
 
-export function RelationshipPanel({ entity }: { entity: ArabicEntity }) {
+export function RelationshipPanel({
+  entity,
+  showEntityNode = true,
+}: {
+  entity: ArabicEntity | null;
+  showEntityNode?: boolean;
+}) {
+  if (!entity) {
+    return (
+      <div className="rounded-lg border border-border bg-white p-5">
+        <h3 className="font-heading text-sm font-semibold text-text">
+          Where this is used
+        </h3>
+        <p role="status" className="mt-2 text-xs text-error-text">
+          Unable to load Arabic Entity relationships.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-lg border border-border bg-white p-5">
       <h3 className="font-heading text-sm font-semibold text-text">
@@ -18,9 +37,12 @@ export function RelationshipPanel({ entity }: { entity: ArabicEntity }) {
       </p>
 
       <div className="mt-5 flex flex-col items-center">
-        <EntityNode arabic={entity.arabicText} label={entity.entityKey} />
-
-        <div className="h-6 w-px bg-border-strong" aria-hidden="true" />
+        {showEntityNode ? (
+          <>
+            <EntityNode arabic={entity.arabicText} label={entity.entityKey} />
+            <div className="h-6 w-px bg-border-strong" aria-hidden="true" />
+          </>
+        ) : null}
 
         <div className="flex w-full justify-center gap-3">
           <UsageNode icon={Type} label="Words" count={entity.wordUsageCount} />

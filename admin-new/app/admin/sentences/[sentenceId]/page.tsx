@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { SentenceDetailView } from "@/components/features/sentences/sentence-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
 import { getSentenceForAdmin } from "@/lib/sentences/data";
+import { getArabicEntityForAdmin } from "@/lib/arabic-entities/data";
 
 export default function SentenceDetailPage({
   params,
@@ -31,11 +32,13 @@ async function SentenceDetailData({
 
   const detail = await getSentenceForAdmin(parsedId.data);
   if (!detail) notFound();
+  const relatedEntity = await getArabicEntityForAdmin(detail.sentence.entityId);
 
   return (
     <SentenceDetailView
       initialSentence={detail.sentence}
       initialRelatedWord={detail.relatedWord}
+      initialEntity={relatedEntity}
     />
   );
 }

@@ -52,6 +52,7 @@ import { buildWordUpdatePayload } from "@/lib/words/api";
 import { useRouter } from "next/navigation";
 import { EntityAudioPanel } from "@/components/features/audio/entity-audio-panel";
 import { WordSentencesSection } from "@/components/features/words/word-sentences-section";
+import { RelationshipPanel } from "@/components/features/arabic-entities/relationship-panel";
 import { checkAudioPermission } from "@/lib/audio/permissions";
 import { containsRegionalUsageKeyword } from "@/lib/content/regional-usage-keywords";
 import { refetchAfterSave } from "@/lib/content/refetch-after-save";
@@ -59,9 +60,11 @@ import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 export function WordDetailView({
   initialWord,
   initialSentences,
+  initialEntity,
 }: {
   initialWord: Word;
   initialSentences: Sentence[];
+  initialEntity: ArabicEntity | null;
 }) {
   const router = useRouter();
   const { role } = useRole();
@@ -812,6 +815,8 @@ export function WordDetailView({
               </div>
             </div>
           </section>
+
+          <RelationshipPanel entity={initialEntity} showEntityNode={false} />
 
           <section className="rounded-lg border border-border bg-white p-5 text-xs text-text-muted">
             <h2 className="font-heading text-sm font-semibold text-text">Metadata</h2>

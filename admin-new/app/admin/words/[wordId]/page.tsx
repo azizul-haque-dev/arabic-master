@@ -6,6 +6,7 @@ import { WordDetailView } from "@/components/features/words/word-detail-view";
 import { contentIdSchema } from "@/lib/content/validation";
 import { getWordForAdmin } from "@/lib/words/data";
 import { getSentencesForWordAdmin } from "@/lib/sentences/data";
+import { getArabicEntityForAdmin } from "@/lib/arabic-entities/data";
 
 export default function WordDetailPage({
   params,
@@ -29,11 +30,18 @@ async function WordDetailData({
   const { wordId } = await params;
   const parsedId = contentIdSchema.safeParse(wordId);
   if (!parsedId.success) notFound();
-  const [word, sentences] = await Promise.all([
-    getWordForAdmin(parsedId.data),
-    getSentencesForWordAdmin(parsedId.data),
-  ]);
-
+  const word = await getWordForAdmin(parsedId.data);
   if (!word) notFound();
-  return <WordDetailView initialWord={word} initialSentences={sentences} />;
+
+  const [sentences, relatedEntity] = await Promise.all([
+    getSentencesForWordAdmin(parsedId.data),
+    getArabicEntityForAdmin(word.entityId),
+  ]);
+  return (
+    <WordDetailView
+      initialWord={word}
+      initialSentences={sentences}
+      initialEntity={relatedEntity}
+    />
+  );
 }

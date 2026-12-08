@@ -7,8 +7,6 @@ import {
     ChevronRight,
     Pencil,
     XCircle,
-    MessagesSquare,
-    GraduationCap,
     Loader2,
     RotateCcw,
 } from "lucide-react";
@@ -17,6 +15,7 @@ import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { SentenceFormDialog } from "@/components/features/sentences/sentence-form-dialog";
 import { SentenceTypeBadge } from "@/components/features/sentences/sentence-type-badge";
 import { SentenceWordLinker } from "@/components/features/sentences/sentence-word-linker";
+import { RelationshipPanel } from "@/components/features/arabic-entities/relationship-panel";
 import { CopyArabicTextButton } from "@/components/shared/copy-arabic-text-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,7 +29,13 @@ import {
     updateSentenceStatusAction,
 } from "@/actions/content/sentence-actions";
 import { buildSentenceUpdatePayload } from "@/lib/sentences/api";
-import type { ContentStatus, Sentence, SentenceFormValues, Word } from "@/lib/types/content";
+import type {
+    ArabicEntity,
+    ContentStatus,
+    Sentence,
+    SentenceFormValues,
+    Word,
+} from "@/lib/types/content";
 import { DIFFICULTY_LABEL, SENTENCE_TYPE_LABEL } from "@/lib/types/content";
 import { useRole } from "@/lib/role-context";
 import { EntityAudioPanel } from "@/components/features/audio/entity-audio-panel";
@@ -44,9 +49,11 @@ const CONTEXT_STATUS_MAX_POLLS = 90;
 export function SentenceDetailView({
     initialSentence,
     initialRelatedWord,
+    initialEntity,
 }: {
     initialSentence: Sentence;
     initialRelatedWord?: Word;
+    initialEntity: ArabicEntity | null;
 }) {
     const router = useRouter();
     const { role } = useRole();
@@ -657,25 +664,7 @@ export function SentenceDetailView({
                         onSentenceUpdated={setSentence}
                     />
 
-                    <section className="rounded-lg border border-border bg-white p-5">
-                        <h2 className="font-heading text-sm font-semibold text-text">Where this is used</h2>
-                        <div className="mt-3 flex gap-3">
-                            <div className="flex flex-1 flex-col items-center gap-1 rounded-default border border-border px-3 py-2.5 text-center">
-                                <GraduationCap className="h-4 w-4 text-secondary" aria-hidden="true" />
-                                <span className="font-heading text-lg font-bold text-text">
-                                    {sentence.usedInLessons ?? "—"}
-                                </span>
-                                <span className="text-[11px] text-text-muted">Lessons</span>
-                            </div>
-                            <div className="flex flex-1 flex-col items-center gap-1 rounded-default border border-border px-3 py-2.5 text-center">
-                                <MessagesSquare className="h-4 w-4 text-secondary" aria-hidden="true" />
-                                <span className="font-heading text-lg font-bold text-text">
-                                    {sentence.usedInConversations ?? "—"}
-                                </span>
-                                <span className="text-[11px] text-text-muted">Conversations</span>
-                            </div>
-                        </div>
-                    </section>
+                    <RelationshipPanel entity={initialEntity} showEntityNode={false} />
 
                     <section className="rounded-lg border border-border bg-white p-5 text-xs text-text-muted">
                         <h2 className="font-heading text-sm font-semibold text-text">Metadata</h2>
