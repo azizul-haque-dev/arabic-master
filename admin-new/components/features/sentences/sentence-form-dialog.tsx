@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ContentSearch } from "@/components/shared/content-search";
+import { BanglaPronunciationConvertButton } from "@/components/shared/bangla-pronunciation-convert-button";
 import { listWordsAction } from "@/actions/content/word-actions";
 import { SENTENCE_CATEGORIES } from "@/lib/sentences/categories";
 import {
@@ -221,7 +222,13 @@ export function SentenceFormDialog({
                                 <Input id="s-pron-en" value={values.pronunciationEnglish} onChange={(event) => update("pronunciationEnglish", event.target.value)} placeholder="Kam as-si'r?" />
                             </div>
                             <div>
-                                <Label htmlFor="s-pron-bn">Pronunciation (Bangla)</Label>
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="s-pron-bn">Pronunciation (Bangla)</Label>
+                                    <BanglaPronunciationConvertButton
+                                        value={values.pronunciationBangla}
+                                        onChange={(value) => update("pronunciationBangla", value)}
+                                    />
+                                </div>
                                 <Input id="s-pron-bn" value={values.pronunciationBangla} onChange={(event) => update("pronunciationBangla", event.target.value)} placeholder="কাম আস-সি'র" className="font-bengali" />
                             </div>
                         </div>
@@ -240,7 +247,13 @@ export function SentenceFormDialog({
                                 <Input id="s-feminine-en" value={values.feminineEnglish} onChange={(event) => update("feminineEnglish", event.target.value)} />
                             </div>
                             <div>
-                                <Label htmlFor="s-feminine-bn">Feminine form (Bangla)</Label>
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="s-feminine-bn">Feminine form (Bangla)</Label>
+                                    <BanglaPronunciationConvertButton
+                                        value={values.feminineBangla}
+                                        onChange={(value) => update("feminineBangla", value)}
+                                    />
+                                </div>
                                 <Input id="s-feminine-bn" value={values.feminineBangla} onChange={(event) => update("feminineBangla", event.target.value)} className="font-bengali" />
                             </div>
                         </div>

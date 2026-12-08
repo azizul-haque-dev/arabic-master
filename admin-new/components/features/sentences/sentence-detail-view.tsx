@@ -13,6 +13,7 @@ import {
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { ActionResultDialog } from "@/components/shared/action-result-dialog";
+import { BanglaPronunciationConvertButton } from "@/components/shared/bangla-pronunciation-convert-button";
 import { SentenceFormDialog } from "@/components/features/sentences/sentence-form-dialog";
 import { SentenceTypeBadge } from "@/components/features/sentences/sentence-type-badge";
 import { SentenceWordLinker } from "@/components/features/sentences/sentence-word-linker";
@@ -70,6 +71,9 @@ export function SentenceDetailView({
         title: string;
         description: string;
     } | null>(null);
+    const [convertingBanglaField, setConvertingBanglaField] = useState<
+        "pronunciationBn" | "feminineBn" | null
+    >(null);
 
     const allowedStatusOptions: { value: ContentStatus; label: string }[] =
         role === "ADMIN"
@@ -155,6 +159,58 @@ export function SentenceDetailView({
         }
         router.refresh();
         return refreshed.data;
+    }
+
+    async function handleConvertBanglaField(
+        field: "pronunciationBn" | "feminineBn",
+        value: string,
+    ) {
+        if (convertingBanglaField) return;
+        const currentValue =
+            field === "pronunciationBn"
+                ? sentence.pronunciationBangla
+                : sentence.feminineBangla ?? "";
+        if (value === currentValue) return;
+
+        setConvertingBanglaField(field);
+        try {
+            const result = await updateSentenceAction(sentence.id, {
+                [field]: value,
+            });
+            if (!result.success) {
+                setActionResult({
+                    title: "Unable to save converted pronunciation",
+                    description: result.error,
+                });
+                return;
+            }
+
+            const savedSentence = {
+                ...result.data,
+                arabicText: result.data.arabicText || sentence.arabicText,
+            };
+            const refreshed = await refetchAfterSave(savedSentence, () =>
+                getSentenceAction(sentence.id),
+            );
+            setSentence(refreshed.data);
+            if (refreshed.refreshError) {
+                setActionResult({
+                    title: "Converted pronunciation saved",
+                    description: `The change was saved, but the latest data could not be loaded: ${refreshed.refreshError}`,
+                });
+            }
+            router.refresh();
+        } catch (cause) {
+            setActionResult({
+                title: "Unable to save converted pronunciation",
+                description:
+                    cause instanceof Error
+                        ? cause.message
+                        : "The converted pronunciation could not be saved.",
+            });
+        } finally {
+            setConvertingBanglaField(null);
+        }
     }
 
     function showAiFailure(description: string) {
@@ -580,13 +636,23 @@ export function SentenceDetailView({
                                 <dt className="text-xs text-text-muted">Pronunciation (Bangla)</dt>
                                 <dd className="mt-0.5 flex items-center gap-2 font-bengali text-sm text-text">
                                     <span>{sentence.pronunciationBangla}</span>
+                                    <BanglaPronunciationConvertButton
+                                        value={sentence.pronunciationBangla}
+                                        disabled={convertingBanglaField !== null}
+                                        onChange={(value) =>
+                                            void handleConvertBanglaField(
+                                                "pronunciationBn",
+                                                value,
+                                            )
+                                        }
+                                    />
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="icon"
                                         className="h-7 w-7 text-text-muted hover:text-primary"
-                                        aria-label="উচ্চারণ আবার তৈরি করুন"
-                                        title="উচ্চারণ আবার তৈরি করুন"
+                                        aria-label="Regenerate Bangla pronunciation with AI"
+                                        title="Regenerate Bangla pronunciation with AI"
                                         disabled={
                                             isGenerating ||
                                             isRegeneratingContext ||
@@ -722,7 +788,19 @@ export function SentenceDetailView({
                                 </Button>
                             </div>
                             <p className="mt-0.5 text-sm text-text">{sentence.feminineEnglish || "—"}</p>
-                            <p className="font-bengali text-sm text-text">{sentence.feminineBangla || "—"}</p>
+                            <div className="flex items-center gap-1">
+                                <p className="font-bengali text-sm text-text">{sentence.feminineBangla || "—"}</p>
+                                <BanglaPronunciationConvertButton
+                                    value={sentence.feminineBangla ?? ""}
+                                    disabled={convertingBanglaField !== null}
+                                    onChange={(value) =>
+                                        void handleConvertBanglaField(
+                                            "feminineBn",
+                                            value,
+                                        )
+                                    }
+                                />
+                            </div>
                             {feminineFormMessage ? (
                                 <p role="status" className="mt-1 text-xs text-text-secondary">
                                     {feminineFormMessage}

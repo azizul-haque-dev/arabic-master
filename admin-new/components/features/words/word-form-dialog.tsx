@@ -22,6 +22,7 @@ import { normalizeArabic } from "@/lib/normalize-arabic";
 import { AudioUploadDialog } from "@/components/features/audio/audio-upload-dialog";
 import { checkAudioPermission } from "@/lib/audio/permissions";
 import { useRole } from "@/lib/role-context";
+import { BanglaPronunciationConvertButton } from "@/components/shared/bangla-pronunciation-convert-button";
 
 const emptyValues: WordFormValues = {
   meaningBangla: "",
@@ -277,7 +278,13 @@ export function WordFormDialog({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="w-pron-bn">Pronunciation (Bangla)</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="w-pron-bn">Pronunciation (Bangla)</Label>
+                    <BanglaPronunciationConvertButton
+                      value={values.pronunciationBangla}
+                      onChange={(value) => update("pronunciationBangla", value)}
+                    />
+                  </div>
                   <Textarea
                     id="w-pron-bn"
                     rows={2}
@@ -301,7 +308,13 @@ export function WordFormDialog({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="w-feminine-bn">Feminine form / pronunciation (Bangla)</Label>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="w-feminine-bn">Feminine form / pronunciation (Bangla)</Label>
+                    <BanglaPronunciationConvertButton
+                      value={values.feminineBangla}
+                      onChange={(value) => update("feminineBangla", value)}
+                    />
+                  </div>
                   <Textarea
                     id="w-feminine-bn"
                     rows={2}

@@ -10,6 +10,8 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
+import { ActionResultDialog } from "@/components/shared/action-result-dialog";
+import { BanglaPronunciationConvertButton } from "@/components/shared/bangla-pronunciation-convert-button";
 import { CopyArabicTextButton } from "@/components/shared/copy-arabic-text-button";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { WordFormDialog } from "@/components/features/words/word-form-dialog";
@@ -139,6 +141,13 @@ export function WordDetailView({
     null,
   );
   const [pronunciationError, setPronunciationError] = useState<string | null>(null);
+  const [convertingBanglaField, setConvertingBanglaField] = useState<
+    "pronunciationBn" | "feminineBn" | null
+  >(null);
+  const [conversionResult, setConversionResult] = useState<{
+    title: string;
+    description: string;
+  } | null>(null);
   const autoRegenerateUsageStarted = useRef(false);
 
   useEffect(() => {
@@ -244,6 +253,51 @@ export function WordDetailView({
       alert(`Word saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
     }
     router.refresh();
+  }
+
+  async function handleConvertBanglaField(
+    field: "pronunciationBn" | "feminineBn",
+    value: string,
+  ) {
+    if (convertingBanglaField) return;
+    const currentValue =
+      field === "pronunciationBn" ? word.pronunciationBangla : word.feminineBangla;
+    if (value === currentValue) return;
+
+    setConvertingBanglaField(field);
+    try {
+      const result = await updateWordAction(word.id, { [field]: value });
+      if (!result.success) {
+        setConversionResult({
+          title: "Unable to save converted pronunciation",
+          description: result.error,
+        });
+        return;
+      }
+
+      const refreshed = await refetchAfterSave(
+        { ...word, ...result.data },
+        () => getWordAction(word.id),
+      );
+      setWord(refreshed.data);
+      if (refreshed.refreshError) {
+        setConversionResult({
+          title: "Converted pronunciation saved",
+          description: `The change was saved, but the latest data could not be loaded: ${refreshed.refreshError}`,
+        });
+      }
+      router.refresh();
+    } catch (cause) {
+      setConversionResult({
+        title: "Unable to save converted pronunciation",
+        description:
+          cause instanceof Error
+            ? cause.message
+            : "The converted pronunciation could not be saved.",
+      });
+    } finally {
+      setConvertingBanglaField(null);
+    }
   }
 
   async function handleGenerateSentences() {
@@ -625,13 +679,20 @@ export function WordDetailView({
                 <dt className="text-xs text-text-muted">Pronunciation (Bangla)</dt>
                 <dd className="mt-0.5 flex items-center gap-2 font-bengali text-sm text-text">
                   <span>{word.pronunciationBangla}</span>
+                  <BanglaPronunciationConvertButton
+                    value={word.pronunciationBangla}
+                    disabled={convertingBanglaField !== null}
+                    onChange={(value) =>
+                      void handleConvertBanglaField("pronunciationBn", value)
+                    }
+                  />
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-text-muted hover:text-primary"
-                    aria-label="উচ্চারণ আবার তৈরি করুন"
-                    title="উচ্চারণ আবার তৈরি করুন"
+                    aria-label="Regenerate Bangla pronunciation with AI"
+                    title="Regenerate Bangla pronunciation with AI"
                     disabled={
                       isGenerating ||
                       isRegeneratingUsage ||
@@ -677,8 +738,15 @@ export function WordDetailView({
               </div>
               <div>
                 <dt className="text-xs text-text-muted">Feminine form / pronunciation (Bangla)</dt>
-                <dd className="mt-0.5 font-bengali text-sm text-text">
-                  {word.feminineBangla}
+                <dd className="mt-0.5 flex items-center gap-1 font-bengali text-sm text-text">
+                  <span>{word.feminineBangla}</span>
+                  <BanglaPronunciationConvertButton
+                    value={word.feminineBangla}
+                    disabled={convertingBanglaField !== null}
+                    onChange={(value) =>
+                      void handleConvertBanglaField("feminineBn", value)
+                    }
+                  />
                 </dd>
               </div>
             </dl>
@@ -922,6 +990,15 @@ export function WordDetailView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ActionResultDialog
+        open={Boolean(conversionResult)}
+        onOpenChange={(open) => {
+          if (!open) setConversionResult(null);
+        }}
+        title={conversionResult?.title}
+        description={conversionResult?.description ?? ""}
+      />
 
       {editOpen ? (
         <WordFormDialog

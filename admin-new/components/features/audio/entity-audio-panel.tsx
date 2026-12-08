@@ -126,36 +126,6 @@ export function EntityAudioPanel({
           </h3>
         </div>
 
-        {canEdit && status !== "loading" ? (
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-            {audios.length === 0 ? (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => void handleGenerate("DEFAULT", false)}
-                disabled={generatingVariant !== null}
-                className="min-h-[36px]"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${generatingVariant === "DEFAULT" ? "animate-spin" : ""}`}
-                  aria-hidden="true"
-                />
-                {generatingVariant === "DEFAULT" ? "Generating..." : "Generate Audio (AI)"}
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              variant={audios.length === 0 ? "outline" : "primary"}
-              size="sm"
-              onClick={() => handleOpenUpload(audios.length === 0 ? "DEFAULT" : "")}
-              className="min-h-[36px]"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              {audios.length > 0 ? "Replace audio" : "Add Audio"}
-            </Button>
-          </div>
-        ) : null}
       </div>
 
       {/* Action error banner */}
@@ -238,7 +208,9 @@ export function EntityAudioPanel({
                     className={`h-4 w-4 ${generatingVariant === "DEFAULT" ? "animate-spin" : ""}`}
                     aria-hidden="true"
                   />
-                  {generatingVariant === "DEFAULT" ? "Generating..." : "Generate Audio (AI)"}
+                  {generatingVariant === "DEFAULT"
+                    ? "Generating..."
+                    : "Generate Audio (AI)"}
                 </Button>
                 <Button
                   type="button"

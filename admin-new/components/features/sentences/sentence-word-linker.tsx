@@ -8,7 +8,6 @@ import {
   Link2,
   Loader2,
   Plus,
-  RefreshCw,
   Trash2,
 } from "lucide-react";
 import {
@@ -377,37 +376,38 @@ export function SentenceWordLinker({
   }
 
   return (
-    <section className="rounded-lg border border-border bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="rounded-lg border border-border bg-white p-4 shadow-md">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-1.5 font-heading text-sm font-semibold text-text">
           <Link2 className="h-4 w-4 text-primary" aria-hidden="true" />
           Word linking ({linkedWords.length} linked)
         </h2>
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center">
           <Button
             variant="ghost"
             size="sm"
             disabled={isResyncing}
             onClick={() => void handleResyncWords()}
             title="Automatically create and link all words from the sentence"
+            className="px-2 text-primary-dark hover:bg-primary-light/15"
           >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             {isResyncing ? "Linking all…" : "Link all"}
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setError(null);
-              setIsLoadingWords(true);
-              setDialogOpen(true);
-            }}
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add manually
           </Button>
         </div>
       </div>
+      <Button
+        variant="primary"
+        size="sm"
+        onClick={() => {
+          setError(null);
+          setIsLoadingWords(true);
+          setDialogOpen(true);
+        }}
+        className="mt-3 w-full"
+      >
+        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        Add manually
+      </Button>
 
       {message ? (
         <p
@@ -430,7 +430,7 @@ export function SentenceWordLinker({
           </p>
           <Link
             href={`/admin/words/${encodeURIComponent(relatedWord.id)}`}
-            className="flex items-center justify-between rounded-default border border-primary/30 bg-primary-light/10 px-3 py-2 transition-colors hover:border-primary/50"
+            className="flex items-center justify-between rounded-default border border-primary/30 bg-primary-light/10 px-3 py-2 shadow-md transition-[border-color,box-shadow] hover:border-primary/50 hover:shadow-lg"
           >
             <div>
               <p dir="rtl" lang="ar" className="font-arabic text-base text-text">
@@ -460,10 +460,10 @@ export function SentenceWordLinker({
                 <li
                   key={tokenKey}
                   className={cn(
-                    "grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 rounded-default border px-3 py-2 transition-colors",
+                    "grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 rounded-default border px-3 py-2 shadow-md transition-[border-color,box-shadow]",
                     linked
-                      ? "border-primary-light/25 bg-primary-light/10"
-                      : "border-border bg-white",
+                      ? "border-primary-light/25 bg-primary-light/10 hover:border-primary-light/40 hover:shadow-lg"
+                      : "border-border bg-white hover:border-border-strong hover:shadow-lg",
                   )}
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -583,7 +583,7 @@ export function SentenceWordLinker({
               return (
                 <li
                   key={item.id}
-                  className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 rounded-default border border-border bg-white px-3 py-2"
+                  className="grid grid-cols-[minmax(0,1fr)_2.75rem] items-center gap-2 rounded-default border border-border bg-white px-3 py-2 shadow-md transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-lg"
                 >
                   <Link
                     href={`/admin/words/${encodeURIComponent(item.wordId)}`}
