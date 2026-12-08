@@ -10,9 +10,13 @@ const FORBIDDEN_LABEL_PATTERN =
 const FORBIDDEN_DIALECT_REFERENCE_PATTERN =
   /\b(?:dialects?|najdi|hijazi|najd|hijaz|gulf|egyptian|levantine|maghrebi|msa)\b|নাজদি|নাজদী|হিজাজি|হিজাজী|نجدي|حجازي|نجد|حجاز|لهجة|لهجات|উপভাষা/iu;
 const ARABIC_SCRIPT_PATTERN = /\p{Script=Arabic}/u;
-const USAGE_CONTEXT_POINT_LABELS = {
-  whenToUseEn: ['1.', '2.', '3.'],
-  whenToUseBn: ['১.', '২.', '৩.'],
+const USAGE_CONTEXT_POINT_NUMBERS = {
+  whenToUseEn: [['1'], ['2'], ['3']],
+  whenToUseBn: [
+    ['১', '1'],
+    ['২', '2'],
+    ['৩', '3'],
+  ],
 } as const;
 
 const LEARNER_FACING_FIELDS = [
@@ -69,16 +73,17 @@ function assertUsageContextFormatting(response: AiUsageContextOutput): void {
       .split(/\r?\n/u)
       .map((line) => line.trim())
       .filter(Boolean);
-    const labels = USAGE_CONTEXT_POINT_LABELS[field];
+    const expectedNumbers = USAGE_CONTEXT_POINT_NUMBERS[field];
     const isNumberedList =
       lines.length >= 2 &&
-      lines.length <= labels.length &&
+      lines.length <= expectedNumbers.length &&
       lines.every((line, index) => {
-        const label = labels[index];
+        const match = line.match(/^([0-9\u09E6-\u09EF]+)[.)]\s+(.+)$/u);
+        const number: readonly string[] = expectedNumbers[index];
         return (
-          line.startsWith(label) &&
-          /^\s/u.test(line.slice(label.length)) &&
-          line.slice(label.length).trim().length > 0
+          match !== null &&
+          number.includes(match[1]) &&
+          match[2].trim().length > 0
         );
       });
 

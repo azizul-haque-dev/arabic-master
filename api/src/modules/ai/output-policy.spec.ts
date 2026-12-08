@@ -38,6 +38,17 @@ describe('assertAiOutputLabelsAllowed', () => {
     ).not.toThrow();
   });
 
+  it('accepts Western numerals and parenthesized numbering in context lists', () => {
+    expect(() =>
+      assertUsageContextLabelsAllowed({
+        whenToUseEn:
+          '1) Use it as a greeting.\n2) Say it when welcoming someone.',
+        whenToUseBn:
+          '1. কারও সাথে দেখা হলে এটি বলুন।\n2. কাউকে স্বাগত জানাতেও বলুন।',
+      }),
+    ).not.toThrow();
+  });
+
   it.each([
     ['Saudi', '1. Saudi speakers use this phrase.\n2. Use it in this setting.'],
     ['Saudis', '1. Saudis use this phrase.\n2. Use it in this setting.'],

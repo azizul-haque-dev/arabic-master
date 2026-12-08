@@ -38,6 +38,9 @@ import { checkAudioPermission } from "@/lib/audio/permissions";
 import { containsRegionalUsageKeyword } from "@/lib/content/regional-usage-keywords";
 import { refetchAfterSave } from "@/lib/content/refetch-after-save";
 
+const CONTEXT_STATUS_POLL_INTERVAL_MS = 5000;
+const CONTEXT_STATUS_MAX_POLLS = 90;
+
 export function SentenceDetailView({
     initialSentence,
     initialRelatedWord,
@@ -193,8 +196,14 @@ export function SentenceDetailView({
                 return;
             }
 
-            for (let attempt = 0; attempt < 30; attempt += 1) {
-                await new Promise((resolve) => setTimeout(resolve, 2000));
+            for (
+                let attempt = 0;
+                attempt < CONTEXT_STATUS_MAX_POLLS;
+                attempt += 1
+            ) {
+                await new Promise((resolve) =>
+                    setTimeout(resolve, CONTEXT_STATUS_POLL_INTERVAL_MS),
+                );
                 const status = await getSentenceAiJobStatusAction(queued.data.jobId);
                 if (!status.success) {
                     setContextMessage(null);
