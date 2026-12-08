@@ -11,7 +11,6 @@ import {
   Plus,
   RefreshCw,
   Trash2,
-  Type,
 } from "lucide-react";
 import {
   Dialog,
@@ -61,7 +60,9 @@ export function SentenceWordLinker({
   onSentenceUpdated: (updated: Sentence) => void;
 }) {
   const router = useRouter();
-  const [relatedWord, setRelatedWord] = useState<Word | undefined>(initialRelatedWord);
+  const [relatedWordOverride, setRelatedWordOverride] = useState<Word | null | undefined>(
+    undefined,
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [manualMode, setManualMode] = useState<"existing" | "custom">("existing");
   const [wordSearch, setWordSearch] = useState("");
@@ -80,15 +81,14 @@ export function SentenceWordLinker({
 
   const linkedWords = sentence.linkedWords ?? [];
   const sentenceTokens = extractSentenceTokens(sentence.arabicText);
-
-  useEffect(() => {
-    setRelatedWord(initialRelatedWord);
-  }, [initialRelatedWord]);
+  const relatedWord =
+    relatedWordOverride === undefined
+      ? initialRelatedWord
+      : relatedWordOverride ?? undefined;
 
   useEffect(() => {
     if (!dialogOpen || manualMode !== "existing") return;
     let active = true;
-    setIsLoadingWords(true);
     listWordsAction({
       page: 1,
       limit: 50,
@@ -251,7 +251,7 @@ export function SentenceWordLinker({
         isNewlyCreatedByAi =
           !wordRes.data.meaningEnglish?.trim() && !wordRes.data.meaningBangla?.trim();
         if (setAsPrimaryRelated) {
-          setRelatedWord(wordRes.data);
+          setRelatedWordOverride(wordRes.data);
         }
       } else {
         if (!targetWordId) {
@@ -261,7 +261,7 @@ export function SentenceWordLinker({
         }
         if (setAsPrimaryRelated) {
           const picked = words.find((w) => w.id === targetWordId);
-          if (picked) setRelatedWord(picked);
+          if (picked) setRelatedWordOverride(picked);
         }
       }
 
@@ -327,6 +327,9 @@ export function SentenceWordLinker({
 
       const res = await updateSentenceAction(sentence.id, {
         words: nextWords,
+        ...(sentence.relatedWordId === wordIdToRemove
+          ? { relatedWordId: null }
+          : {}),
       });
 
       if (!res.success) {
@@ -337,7 +340,11 @@ export function SentenceWordLinker({
       onSentenceUpdated({
         ...res.data,
         arabicText: res.data.arabicText || sentence.arabicText,
+        linkedWords: res.data.linkedWords,
       });
+      if (sentence.relatedWordId === wordIdToRemove) {
+        setRelatedWordOverride(null);
+      }
       setMessage("Word removed from sentence.");
       router.refresh();
     } catch (cause) {
@@ -374,8 +381,8 @@ export function SentenceWordLinker({
     <section className="rounded-lg border border-border bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 font-heading text-sm font-semibold text-text">
-          <Type className="h-3.5 w-3.5 text-primary-light" aria-hidden="true" />
-          Word Linking ({linkedWords.length} linked)
+          <Link2 className="h-4 w-4 text-primary" aria-hidden="true" />
+          Word linking ({linkedWords.length} linked)
         </h2>
         <div className="flex items-center gap-1.5">
           <Button
@@ -393,6 +400,7 @@ export function SentenceWordLinker({
             size="sm"
             onClick={() => {
               setError(null);
+              setIsLoadingWords(true);
               setDialogOpen(true);
             }}
           >
@@ -418,7 +426,7 @@ export function SentenceWordLinker({
 
       {relatedWord ? (
         <div className="mt-3">
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-text-muted">
+          <p className="mb-1 text-[11px] font-medium text-text-muted">
             Primary related word
           </p>
           <Link
@@ -518,39 +526,43 @@ export function SentenceWordLinker({
                   </div>
 
                   {linked ? (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={isSaving || Boolean(linkingTokenKey)}
-                      aria-label={`Remove ${token}`}
-                      onClick={() =>
-                        setWordToUnlink({ wordId: linked.wordId, label: token })
-                      }
-                      title={isThisRemoving ? "Removing word" : "Remove linked word"}
-                      className="h-11 w-11 shrink-0 text-error hover:bg-error-container hover:text-on-error-container"
-                    >
-                      {isThisRemoving ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </Button>
+                    <div className="flex h-11 items-center justify-end border-l border-border pl-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={isSaving || Boolean(linkingTokenKey)}
+                        aria-label={`Remove ${token}`}
+                        onClick={() =>
+                          setWordToUnlink({ wordId: linked.wordId, label: token })
+                        }
+                        title={isThisRemoving ? "Removing word" : "Remove linked word"}
+                        className="h-10 w-10 shrink-0 rounded-md text-error-text hover:border hover:border-error/20 hover:bg-error-bg"
+                      >
+                        {isThisRemoving ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </Button>
+                    </div>
                   ) : (
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-11 w-11 shrink-0 border-primary/35 bg-primary/10 text-primary-dark hover:border-primary/60 hover:bg-primary/20"
-                      disabled={Boolean(linkingTokenKey) || isSaving}
-                      onClick={() => void handleLinkSentenceToken(token, position)}
-                      aria-label={isThisLinking ? `Linking ${token}` : `Link ${token}`}
-                      title={isThisLinking ? "Linking word" : "Link word"}
-                    >
-                      {isThisLinking ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Link2 className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </Button>
+                    <div className="flex h-11 items-center justify-end border-l border-border pl-2">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-10 w-10 shrink-0 rounded-md border-primary/30 bg-primary-light/10 text-primary-dark hover:border-primary/50 hover:bg-primary-light/20"
+                        disabled={Boolean(linkingTokenKey) || isSaving}
+                        onClick={() => void handleLinkSentenceToken(token, position)}
+                        aria-label={isThisLinking ? `Linking ${token}` : `Link ${token}`}
+                        title={isThisLinking ? "Linking word" : "Link word"}
+                      >
+                        {isThisLinking ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Link2 className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </Button>
+                    </div>
                   )}
                 </li>
               );
@@ -609,26 +621,28 @@ export function SentenceWordLinker({
                       aria-hidden="true"
                     />
                   </Link>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={isSaving || Boolean(linkingTokenKey)}
-                    aria-label={`Remove ${item.arabicText || item.wordKey}`}
-                    onClick={() =>
-                      setWordToUnlink({
-                        wordId: item.wordId,
-                        label: item.arabicText || item.wordKey,
-                      })
-                    }
-                    title={isThisRemoving ? "Removing word" : "Remove linked word"}
-                    className="h-11 w-11 shrink-0 text-error hover:bg-error-container hover:text-on-error-container"
-                  >
-                    {isThisRemoving ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </Button>
+                  <div className="flex h-11 items-center justify-end border-l border-border pl-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={isSaving || Boolean(linkingTokenKey)}
+                      aria-label={`Remove ${item.arabicText || item.wordKey}`}
+                      onClick={() =>
+                        setWordToUnlink({
+                          wordId: item.wordId,
+                          label: item.arabicText || item.wordKey,
+                        })
+                      }
+                      title={isThisRemoving ? "Removing word" : "Remove linked word"}
+                      className="h-10 w-10 shrink-0 rounded-md text-error-text hover:border hover:border-error/20 hover:bg-error-bg"
+                    >
+                      {isThisRemoving ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
                 </li>
               );
             })}
@@ -654,6 +668,7 @@ export function SentenceWordLinker({
                 type="button"
                 onClick={() => {
                   setManualMode("existing");
+                  setIsLoadingWords(true);
                   setError(null);
                 }}
                 className={cn(

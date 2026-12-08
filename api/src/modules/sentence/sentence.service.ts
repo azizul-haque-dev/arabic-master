@@ -172,9 +172,16 @@ export const SentenceService = {
   },
 
   async update(id: string, dto: UpdateSentenceInput) {
-    await SentenceService.getById(id);
+    const existing = await SentenceService.getById(id);
     // TODO: text/audioUrl আসলে entity-র field; আগের কোডেও ignore হত
     const { words, text: _t, audioUrl: _a, ...rest } = dto;
+    if (
+      words &&
+      existing.relatedWordId &&
+      !words.some((word) => word.wordId === existing.relatedWordId)
+    ) {
+      rest.relatedWordId = null;
+    }
     await SentenceRepository.update(id, {
       ...rest,
       updatedAt: new Date(),
@@ -187,7 +194,10 @@ export const SentenceService = {
 
   async remove(id: string) {
     await SentenceService.getById(id);
-    await SentenceRepository.delete(id);
+    await withTransaction(async (tx) => {
+      await SentenceRepository.replaceWords(id, [], tx);
+      await SentenceRepository.delete(id, tx);
+    });
   },
 
   async generateWithAi(

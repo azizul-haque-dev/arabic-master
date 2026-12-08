@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
+import { ActionResultDialog } from "@/components/shared/action-result-dialog";
 import { SentenceFormDialog } from "@/components/features/sentences/sentence-form-dialog";
 import { SentenceTypeBadge } from "@/components/features/sentences/sentence-type-badge";
 import { SentenceWordLinker } from "@/components/features/sentences/sentence-word-linker";
@@ -65,6 +66,10 @@ export function SentenceDetailView({
         role === "ADMIN" ? "APPROVED" : sentence.status,
     );
     const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+    const [actionResult, setActionResult] = useState<{
+        title: string;
+        description: string;
+    } | null>(null);
 
     const allowedStatusOptions: { value: ContentStatus; label: string }[] =
         role === "ADMIN"
@@ -92,11 +97,17 @@ export function SentenceDetailView({
                 setSentence(refreshed.data);
                 setTargetStatus(refreshed.data.status);
                 if (refreshed.refreshError) {
-                    alert(`Status saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
+                    setActionResult({
+                        title: "Status saved",
+                        description: `Status saved, but the latest data could not be loaded: ${refreshed.refreshError}`,
+                    });
                 }
                 router.refresh();
             } else {
-                alert(res.error);
+                setActionResult({
+                    title: "Unable to update status",
+                    description: res.error,
+                });
                 setTargetStatus(sentence.status);
             }
         } finally {
@@ -137,10 +148,20 @@ export function SentenceDetailView({
         );
         setSentence(refreshed.data);
         if (refreshed.refreshError) {
-            alert(`Sentence saved, but the latest data could not be loaded: ${refreshed.refreshError}`);
+            setActionResult({
+                title: "Sentence saved",
+                description: `Sentence saved, but the latest data could not be loaded: ${refreshed.refreshError}`,
+            });
         }
         router.refresh();
         return refreshed.data;
+    }
+
+    function showAiFailure(description: string) {
+        setActionResult({
+            title: "AI generation failed",
+            description,
+        });
     }
 
     async function handleRegenerate() {
@@ -154,6 +175,7 @@ export function SentenceDetailView({
             if (!result.success) {
                 setGenerateError(result.error);
                 setGenerateMessage(null);
+                showAiFailure(result.error);
                 setIsGenerating(false);
                 return;
             }
@@ -190,9 +212,12 @@ export function SentenceDetailView({
                 }
             }, 2000);
         } catch (cause) {
-            setGenerateError(
-                cause instanceof Error ? cause.message : "Failed to queue AI generation.",
-            );
+            const description =
+                cause instanceof Error
+                    ? cause.message
+                    : "Failed to queue AI generation.";
+            setGenerateError(description);
+            showAiFailure(description);
             setGenerateMessage(null);
             setIsGenerating(false);
         }
@@ -839,6 +864,15 @@ export function SentenceDetailView({
                     </section>
                 </div>
             </div>
+
+            <ActionResultDialog
+                open={Boolean(actionResult)}
+                onOpenChange={(open) => {
+                    if (!open) setActionResult(null);
+                }}
+                title={actionResult?.title}
+                description={actionResult?.description ?? ""}
+            />
 
             <SentenceFormDialog
                 open={editOpen}

@@ -11,6 +11,7 @@ export function DeleteConfirmationDialog({
   description,
   usageWarning,
   confirmLabel = "Delete",
+  isConfirming = false,
   onConfirm,
 }: {
   open: boolean;
@@ -19,10 +20,16 @@ export function DeleteConfirmationDialog({
   description: string;
   usageWarning?: string;
   confirmLabel?: string;
+  isConfirming?: boolean;
   onConfirm: () => void;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!isConfirming) onOpenChange(nextOpen);
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -37,18 +44,20 @@ export function DeleteConfirmationDialog({
         ) : null}
 
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="ghost"
+            disabled={isConfirming}
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button
             variant="destructive"
             className="bg-error text-white hover:bg-error-text"
-            onClick={() => {
-              onConfirm();
-              onOpenChange(false);
-            }}
+            disabled={isConfirming}
+            onClick={onConfirm}
           >
-            {confirmLabel}
+            {isConfirming ? "Deleting..." : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

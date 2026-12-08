@@ -94,6 +94,8 @@ export function SentenceListView({
     const [generationPendingId, setGenerationPendingId] = useState<string | null>(null);
     const [generationCheck, setGenerationCheck] = useState(0);
     const [deleteTarget, setDeleteTarget] = useState<Sentence | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
     const listRequestKey = JSON.stringify([
         page,
         rawPageValue,
@@ -261,16 +263,29 @@ export function SentenceListView({
     }
 
     async function handleDelete(sentence: Sentence) {
+        if (isDeleting) return;
+        setIsDeleting(true);
+        setDeleteError(null);
         try {
             const result = await deleteSentenceAction(sentence.id);
             if (!result.success) {
-                setError(result.error);
+                setDeleteError(result.error);
                 return;
             }
+            setSentences((current) =>
+                current.filter((item) => item.id !== sentence.id),
+            );
+            setTotal((current) => Math.max(0, current - 1));
             setDeleteTarget(null);
             triggerReload(false);
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Unable to delete sentence.");
+            setDeleteError(
+                cause instanceof Error
+                    ? cause.message
+                    : "Unable to delete sentence.",
+            );
+        } finally {
+            setIsDeleting(false);
         }
     }
 
@@ -343,7 +358,10 @@ export function SentenceListView({
                             variant="ghost"
                             size="icon"
                             aria-label={`Delete ${sentence.sentenceKey}`}
-                            onClick={() => setDeleteTarget(sentence)}
+                            onClick={() => {
+                                setDeleteError(null);
+                                setDeleteTarget(sentence);
+                            }}
                         >
                             <Trash2 className="h-4 w-4 text-text-muted" />
                         </Button>
@@ -524,9 +542,18 @@ export function SentenceListView({
 
             <DeleteConfirmationDialog
                 open={Boolean(deleteTarget)}
-                onOpenChange={(open) => !open && setDeleteTarget(null)}
+                onOpenChange={(open) => {
+                    if (!open && !isDeleting) {
+                        setDeleteTarget(null);
+                        setDeleteError(null);
+                    }
+                }}
                 title="Delete this sentence?"
-                description="This action cannot be undone. The underlying Arabic Entity is not affected."
+                description={
+                    deleteError ??
+                    "This action cannot be undone. The underlying Arabic Entity is not affected."
+                }
+                isConfirming={isDeleting}
                 onConfirm={() => deleteTarget && void handleDelete(deleteTarget)}
             />
         </div>
