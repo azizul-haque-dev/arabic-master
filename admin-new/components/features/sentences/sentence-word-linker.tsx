@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
-  ChevronRight,
   Link2,
   Loader2,
   Plus,
@@ -439,7 +438,6 @@ export function SentenceWordLinker({
               </p>
               <p className="text-xs text-text-muted">{relatedWord.meaningEnglish}</p>
             </div>
-            <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden="true" />
           </Link>
         </div>
       ) : null}
@@ -504,10 +502,6 @@ export function SentenceWordLinker({
                               "Generating meaning with AI…"}
                           </p>
                         </div>
-                        <ChevronRight
-                          className="mt-1 h-3.5 w-3.5 shrink-0 text-text-muted"
-                          aria-hidden="true"
-                        />
                       </Link>
                     ) : (
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -616,10 +610,6 @@ export function SentenceWordLinker({
                           "Generating meaning with AI…"}
                       </p>
                     </div>
-                    <ChevronRight
-                      className="mt-1 h-3.5 w-3.5 shrink-0 text-text-muted"
-                      aria-hidden="true"
-                    />
                   </Link>
                   <div className="flex h-11 items-center justify-end border-l border-border pl-2">
                     <Button
