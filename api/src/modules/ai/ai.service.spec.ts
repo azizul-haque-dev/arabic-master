@@ -5,22 +5,22 @@ import {
 } from './ai.service.js';
 
 describe('buildModelCandidates', () => {
-  it('tries gemini-3.5-flash before lite fallbacks and configured models', () => {
+  it('tries the configured environment model before fallback models', () => {
     expect(buildModelCandidates('custom-model')).toEqual([
+      'custom-model',
       'gemini-3.5-flash',
       'gemini-3.5-flash-lite',
       'gemini-3.1-flash-lite',
       'gemini-3.6-flash',
-      'custom-model',
     ]);
   });
 
   it('does not retry a configured fallback model twice', () => {
     expect(buildModelCandidates('gemini-3.6-flash')).toEqual([
+      'gemini-3.6-flash',
       'gemini-3.5-flash',
       'gemini-3.5-flash-lite',
       'gemini-3.1-flash-lite',
-      'gemini-3.6-flash',
     ]);
   });
 });

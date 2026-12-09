@@ -36,7 +36,7 @@ const FALLBACK_MODELS = [
 ] as const;
 
 export function buildModelCandidates(configuredModel: string): string[] {
-  const candidates = [...FALLBACK_MODELS, configuredModel];
+  const candidates = [configuredModel, ...FALLBACK_MODELS];
   return Array.from(new Set(candidates.filter(Boolean)));
 }
 
