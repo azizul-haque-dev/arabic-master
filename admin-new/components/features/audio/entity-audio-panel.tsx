@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   FileAudio,
@@ -26,6 +26,7 @@ export interface EntityAudioPanelProps {
   entityLabel?: string;
   canEdit?: boolean;
   disabledReason?: string;
+  autoGenerateWhenMissing?: boolean;
   className?: string;
   onAudioChange?: () => void;
 }
@@ -41,6 +42,7 @@ export function EntityAudioPanel({
   entityLabel = "Arabic Audio",
   canEdit = true,
   disabledReason,
+  autoGenerateWhenMissing = true,
   className = "",
   onAudioChange,
 }: EntityAudioPanelProps) {
@@ -52,6 +54,7 @@ export function EntityAudioPanel({
   const [isDeleting, setIsDeleting] = useState(false);
   const [generatingVariant, setGeneratingVariant] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const checkedAutoGenerationEntityIds = useRef(new Set<string>());
 
   // Track playback retry per variant to avoid infinite retry loops
   const [hasRetriedVariant, setHasRetriedVariant] = useState<Record<string, boolean>>({});
@@ -90,23 +93,44 @@ export function EntityAudioPanel({
     }
   };
 
-  const handleGenerate = async (variant = "DEFAULT", regenerate = false) => {
-    if (!canEdit || generatingVariant) return;
+  const handleGenerate = useCallback(
+    async (variant = "DEFAULT", regenerate = false) => {
+      if (!canEdit || generatingVariant) return;
 
-    setGeneratingVariant(variant);
-    setActionError(null);
-    try {
-      await generateEntityAudio(entityId, { variant, regenerate });
-      await refetch();
-      onAudioChange?.();
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to generate pronunciation audio."
-      );
-    } finally {
-      setGeneratingVariant(null);
+      setGeneratingVariant(variant);
+      setActionError(null);
+      try {
+        await generateEntityAudio(entityId, { variant, regenerate });
+        await refetch();
+        onAudioChange?.();
+      } catch (err) {
+        setActionError(
+          err instanceof Error ? err.message : "Failed to generate pronunciation audio."
+        );
+      } finally {
+        setGeneratingVariant(null);
+      }
+    },
+    [canEdit, entityId, generatingVariant, onAudioChange, refetch],
+  );
+
+  useEffect(() => {
+    if (
+      status !== "success" ||
+      !canEdit ||
+      !autoGenerateWhenMissing ||
+      checkedAutoGenerationEntityIds.current.has(entityId)
+    ) {
+      return;
     }
-  };
+
+    checkedAutoGenerationEntityIds.current.add(entityId);
+    if (audios.length === 0) {
+      queueMicrotask(() => {
+        void handleGenerate("DEFAULT", false);
+      });
+    }
+  }, [audios.length, autoGenerateWhenMissing, canEdit, entityId, handleGenerate, status]);
 
   const existingVariants = audios.map((a) => a.variant);
 
@@ -210,7 +234,7 @@ export function EntityAudioPanel({
                   />
                   {generatingVariant === "DEFAULT"
                     ? "Generating..."
-                    : "Generate Audio (AI)"}
+                    : "Generate Audio"}
                 </Button>
                 <Button
                   type="button"
@@ -220,7 +244,7 @@ export function EntityAudioPanel({
                   className="min-h-[44px]"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  Upload Pronunciation Audio
+                  Upload Audio
                 </Button>
               </div>
             ) : null

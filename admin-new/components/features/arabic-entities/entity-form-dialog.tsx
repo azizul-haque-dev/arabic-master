@@ -223,6 +223,7 @@ export function EntityFormDialog({
                     entityLabel={initialValues.arabicText}
                     canEdit={checkAudioPermission(role, initialValues.status).canEdit}
                     disabledReason={checkAudioPermission(role, initialValues.status).disabledReason}
+                    autoGenerateWhenMissing={false}
                   />
                 </div>
               ) : (

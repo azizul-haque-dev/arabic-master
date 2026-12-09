@@ -40,4 +40,28 @@ describe('sentence schemas', () => {
       }).success,
     ).toBe(true);
   });
+
+  it('accepts audio-presence filters when listing sentences', () => {
+    expect(
+      listSentenceQuerySchema.safeParse({
+        page: 1,
+        limit: 20,
+        audio: 'with',
+      }).success,
+    ).toBe(true);
+    expect(
+      listSentenceQuerySchema.safeParse({
+        page: 1,
+        limit: 20,
+        audio: 'without',
+      }).success,
+    ).toBe(true);
+    expect(
+      listSentenceQuerySchema.safeParse({
+        page: 1,
+        limit: 20,
+        audio: 'missing',
+      }).success,
+    ).toBe(false);
+  });
 });

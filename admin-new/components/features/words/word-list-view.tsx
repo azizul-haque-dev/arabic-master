@@ -11,6 +11,8 @@ import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { DeleteConfirmationDialog } from "@/components/shared/delete-confirmation-dialog";
 import { WordFormDialog } from "@/components/features/words/word-form-dialog";
+import { EntityAudioGenerateButton } from "@/components/features/audio/entity-audio-generate-button";
+import { EntityAudioPlayButton } from "@/components/features/audio/entity-audio-play-button";
 import { Pagination } from "@/components/shared/pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -333,6 +335,18 @@ export function WordListView({
       className: "text-right",
       cell: (w) => (
         <div className="flex justify-end gap-1" onClick={(ev) => ev.stopPropagation()}>
+          {w.hasDefaultAudio ? (
+            <EntityAudioPlayButton
+              entityId={w.entityId}
+              entityLabel={`word ${w.wordKey}`}
+            />
+          ) : (
+            <EntityAudioGenerateButton
+              entityId={w.entityId}
+              entityLabel={`word ${w.wordKey}`}
+              status={w.status}
+            />
+          )}
           {role === "ADMIN" ? (
             <Button variant="ghost" size="icon" aria-label={`Delete ${w.wordKey}`} onClick={() => setDeleteTarget(w)}>
               <Trash2 className="h-4 w-4 text-text-muted" />

@@ -50,6 +50,7 @@ export const listSentenceQuerySchema = z.strictObject({
   status: z.enum(contentStatusEnum.enumValues).optional(),
   sentenceType: sentenceType.optional(),
   type: sentenceType.optional(),
+  audio: z.enum(['with', 'without']).optional(),
   relatedWordId: z.string().trim().min(1).optional(),
 });
 

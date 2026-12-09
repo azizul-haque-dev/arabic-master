@@ -191,6 +191,18 @@ export function EntityDetailView({ initialEntity }: { initialEntity: ArabicEntit
         </div>
       ) : null}
 
+      <section className="rounded-lg border border-border bg-white p-5">
+        <EntityAudioPanel
+          entityId={entity.id}
+          entityLabel={entity.arabicText}
+          canEdit={audioPermission.canEdit}
+          disabledReason={audioPermission.disabledReason}
+          onAudioChange={() => {
+            setEntity((prev) => ({ ...prev, hasAudio: true }));
+          }}
+        />
+      </section>
+
       <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section className="rounded-lg border border-border bg-white p-5">
@@ -225,17 +237,6 @@ export function EntityDetailView({ initialEntity }: { initialEntity: ArabicEntit
                 </dd>
               </div>
             </dl>
-            <div className="mt-4">
-              <EntityAudioPanel
-                entityId={entity.id}
-                entityLabel={entity.arabicText}
-                canEdit={audioPermission.canEdit}
-                disabledReason={audioPermission.disabledReason}
-                onAudioChange={() => {
-                  setEntity((prev) => ({ ...prev, hasAudio: true }));
-                }}
-              />
-            </div>
           </section>
 
           <section className="rounded-lg border border-border bg-white p-5">

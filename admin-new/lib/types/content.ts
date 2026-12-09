@@ -94,6 +94,7 @@ export interface Word {
   id: string;
   wordKey: string; // e.g. "W-2048"
   entityId: string;
+  hasDefaultAudio?: boolean;
   arabicText: string; // denormalized copy of the entity's canonical text, for display
   meaningBangla: string;
   meaningEnglish: string;
@@ -156,6 +157,7 @@ export interface Sentence {
   id: string;
   sentenceKey: string; // e.g. "SNT-1024"
   entityId: string;
+  hasDefaultAudio?: boolean;
   arabicText: string; // denormalized copy of the entity's canonical text, for display
   meaningBangla: string;
   meaningEnglish: string;

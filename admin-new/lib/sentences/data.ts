@@ -15,6 +15,7 @@ function buildQuery(query: ContentListQuery): string {
   if (query.category) params.set("category", query.category);
   if (query.status) params.set("status", query.status);
   if (query.sentenceType) params.set("sentenceType", query.sentenceType);
+  if (query.audio) params.set("audio", query.audio);
   return params.toString();
 }
 

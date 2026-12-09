@@ -8,9 +8,13 @@ import { sentenceQueue } from './sentence.queue.js';
 import { WordRepository } from '../words/word.repository.js';
 import { SentenceRepository } from './sentence.repository.js';
 import { SentenceService } from './sentence.service.js';
+import { enqueueMissingEntityAudio } from '../arabic-entities/entity-audio.queue.js';
 
 vi.mock('./sentence.queue.js', () => ({
   sentenceQueue: { add: vi.fn(), getJob: vi.fn() },
+}));
+vi.mock('../arabic-entities/entity-audio.queue.js', () => ({
+  enqueueMissingEntityAudio: vi.fn().mockResolvedValue(true),
 }));
 
 describe('SentenceService.resolveWithAi', () => {
@@ -23,6 +27,7 @@ describe('SentenceService.resolveWithAi', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.mocked(enqueueMissingEntityAudio).mockClear();
   });
 
   describe('SentenceService.create', () => {
@@ -35,6 +40,7 @@ describe('SentenceService.resolveWithAi', () => {
 
     beforeEach(() => {
       vi.restoreAllMocks();
+      vi.mocked(enqueueMissingEntityAudio).mockClear();
     });
 
     it('creates Admin-authored sentences and new entities as DRAFT', async () => {
@@ -85,6 +91,62 @@ describe('SentenceService.resolveWithAi', () => {
         expect.anything(),
       );
     });
+
+    it('queues DEFAULT audio for entities newly linked to a sentence', async () => {
+      const entity = { id: 'sentence-entity-1' } as NonNullable<
+        Awaited<ReturnType<typeof ArabicEntityRepository.findByNormalizedText>>
+      >;
+      vi.spyOn(
+        ArabicEntityRepository,
+        'findByNormalizedText',
+      ).mockResolvedValue(null);
+      vi.spyOn(ArabicEntityRepository, 'create').mockResolvedValue(
+        entity as never,
+      );
+      vi.spyOn(dbModule, 'withTransaction').mockImplementation(
+        async (callback) => callback({} as never),
+      );
+      vi.spyOn(SentenceRepository, 'generateNextSentenceKey').mockResolvedValue(
+        'SNT-2003',
+      );
+      vi.spyOn(SentenceRepository, 'insert').mockResolvedValue({
+        id: 'sentence-3',
+      } as never);
+      vi.spyOn(SentenceRepository, 'findById')
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({
+          id: 'sentence-3',
+          entityId: 'sentence-entity-1',
+          words: [],
+        } as never);
+      vi.spyOn(SentenceRepository, 'replaceWords').mockResolvedValue(undefined);
+      vi.spyOn(WordRepository, 'findById').mockResolvedValue({
+        id: 'word-1',
+        entityId: 'word-entity-1',
+      } as never);
+
+      await SentenceService.create(
+        {
+          text: 'هذا كتاب',
+          meaningEn: 'This is a book',
+          meaningBn: 'এটি একটি বই',
+          whenToUseEn: 'Use as an example.',
+          whenToUseBn: 'উদাহরণ হিসেবে ব্যবহার করুন।',
+          pronunciationEn: 'hatha kitab',
+          pronunciationBn: 'হাযা কিতাব',
+          feminineEn: '',
+          feminineBn: '',
+          category: 'Verbs',
+          words: [{ wordId: 'word-1', position: 1 }],
+        },
+        admin,
+      );
+
+      expect(enqueueMissingEntityAudio).toHaveBeenCalledWith(
+        'sentence-entity-1',
+      );
+      expect(enqueueMissingEntityAudio).toHaveBeenCalledWith('word-entity-1');
+    });
   });
 
   it('reuses an existing Arabic sentence without translating the query', async () => {
@@ -133,8 +195,36 @@ describe('SentenceService.resolveWithAi', () => {
     expect(translate).not.toHaveBeenCalled();
   });
 
+  it('queues audio for both entities when a related Word is assigned', async () => {
+    vi.spyOn(SentenceService, 'getById').mockResolvedValue({
+      id: 'sentence-1',
+      entityId: 'sentence-entity-1',
+      relatedWordId: null,
+    } as never);
+    vi.spyOn(SentenceRepository, 'update').mockResolvedValue({
+      id: 'sentence-1',
+    } as never);
+    vi.spyOn(SentenceRepository, 'findById').mockResolvedValue({
+      id: 'sentence-1',
+    } as never);
+    vi.spyOn(WordRepository, 'findById').mockResolvedValue({
+      id: 'word-1',
+      entityId: 'word-entity-1',
+    } as never);
+
+    await SentenceService.update('sentence-1', {
+      relatedWordId: 'word-1',
+    });
+
+    expect(enqueueMissingEntityAudio).toHaveBeenCalledWith(
+      'sentence-entity-1',
+    );
+    expect(enqueueMissingEntityAudio).toHaveBeenCalledWith('word-entity-1');
+  });
+
   it('generates short LONG sentences and links both to their source Word', async () => {
     vi.spyOn(WordRepository, 'findDetailedById').mockResolvedValue({
+      entityId: 'word-entity-1',
       arabicText: 'كتاب',
       meaningEn: 'book',
       meaningBn: 'বই',
@@ -176,6 +266,7 @@ describe('SentenceService.resolveWithAi', () => {
 
   it('queues word sentence generation without calling AI in the request', async () => {
     vi.spyOn(WordRepository, 'findDetailedById').mockResolvedValue({
+      entityId: 'word-entity-1',
       arabicText: 'كتاب',
       meaningEn: 'book',
       meaningBn: 'বই',
@@ -194,6 +285,7 @@ describe('SentenceService.resolveWithAi', () => {
       },
       { jobId: expect.any(String) },
     );
+    expect(enqueueMissingEntityAudio).toHaveBeenCalledWith('word-entity-1');
     expect(generateExamples).not.toHaveBeenCalled();
   });
 
@@ -326,6 +418,10 @@ describe('SentenceService.resolveWithAi', () => {
       .mockResolvedValue({ id: 'sentence-2' } as never);
     const savedSentence = { id: 'sentence-2' } as never;
     vi.spyOn(SentenceRepository, 'findById').mockResolvedValue(savedSentence);
+    vi.spyOn(WordRepository, 'findById').mockResolvedValue({
+      id: 'word-1',
+      entityId: 'word-entity-1',
+    } as never);
 
     await SentenceService.generateWithAi('هذا كتاب جديد', admin, {
       relatedWordId: 'word-1',
@@ -354,5 +450,7 @@ describe('SentenceService.resolveWithAi', () => {
       }),
       { jobId: 'sentence-2' },
     );
+    expect(enqueueMissingEntityAudio).toHaveBeenCalledWith('entity-1');
+    expect(enqueueMissingEntityAudio).toHaveBeenCalledWith('word-entity-1');
   });
 });

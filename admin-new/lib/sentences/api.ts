@@ -34,7 +34,10 @@ const sentenceRecordSchema = z.object({
   createdBy: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  entity: z.object({ arabicText: z.string() }).nullable().optional(),
+  entity: z.object({
+    arabicText: z.string(),
+    hasDefaultAudio: z.boolean().optional(),
+  }).nullable().optional(),
   words: z.array(sentenceLinkedWordSchema).optional(),
 });
 
@@ -80,6 +83,7 @@ export function normalizeSentence(value: unknown): Sentence {
     id: record.id,
     sentenceKey: record.sentenceKey,
     entityId: record.entityId,
+    hasDefaultAudio: record.entity?.hasDefaultAudio ?? false,
     arabicText: record.entity?.arabicText ?? "",
     meaningBangla: record.meaningBn,
     meaningEnglish: record.meaningEn,

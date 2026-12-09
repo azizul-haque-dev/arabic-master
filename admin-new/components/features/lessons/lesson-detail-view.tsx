@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, XCircle, Copy } from "lucide-react";
@@ -10,6 +10,7 @@ import { ContentActionBar } from "@/components/shared/content-action-bar";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { LessonMetaDialog } from "@/components/features/lessons/lesson-meta-dialog";
 import { LessonContentPanel } from "@/components/features/lessons/lesson-content-panel";
+import { WordSentenceGenerateButton } from "@/components/features/lessons/word-sentence-generate-button";
 import { WordSelector } from "@/components/features/lessons/word-selector";
 import { SentenceSelector } from "@/components/features/conversations/sentence-selector";
 import { ConversationSelector } from "@/components/features/lessons/conversation-selector";
@@ -52,15 +53,20 @@ export function LessonDetailView({
   const [actionError, setActionError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  async function syncLesson(savedLesson: Lesson) {
+  const syncLesson = useCallback(async (savedLesson: Lesson) => {
     const refreshed = await refetchAfterSave(savedLesson, () =>
-      getLessonAction(lesson.id),
+      getLessonAction(savedLesson.id),
     );
     setLesson(refreshed.data);
     if (refreshed.refreshError) {
       setActionError(`Saved, but the latest lesson data could not be loaded: ${refreshed.refreshError}`);
     }
-  }
+  }, []);
+
+  const refreshLessonAfterSentenceGeneration = useCallback(async () => {
+    await syncLesson(lesson);
+    router.refresh();
+  }, [lesson, router, syncLesson]);
 
   const sectionTitle = lesson.section?.title ?? lesson.sectionTitle ?? "Section";
   const courseTitle = lesson.course?.title ?? lesson.courseTitle ?? "Course";
@@ -350,6 +356,14 @@ export function LessonDetailView({
                 </Link>
               );
             }}
+            renderItemAction={(item) =>
+              item.preview?.hasRelatedSentence === false ? (
+                <WordSentenceGenerateButton
+                  wordId={item.contentId}
+                  onCompleted={refreshLessonAfterSentenceGeneration}
+                />
+              ) : null
+            }
             onAdd={(id) => handleAddItem("WORD", id)}
             onRemove={handleRemoveItem}
             onReorder={(reordered) => handleReorderType("WORD", reordered)}

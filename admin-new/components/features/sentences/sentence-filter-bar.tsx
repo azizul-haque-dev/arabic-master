@@ -27,6 +27,8 @@ export function SentenceFilterBar({
     onCategoryChange,
     sentenceType,
     onSentenceTypeChange,
+    audio,
+    onAudioChange,
     hideTypeFilter = false,
     total,
     itemLabel = "sentences",
@@ -39,6 +41,8 @@ export function SentenceFilterBar({
     onCategoryChange: (value: string) => void;
     sentenceType?: SentenceType | "";
     onSentenceTypeChange?: (value: SentenceType | "") => void;
+    audio: "" | "with" | "without";
+    onAudioChange: (value: "" | "with" | "without") => void;
     hideTypeFilter?: boolean;
     total: number;
     itemLabel?: string;
@@ -60,6 +64,18 @@ export function SentenceFilterBar({
                     options={STATUS_OPTIONS}
                     singleSelection
                 />
+                <select
+                    aria-label="Filter by audio"
+                    value={audio}
+                    onChange={(event) =>
+                        onAudioChange(event.target.value as "" | "with" | "without")
+                    }
+                    className="h-9 rounded-default border border-border-strong bg-white px-3 text-sm text-text"
+                >
+                    <option value="">All audio</option>
+                    <option value="with">With audio</option>
+                    <option value="without">Without audio</option>
+                </select>
                 {!hideTypeFilter && onSentenceTypeChange ? (
                     <select
                         aria-label="Filter by sentence type"

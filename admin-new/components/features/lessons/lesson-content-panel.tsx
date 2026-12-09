@@ -46,6 +46,7 @@ export function LessonContentPanel({
     pickerDescription,
     renderPicker,
     renderPreview,
+    renderItemAction,
     onAdd,
     onRemove,
     onReorder,
@@ -62,6 +63,7 @@ export function LessonContentPanel({
     pickerDescription: string;
     renderPicker: (onPick: (contentId: string) => void) => React.ReactNode;
     renderPreview: (contentId: string, item: LessonContentItem) => React.ReactNode;
+    renderItemAction?: (item: LessonContentItem) => React.ReactNode;
     onAdd: (contentId: string) => void;
     onRemove: (itemId: string) => void;
     onReorder: (reordered: LessonContentItem[]) => void;
@@ -235,6 +237,9 @@ export function LessonContentPanel({
                                         : "flex flex-shrink-0 gap-1"
                                 }
                             >
+                                {presentation === "word-card"
+                                    ? renderItemAction?.(item)
+                                    : null}
                                 {!filtersActive ? (
                                     <>
                                         <button

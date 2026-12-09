@@ -9,6 +9,8 @@ import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { DeleteConfirmationDialog } from "@/components/shared/delete-confirmation-dialog";
 import { SentenceFormDialog } from "@/components/features/sentences/sentence-form-dialog";
+import { EntityAudioGenerateButton } from "@/components/features/audio/entity-audio-generate-button";
+import { EntityAudioPlayButton } from "@/components/features/audio/entity-audio-play-button";
 import { SentenceAiDialog } from "@/components/features/sentences/sentence-ai-dialog";
 import { SentenceFilterBar } from "@/components/features/sentences/sentence-filter-bar";
 import { SentenceTypeBadge } from "@/components/features/sentences/sentence-type-badge";
@@ -39,7 +41,7 @@ const PAGE_LIMIT = 20;
 const CONTENT_STATUSES: ContentStatus[] = ["DRAFT", "IN_REVIEW", "APPROVED", "PUBLISHED", "REJECTED", "ARCHIVED"];
 
 function replaceSentenceListUrl(
-    updates: Partial<Record<"page" | "search" | "status" | "category" | "sentenceType", string | undefined>>,
+    updates: Partial<Record<"page" | "search" | "status" | "category" | "sentenceType" | "audio", string | undefined>>,
     resetPage = true,
 ) {
     const params = new URLSearchParams(window.location.search);
@@ -75,6 +77,8 @@ export function SentenceListView({
     const search = searchParams.get("search") ?? "";
     const status = CONTENT_STATUSES.find((candidate) => candidate === searchParams.get("status"));
     const statusFilter = new Set<ContentStatus>(status ? [status] : []);
+    const audioParam = searchParams.get("audio");
+    const audio = audioParam === "with" || audioParam === "without" ? audioParam : "";
     const category = SENTENCE_CATEGORIES.find(
         (candidate) => candidate === searchParams.get("category"),
     ) ?? "";
@@ -101,6 +105,7 @@ export function SentenceListView({
         rawPageValue,
         search,
         status,
+        audio,
         category,
         effectiveSentenceType,
         searchParamsString,
@@ -125,6 +130,7 @@ export function SentenceListView({
             limit: PAGE_LIMIT,
             search: search.trim() || undefined,
             status,
+            audio: audio || undefined,
             category: category || undefined,
             sentenceType: effectiveSentenceType,
         })
@@ -167,6 +173,7 @@ export function SentenceListView({
         rawPageValue,
         search,
         status,
+        audio,
         category,
         effectiveSentenceType,
         searchParamsString,
@@ -353,6 +360,18 @@ export function SentenceListView({
             className: "text-right",
             cell: (sentence) => (
                 <div className="flex justify-end gap-1" onClick={(event) => event.stopPropagation()}>
+                    {sentence.hasDefaultAudio ? (
+                        <EntityAudioPlayButton
+                            entityId={sentence.entityId}
+                            entityLabel={`sentence ${sentence.sentenceKey}`}
+                        />
+                    ) : (
+                        <EntityAudioGenerateButton
+                            entityId={sentence.entityId}
+                            entityLabel={`sentence ${sentence.sentenceKey}`}
+                            status={sentence.status}
+                        />
+                    )}
                     {role === "ADMIN" ? (
                         <Button
                             variant="ghost"
@@ -371,7 +390,7 @@ export function SentenceListView({
         },
     ];
 
-    const hasActiveFilters = Boolean(search || status || category || (!fixedSentenceType && sentenceTypeFilter));
+    const hasActiveFilters = Boolean(search || status || audio || category || (!fixedSentenceType && sentenceTypeFilter));
 
     return (
         <div className="flex flex-col gap-6">
@@ -433,6 +452,10 @@ export function SentenceListView({
                 statusFilter={statusFilter}
                 onStatusChange={(value) => {
                     replaceSentenceListUrl({ status: value.values().next().value });
+                }}
+                audio={audio}
+                onAudioChange={(value) => {
+                    replaceSentenceListUrl({ audio: value || undefined });
                 }}
                 category={category}
                 onCategoryChange={(value) => {

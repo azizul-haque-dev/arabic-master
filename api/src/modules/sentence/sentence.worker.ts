@@ -21,6 +21,8 @@ import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.reposit
 import type { RequestUser } from '../auth/auth.types.js';
 import { SentenceService } from './sentence.service.js';
 import { SentenceRepository } from './sentence.repository.js';
+import { WordRepository } from '../words/word.repository.js';
+import { enqueueMissingEntityAudio } from '../arabic-entities/entity-audio.queue.js';
 
 export interface SentenceExamplesFromWordData {
   wordId: string;
@@ -66,6 +68,7 @@ export interface SentenceProcessorDependencies {
   ai?: AiService;
   aiWords?: AiWordService;
   logger?: Logger;
+  words?: WordRepository;
   generateExamplesFromWord?: (
     wordId: string,
     actor: SentenceExamplesFromWordData['actor'],
@@ -79,6 +82,7 @@ export const SentenceProcessor = {
   ) {
     const sentences = dependencies.sentences ?? SentenceRepository;
     const entities = dependencies.entities ?? ArabicEntityRepository;
+    const words = dependencies.words ?? WordRepository;
     const ai = dependencies.ai ?? AiService;
     const aiWords = dependencies.aiWords ?? AiWordService;
     const log = (dependencies.logger ?? defaultLogger).child({
@@ -99,8 +103,31 @@ export const SentenceProcessor = {
       return { sentenceIds: sentences.map((sentence) => sentence.id) };
     }
 
-    const replaceWords = (sentenceId: string, words: WordLink[]) =>
-      withTransaction((tx) => sentences.replaceWords(sentenceId, words, tx));
+    const replaceWords = async (sentenceId: string, links: WordLink[]) => {
+      const existing = await sentences.findById(sentenceId);
+      const existingWordIds = new Set(
+        existing?.words.map((word) => word.wordId),
+      );
+      const newlyLinkedWordIds = links
+        .filter((word) => !existingWordIds.has(word.wordId))
+        .map((word) => word.wordId);
+      const updated = await withTransaction(async (tx) => {
+        await sentences.replaceWords(sentenceId, links, tx);
+        return sentences.findById(sentenceId, tx);
+      });
+
+      if (updated && newlyLinkedWordIds.length > 0) {
+        await enqueueMissingEntityAudio(updated.entityId);
+        const linkedWords = await Promise.all(
+          newlyLinkedWordIds.map((wordId) => words.findById(wordId)),
+        );
+        await Promise.all(
+          linkedWords
+            .filter((word): word is NonNullable<typeof word> => word !== null)
+            .map((word) => enqueueMissingEntityAudio(word.entityId)),
+        );
+      }
+    };
 
     if (job.name === 'regenerate-sentence-context') {
       const { sentenceId } = job.data as SentenceContextData;

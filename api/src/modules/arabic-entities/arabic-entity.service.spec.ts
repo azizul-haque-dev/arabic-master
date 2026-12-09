@@ -12,12 +12,14 @@ import {
 import { logger } from '../../common/http/logger.js';
 import { r2StorageService } from '../../common/storage/r2.service.js';
 import * as dbModule from '../../database/db.js';
+import { RedisService } from '../../database/redis.service.js';
 import { ContentStatus, Role } from '../../database/drizzle/enums.js';
 import type { RequestUser } from '../auth/auth.types.js';
 import { ArabicEntityAudioRepository } from './arabic-entity-audio.repository.js';
 import { ArabicEntityRepository } from './arabic-entity.repository.js';
 import { ArabicEntityService } from './arabic-entity.service.js';
 import type { UploadedAudioFile } from '../../common/middleware/audio-upload.js';
+import { TtsService } from './tts.service.js';
 
 describe('ArabicEntityService', () => {
   const mockUser: RequestUser = {
@@ -374,6 +376,80 @@ describe('ArabicEntityService', () => {
       expect(r2StorageService.deleteObject).not.toHaveBeenCalledWith(
         'arabic-entities/audio/ae-uuid-1/old-audio-uuid.mp3',
       );
+    });
+  });
+
+  describe('generateDefaultAudioIfMissing', () => {
+    beforeEach(() => {
+      vi.spyOn(RedisService.client, 'set').mockResolvedValue('OK' as never);
+      vi.spyOn(RedisService.client, 'eval').mockResolvedValue(1 as never);
+      vi.spyOn(TtsService, 'synthesizeArabic').mockResolvedValue({
+        buffer: Buffer.from('audio'),
+        mimeType: 'audio/mpeg',
+        extension: 'mp3',
+        fileSizeBytes: 5,
+        speaker: 'ElevenLabs',
+      });
+    });
+
+    it('reuses the TTS, R2, and transaction flow when audio is missing', async () => {
+      const result =
+        await ArabicEntityService.generateDefaultAudioIfMissing('ae-uuid-1');
+
+      expect(TtsService.synthesizeArabic).toHaveBeenCalledWith('كتاب');
+      expect(r2StorageService.uploadAudio).toHaveBeenCalledOnce();
+      expect(ArabicEntityAudioRepository.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          entityId: 'ae-uuid-1',
+          variant: 'DEFAULT',
+          createdById: 'user-cm-1',
+        }),
+        expect.anything(),
+      );
+      expect(
+        ArabicEntityAudioRepository.updateEntityAudioUrl,
+      ).toHaveBeenCalledWith(
+        'ae-uuid-1',
+        'https://cdn.example.com/audio.mp3',
+        expect.anything(),
+      );
+      expect(result).toMatchObject({
+        entityId: 'ae-uuid-1',
+        variant: 'DEFAULT',
+        playbackUrl: 'https://cdn.example.com/audio.mp3',
+      });
+    });
+
+    it('does not regenerate an existing DEFAULT audio record', async () => {
+      vi.spyOn(
+        ArabicEntityAudioRepository,
+        'findByEntityIdAndVariant',
+      ).mockResolvedValueOnce({
+        id: 'existing-audio',
+        objectKey: 'existing.mp3',
+        variant: 'DEFAULT',
+      } as never);
+
+      const result =
+        await ArabicEntityService.generateDefaultAudioIfMissing('ae-uuid-1');
+
+      expect(result).toBeNull();
+      expect(TtsService.synthesizeArabic).not.toHaveBeenCalled();
+      expect(r2StorageService.uploadAudio).not.toHaveBeenCalled();
+    });
+
+    it('does not generate audio when a legacy DEFAULT URL already exists', async () => {
+      vi.spyOn(ArabicEntityRepository, 'findById').mockResolvedValueOnce({
+        ...mockEntity,
+        audioUrl: 'https://cdn.example.com/legacy.mp3',
+      } as never);
+
+      const result =
+        await ArabicEntityService.generateDefaultAudioIfMissing('ae-uuid-1');
+
+      expect(result).toBeNull();
+      expect(RedisService.client.set).not.toHaveBeenCalled();
+      expect(TtsService.synthesizeArabic).not.toHaveBeenCalled();
     });
   });
 

@@ -36,6 +36,14 @@ const entityColumns = {
   arabicText: schema.arabicEntity.arabicText,
   audioUrl: schema.arabicEntity.audioUrl,
   normalizedText: schema.arabicEntity.normalizedText,
+  hasDefaultAudio: sql<boolean>`(
+    EXISTS (
+      SELECT 1 FROM ${schema.arabicEntityAudio}
+      WHERE ${schema.arabicEntityAudio.entityId} = ${schema.arabicEntity.id}
+        AND ${schema.arabicEntityAudio.variant} = 'DEFAULT'
+    )
+    OR (${schema.arabicEntity.audioUrl} IS NOT NULL AND ${schema.arabicEntity.audioUrl} <> '')
+  )`,
 };
 
 export const WordRepository = {

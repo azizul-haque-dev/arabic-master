@@ -613,6 +613,18 @@ export function SentenceDetailView({
                 </div>
             ) : null}
 
+            <section className="rounded-lg border border-border bg-white p-5">
+                <p className="mb-4 text-xs leading-relaxed text-text-secondary">
+                    অডিও এই বাক্যের সাথে সরাসরি যুক্ত নয়, বরং মূল <strong>Arabic Entity</strong>-র অংশ। এখানে আপলোড বা পরিবর্তন করলে সংযুক্ত Entity-র অডিও আপডেট হবে। (Audio belongs to the underlying Arabic Entity).
+                </p>
+                <EntityAudioPanel
+                    entityId={sentence.entityId}
+                    entityLabel={sentence.arabicText}
+                    canEdit={checkAudioPermission(role, sentence.status).canEdit}
+                    disabledReason={checkAudioPermission(role, sentence.status).disabledReason}
+                />
+            </section>
+
             <div className="grid min-w-0 grid-cols-1 gap-6 @3xl:grid-cols-3">
                 <div className="flex min-w-0 flex-col gap-6 @3xl:col-span-2">
                     <section className="rounded-lg border border-border bg-white p-5">
@@ -833,17 +845,6 @@ export function SentenceDetailView({
                             <p className="text-xs text-text-muted break-all">
                                 Entity ID: <span className="font-mono text-text-secondary">{sentence.entityId}</span>
                             </p>
-                        </div>
-                        <p className="mt-3 text-xs text-text-secondary leading-relaxed">
-                            অডিও এই বাক্যের সাথে সরাসরি যুক্ত নয়, বরং মূল <strong>Arabic Entity</strong>-র অংশ। এখানে আপলোড বা পরিবর্তন করলে সংযুক্ত Entity-র অডিও আপডেট হবে। (Audio belongs to the underlying Arabic Entity).
-                        </p>
-                        <div className="mt-4 border-t border-border pt-4">
-                            <EntityAudioPanel
-                                entityId={sentence.entityId}
-                                entityLabel={sentence.arabicText}
-                                canEdit={checkAudioPermission(role, sentence.status).canEdit}
-                                disabledReason={checkAudioPermission(role, sentence.status).disabledReason}
-                            />
                         </div>
                     </section>
 

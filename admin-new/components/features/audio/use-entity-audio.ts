@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { listEntityAudios } from "@/lib/audio/audio-client";
 import type { EntityAudio } from "@/lib/audio/types";
 
@@ -28,10 +28,10 @@ export function useEntityAudio(
 
   const [fetchVersion, setFetchVersion] = useState(0);
 
-  const refetch = async () => {
+  const refetch = useCallback(async () => {
     setData((prev) => ({ ...prev, status: "loading", error: null }));
     setFetchVersion((v) => v + 1);
-  };
+  }, []);
 
   // Adjust state during render when entityId prop changes
   const [prevEntityId, setPrevEntityId] = useState(entityId);

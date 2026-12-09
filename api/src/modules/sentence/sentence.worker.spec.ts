@@ -3,10 +3,55 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AiService } from '../ai/ai.service.js';
 import type { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
 import { Role } from '../../database/drizzle/enums.js';
+import * as dbModule from '../../database/db.js';
 import type { SentenceRepository } from './sentence.repository.js';
 import { SentenceProcessor, type SentenceJobData } from './sentence.worker.js';
+import { WordRepository } from '../words/word.repository.js';
+import { enqueueMissingEntityAudio } from '../arabic-entities/entity-audio.queue.js';
+
+vi.mock('../arabic-entities/entity-audio.queue.js', () => ({
+  enqueueMissingEntityAudio: vi.fn().mockResolvedValue(true),
+}));
 
 describe('SentenceProcessor', () => {
+  it('queues both entities when word links are created by sentence processing', async () => {
+    vi.mocked(enqueueMissingEntityAudio).mockClear();
+    vi.spyOn(dbModule, 'withTransaction').mockImplementation(async (callback) =>
+      callback({} as never),
+    );
+    const sentence = {
+      id: 'sentence-1',
+      entityId: 'sentence-entity-1',
+      words: [],
+    };
+    const sentences = {
+      findById: vi.fn().mockResolvedValue(sentence),
+      replaceWords: vi.fn().mockResolvedValue(undefined),
+    } as unknown as SentenceRepository;
+    const aiWords = {
+      createWordViaAi: vi.fn().mockResolvedValue({ id: 'word-1' }),
+    };
+    const words = {
+      findById: vi.fn().mockResolvedValue({
+        id: 'word-1',
+        entityId: 'word-entity-1',
+      }),
+    } as unknown as WordRepository;
+    const job = {
+      name: 'resync-sentence-words',
+      data: { sentenceId: 'sentence-1', arabicText: 'كتاب' },
+    } as Job<SentenceJobData>;
+
+    await SentenceProcessor.process(job, {
+      sentences,
+      aiWords: aiWords as never,
+      words,
+    });
+
+    expect(enqueueMissingEntityAudio).toHaveBeenCalledWith('sentence-entity-1');
+    expect(enqueueMissingEntityAudio).toHaveBeenCalledWith('word-entity-1');
+  });
+
   it('updates only the feminine form during targeted regeneration', async () => {
     const sentence = {
       id: 'sentence-1',

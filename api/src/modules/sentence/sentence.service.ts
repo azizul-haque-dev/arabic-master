@@ -21,6 +21,7 @@ import {
 import type { UpdateStatusInput } from '../../common/schemas.js';
 import type { RequestUser } from '../auth/auth.types.js';
 import { AiService } from '../ai/ai.service.js';
+import { enqueueMissingEntityAudio } from '../arabic-entities/entity-audio.queue.js';
 import { sentenceQueue } from './sentence.queue.js';
 import { SentenceRepository } from './sentence.repository.js';
 import { WordRepository } from '../words/word.repository.js';
@@ -31,6 +32,15 @@ import type {
 } from './sentence.schemas.js';
 
 type WordLink = { wordId: string; position: number };
+
+async function enqueueRelatedEntityAudio(
+  sentenceEntityId: string,
+  relatedWordId: string,
+) {
+  await enqueueMissingEntityAudio(sentenceEntityId);
+  const word = await WordRepository.findById(relatedWordId);
+  if (word) await enqueueMissingEntityAudio(word.entityId);
+}
 
 export interface SentenceAiOptions {
   sentenceType?: SentenceType;
@@ -49,10 +59,31 @@ type SentenceGenerationBatchResult =
   | { query: string; success: false; error: string };
 
 function replaceWords(sentenceId: string, words: WordLink[]) {
-  return withTransaction(async (tx) => {
-    await SentenceRepository.replaceWords(sentenceId, words, tx);
-    return SentenceRepository.findById(sentenceId, tx);
-  });
+  return (async () => {
+    const existing = await SentenceRepository.findById(sentenceId);
+    const existingWordIds = new Set(existing?.words.map((word) => word.wordId));
+    const newlyLinkedWordIds = words
+      .filter((word) => !existingWordIds.has(word.wordId))
+      .map((word) => word.wordId);
+    const updated = await withTransaction(async (tx) => {
+      await SentenceRepository.replaceWords(sentenceId, words, tx);
+      return SentenceRepository.findById(sentenceId, tx);
+    });
+
+    if (updated && newlyLinkedWordIds.length > 0) {
+      await enqueueMissingEntityAudio(updated.entityId);
+      const linkedWords = await Promise.all(
+        newlyLinkedWordIds.map((wordId) => WordRepository.findById(wordId)),
+      );
+      await Promise.all(
+        linkedWords
+          .filter((word): word is NonNullable<typeof word> => word !== null)
+          .map((word) => enqueueMissingEntityAudio(word.entityId)),
+      );
+    }
+
+    return updated;
+  })();
 }
 
 export const SentenceService = {
@@ -143,9 +174,13 @@ export const SentenceService = {
     }
     if (!sentence)
       throw new Error('Failed to generate unique sentenceKey after 5 attempts');
-    return words?.length
+    const created = await (words?.length
       ? replaceWords(sentence.id, words)
-      : SentenceRepository.findById(sentence.id);
+      : SentenceRepository.findById(sentence.id));
+    if (fields.relatedWordId) {
+      await enqueueRelatedEntityAudio(entity.id, fields.relatedWordId);
+    }
+    return created;
   },
 
   async createShort(dto: CreateSentenceInput, actor: RequestUser) {
@@ -186,10 +221,16 @@ export const SentenceService = {
       ...rest,
       updatedAt: new Date(),
     });
-    if (words) {
-      return replaceWords(id, words);
+    const result = words
+      ? await replaceWords(id, words)
+      : await SentenceRepository.findById(id);
+    if (
+      typeof rest.relatedWordId === 'string' &&
+      rest.relatedWordId !== existing.relatedWordId
+    ) {
+      await enqueueRelatedEntityAudio(existing.entityId, rest.relatedWordId);
     }
-    return SentenceRepository.findById(id);
+    return result;
   },
 
   async remove(id: string) {
@@ -285,6 +326,9 @@ export const SentenceService = {
           arabicText: text,
         });
       }
+      if (relatedWordId !== undefined) {
+        await enqueueRelatedEntityAudio(current.entityId, relatedWordId);
+      }
       return (await SentenceRepository.findById(current.id)) ?? current;
     };
 
@@ -370,6 +414,9 @@ export const SentenceService = {
       },
       { jobId: sentence.id },
     );
+    if (relatedWordId !== undefined) {
+      await enqueueRelatedEntityAudio(entity.id, relatedWordId);
+    }
     return (await SentenceRepository.findById(sentence.id)) ?? sentence;
   },
 
@@ -405,6 +452,7 @@ export const SentenceService = {
     const word = await WordRepository.findDetailedById(wordId);
     if (!word) throw new NotFoundError('Word not found');
 
+    await enqueueMissingEntityAudio(word.entityId);
     const job = await sentenceQueue.add(
       'generate-sentences-from-word',
       {

@@ -82,6 +82,9 @@ export function normalizeWord(raw: unknown, arabicTextOverride?: string): Word {
     id: requiredString(raw, "id"),
     wordKey: requiredString(raw, "wordKey"),
     entityId: requiredString(raw, "entityId"),
+    hasDefaultAudio:
+      entity.hasDefaultAudio === true ||
+      (typeof entity.audioUrl === "string" && entity.audioUrl.length > 0),
     arabicText: arabicTextOverride ?? optionalString(raw.arabicText, entity.arabicText) ?? "",
     meaningBangla: optionalString(raw.meaningBn, raw.meaningBangla) ?? requiredString(raw, "meaningBn"),
     meaningEnglish: optionalString(raw.meaningEn, raw.meaningEnglish) ?? requiredString(raw, "meaningEn"),

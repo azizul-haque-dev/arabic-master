@@ -28,6 +28,7 @@ export interface SentenceFilters {
   status?: ContentStatus;
   sentenceType?: SentenceType;
   search?: string;
+  audio?: 'with' | 'without';
   relatedWordId?: string;
 }
 
@@ -35,11 +36,21 @@ export type SentenceInsert = typeof schema.sentence.$inferInsert;
 
 const createdBySql = sql<string>`COALESCE((SELECT "fullName" FROM "User" WHERE "User"."id" = "Sentence"."createdById"), 'Content Admin')`;
 
+const hasDefaultAudioSql = sql<boolean>`(
+  EXISTS (
+    SELECT 1 FROM ${schema.arabicEntityAudio}
+    WHERE ${schema.arabicEntityAudio.entityId} = ${schema.arabicEntity.id}
+      AND ${schema.arabicEntityAudio.variant} = 'DEFAULT'
+  )
+  OR (${schema.arabicEntity.audioUrl} IS NOT NULL AND ${schema.arabicEntity.audioUrl} <> '')
+)`;
+
 const entityColumns = {
   entityKey: schema.arabicEntity.entityKey,
   arabicText: schema.arabicEntity.arabicText,
   audioUrl: schema.arabicEntity.audioUrl,
   normalizedText: schema.arabicEntity.normalizedText,
+  hasDefaultAudio: hasDefaultAudioSql,
 };
 
 export const SentenceRepository = {
@@ -49,6 +60,13 @@ export const SentenceRepository = {
     if (f.status) c.push(eq(schema.sentence.status, f.status));
     if (f.sentenceType) {
       c.push(eq(schema.sentence.sentenceType, f.sentenceType));
+    }
+    if (f.audio) {
+      c.push(
+        f.audio === 'with'
+          ? hasDefaultAudioSql
+          : sql<boolean>`NOT (${hasDefaultAudioSql})`,
+      );
     }
     if (f.relatedWordId) {
       c.push(eq(schema.sentence.relatedWordId, f.relatedWordId));

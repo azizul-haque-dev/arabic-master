@@ -33,6 +33,7 @@ export const contentListQuerySchema = z.object({
   category: sentenceCategories.optional(),
   status: z.enum(contentStatuses).optional(),
   sentenceType: z.enum(sentenceTypes).optional(),
+  audio: z.enum(["with", "without"]).optional(),
 }).strip();
 
 export const arabicEntityListQuerySchema = contentListQuerySchema.extend({

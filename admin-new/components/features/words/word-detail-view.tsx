@@ -656,6 +656,18 @@ export function WordDetailView({
         </div>
       ) : null}
 
+      <section className="rounded-lg border border-border bg-white p-5">
+        <p className="mb-4 text-xs leading-relaxed text-text-secondary">
+          অডিও এই শব্দের সাথে সরাসরি যুক্ত নয়, বরং মূল <strong>Arabic Entity</strong>-র অংশ। এখানে আপলোড বা পরিবর্তন করলে সংযুক্ত Entity-র অডিও আপডেট হবে। (Audio belongs to the underlying Arabic Entity).
+        </p>
+        <EntityAudioPanel
+          entityId={word.entityId}
+          entityLabel={word.arabicText}
+          canEdit={checkAudioPermission(role, word.status).canEdit}
+          disabledReason={checkAudioPermission(role, word.status).disabledReason}
+        />
+      </section>
+
       <div className="grid min-w-0 grid-cols-1 gap-6 @3xl:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-6 @3xl:col-span-2">
           <section className="rounded-lg border border-border bg-white p-5">
@@ -810,17 +822,6 @@ export function WordDetailView({
               <p className="min-w-0 break-all text-xs text-text-muted">
                 Entity ID: <span className="font-mono text-text-secondary">{word.entityId}</span>
               </p>
-            </div>
-            <p className="mt-3 text-xs text-text-secondary leading-relaxed">
-              অডিও এই শব্দের সাথে সরাসরি যুক্ত নয়, বরং মূল <strong>Arabic Entity</strong>-র অংশ। এখানে আপলোড বা পরিবর্তন করলে সংযুক্ত Entity-র অডিও আপডেট হবে। (Audio belongs to the underlying Arabic Entity).
-            </p>
-            <div className="mt-4 border-t border-border pt-4">
-              <EntityAudioPanel
-                entityId={word.entityId}
-                entityLabel={word.arabicText}
-                canEdit={checkAudioPermission(role, word.status).canEdit}
-                disabledReason={checkAudioPermission(role, word.status).disabledReason}
-              />
             </div>
           </section>
 
