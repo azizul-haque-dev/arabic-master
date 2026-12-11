@@ -22,9 +22,9 @@ const iconMap = {
 
 export function MethodologySection() {
   return (
-    <section className="bg-surface py-16 sm:py-20">
+    <section className="bg-surface py-10 sm:py-20">
       <div className="mx-auto max-w-container-max px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
+        <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
           <span className="inline-flex items-center rounded-md bg-primary-light px-2.5 py-1 text-sm font-medium text-primary-dark">
             How lessons work
           </span>
@@ -55,8 +55,8 @@ function MethodologyCard({ step }: { step: MethodologyStep }) {
   const Icon = iconMap[step.icon];
 
   return (
-    <article className="relative z-10 flex min-h-52 flex-col rounded-xl border border-border bg-white p-5 transition-colors hover:bg-background-soft">
-      <div className="mb-5 flex items-center justify-between gap-3">
+    <article className="relative z-10 flex min-h-0 flex-col rounded-xl border border-border bg-white p-4 transition-colors hover:bg-background-soft sm:min-h-52 sm:p-5">
+      <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
         <span className="inline-flex size-11 items-center justify-center rounded-lg bg-primary-light text-primary">
           <Icon className="size-5" aria-hidden="true" />
         </span>

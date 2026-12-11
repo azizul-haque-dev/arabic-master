@@ -23,9 +23,9 @@ const PILLARS = [
 
 export function WhyArabicMasterSection() {
   return (
-    <section id="why-arabic-master" className="bg-white py-14 sm:py-16">
+    <section id="why-arabic-master" className="bg-white py-10 sm:py-16">
       <div className="mx-auto max-w-container-max px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
             <span className="inline-flex items-center rounded-md bg-primary-light px-2.5 py-1 text-sm font-medium text-primary-dark">
               Why Arabic Master?
@@ -59,7 +59,7 @@ export function WhyArabicMasterSection() {
               return (
                 <div
                   key={item.title}
-                  className="flex items-start gap-4 rounded-2xl border border-border/80 bg-background p-5"
+                  className="flex items-start gap-3 rounded-2xl border border-border/80 bg-background p-4 sm:gap-4 sm:p-5"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
                     <Icon className="h-5 w-5" aria-hidden="true" />

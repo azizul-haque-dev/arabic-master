@@ -100,7 +100,7 @@ function AuthenticatedDashboard({
           </div>
           <Link
             href="/courses"
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white transition-colors hover:bg-primary-dark"
+            className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white transition-colors hover:bg-primary-dark sm:w-auto"
           >
             <Play className="h-4 w-4" aria-hidden="true" />
             <span>{currentLesson ? "Continue lesson" : "Browse courses"}</span>
@@ -164,17 +164,17 @@ function GuestIntroductionCard() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
           <Link
             href="/register"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white transition-colors hover:bg-primary-dark"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-white transition-colors hover:bg-primary-dark sm:w-auto"
           >
             <span>Create free account</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link
             href="/words"
-            className="inline-flex h-11 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-medium text-text transition-colors hover:bg-neutral-bg"
+            className="inline-flex h-11 w-full items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-medium text-text transition-colors hover:bg-neutral-bg sm:w-auto"
           >
             Browse words
           </Link>
