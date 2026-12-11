@@ -73,7 +73,17 @@ export function ContentDataTable<T>({
               return (
                 <tr
                   key={id}
-                  onClick={() => onRowClick?.(row)}
+                  onClick={(event) => {
+                    if (
+                      event.target instanceof Element &&
+                      event.target.closest(
+                        "a, button, input, select, textarea, [role='button']",
+                      )
+                    ) {
+                      return;
+                    }
+                    onRowClick?.(row);
+                  }}
                   className={cn(
                     "border-b border-border last:border-0 transition-colors",
                     onRowClick && "cursor-pointer hover:bg-background",
@@ -113,7 +123,17 @@ export function ContentDataTable<T>({
           return (
             <li
               key={rowKey(row)}
-              onClick={() => onRowClick?.(row)}
+              onClick={(event) => {
+                if (
+                  event.target instanceof Element &&
+                  event.target.closest(
+                    "a, button, input, select, textarea, [role='button']",
+                  )
+                ) {
+                  return;
+                }
+                onRowClick?.(row);
+              }}
               className="min-w-0 rounded-lg border border-border bg-white p-4"
             >
               {href ? (
