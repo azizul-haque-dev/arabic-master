@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -48,6 +48,21 @@ function extractSentenceTokens(arabicText: string): string[] {
     .filter(Boolean);
 }
 
+function findLinkedWordForToken(
+  linkedWords: SentenceLinkedWord[],
+  token: string,
+  position: number,
+): SentenceLinkedWord | undefined {
+  const normalizedToken = normalizeArabicToken(token);
+  if (!normalizedToken) return undefined;
+  return linkedWords.find(
+    (item) =>
+      (item.arabicText &&
+        normalizeArabicToken(item.arabicText) === normalizedToken) ||
+      item.position === position,
+  );
+}
+
 export function SentenceWordLinker({
   sentence,
   initialRelatedWord,
@@ -58,6 +73,13 @@ export function SentenceWordLinker({
   onSentenceUpdated: (updated: Sentence) => void;
 }) {
   const router = useRouter();
+  const linkedWords = sentence.linkedWords ?? [];
+  const sentenceTokens = extractSentenceTokens(sentence.arabicText);
+  const hasUnlinkedTokens = sentenceTokens.some(
+    (token, index) =>
+      !findLinkedWordForToken(linkedWords, token, index + 1),
+  );
+  const autoResyncStartedFor = useRef<string | null>(null);
   const [relatedWordOverride, setRelatedWordOverride] = useState<Word | null | undefined>(
     undefined,
   );
@@ -73,12 +95,10 @@ export function SentenceWordLinker({
   const [linkingTokenKey, setLinkingTokenKey] = useState<string | null>(null);
   const [removingWordId, setRemovingWordId] = useState<string | null>(null);
   const [wordToUnlink, setWordToUnlink] = useState<{ wordId: string; label: string } | null>(null);
-  const [isResyncing, setIsResyncing] = useState(false);
+  const [isResyncing, setIsResyncing] = useState(hasUnlinkedTokens);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const linkedWords = sentence.linkedWords ?? [];
-  const sentenceTokens = extractSentenceTokens(sentence.arabicText);
   const relatedWord =
     relatedWordOverride === undefined
       ? initialRelatedWord
@@ -112,46 +132,45 @@ export function SentenceWordLinker({
     };
   }, [dialogOpen, manualMode, wordSearch]);
 
-  function findLinkedWordForToken(
-    token: string,
-    position: number,
-  ): SentenceLinkedWord | undefined {
-    const normalizedToken = normalizeArabicToken(token);
-    if (!normalizedToken) return undefined;
-    return linkedWords.find(
-      (item) =>
-        (item.arabicText &&
-          normalizeArabicToken(item.arabicText) === normalizedToken) ||
-        item.position === position,
-    );
-  }
-
   const linkedWordIdsInSentence = new Set(
     sentenceTokens
-      .map((token, index) => findLinkedWordForToken(token, index + 1)?.wordId)
+      .map((token, index) =>
+        findLinkedWordForToken(linkedWords, token, index + 1)?.wordId,
+      )
       .filter((wordId): wordId is string => wordId !== undefined),
   );
   const additionalLinkedWords = linkedWords.filter(
     (item) => !linkedWordIdsInSentence.has(item.wordId),
   );
 
-  function pollSentenceForNewWordMeaning() {
+  const pollSentenceForNewWordMeaning = useCallback(() => {
     let attempts = 0;
     const interval = setInterval(async () => {
       attempts += 1;
       try {
         const fresh = await getSentenceAction(sentence.id);
         if (fresh.success && fresh.data) {
-          const allWordsHaveMeaning = (fresh.data.linkedWords ?? []).every(
+          const freshLinkedWords = fresh.data.linkedWords ?? [];
+          const freshArabicText = fresh.data.arabicText || sentence.arabicText;
+          const freshTokens = extractSentenceTokens(freshArabicText);
+          const allSentenceTokensLinked =
+            freshTokens.length > 0 &&
+            freshTokens.every((token, index) =>
+              findLinkedWordForToken(freshLinkedWords, token, index + 1),
+            );
+          const allWordsHaveMeaning = freshLinkedWords.every(
             (w) => Boolean(w.meaningEnglish?.trim()) || Boolean(w.meaningBangla?.trim()),
           );
           onSentenceUpdated({
             ...fresh.data,
-            arabicText: fresh.data.arabicText || sentence.arabicText,
+            arabicText: freshArabicText,
           });
-          if (allWordsHaveMeaning || attempts >= 10) {
+          if (
+            (allSentenceTokensLinked && allWordsHaveMeaning) ||
+            attempts >= 10
+          ) {
             clearInterval(interval);
-            if (allWordsHaveMeaning) {
+            if (allSentenceTokensLinked && allWordsHaveMeaning) {
               setMessage("Word linked and AI meaning generated!");
             }
             router.refresh();
@@ -163,7 +182,46 @@ export function SentenceWordLinker({
         }
       }
     }, 2000);
-  }
+  }, [onSentenceUpdated, router, sentence.arabicText, sentence.id]);
+
+  useEffect(() => {
+    if (!hasUnlinkedTokens || autoResyncStartedFor.current === sentence.id) {
+      return;
+    }
+
+    autoResyncStartedFor.current = sentence.id;
+    let active = true;
+
+    void resyncSentenceWordsAction(sentence.id)
+      .then((result) => {
+        if (!active) return;
+        if (!result.success) {
+          setError(result.error);
+          return;
+        }
+        setMessage("Auto word-link resync queued in background.");
+        pollSentenceForNewWordMeaning();
+      })
+      .catch((cause: unknown) => {
+        if (!active) return;
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Unable to queue word-link resync.",
+        );
+      })
+      .finally(() => {
+        if (active) setIsResyncing(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    hasUnlinkedTokens,
+    pollSentenceForNewWordMeaning,
+    sentence.id,
+  ]);
 
   async function handleLinkSentenceToken(token: string, position: number) {
     const tokenKey = `${position}:${token}`;
@@ -452,7 +510,11 @@ export function SentenceWordLinker({
             {sentenceTokens.map((token, idx) => {
               const position = idx + 1;
               const tokenKey = `${position}:${token}`;
-              const linked = findLinkedWordForToken(token, position);
+              const linked = findLinkedWordForToken(
+                linkedWords,
+                token,
+                position,
+              );
               const isThisLinking = linkingTokenKey === tokenKey;
               const isThisRemoving = Boolean(linked && removingWordId === linked.wordId);
 
