@@ -1,6 +1,6 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type Request } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 
@@ -29,6 +29,29 @@ export function createApp(): Express {
   app.use(
     pinoHttp({
       logger,
+      serializers: {
+        req: (req) => {
+          const expressRequest = req as Request;
+          const routePath = expressRequest.route?.path;
+          const path =
+            typeof routePath === 'string'
+              ? `${expressRequest.baseUrl}${routePath}`
+              : Array.isArray(routePath)
+                ? routePath
+                    .map((item) => `${expressRequest.baseUrl}${item}`)
+                    .join('|')
+                : 'unmatched';
+
+          return {
+            id: req.id,
+            method: req.method,
+            path,
+          };
+        },
+        res: (res) => ({
+          statusCode: res.statusCode,
+        }),
+      },
       genReqId: (req, res) => {
         const existing = req.headers['x-request-id'];
         const id =

@@ -79,7 +79,6 @@ export function SentenceWordLinker({
     (token, index) =>
       !findLinkedWordForToken(linkedWords, token, index + 1),
   );
-  const autoResyncStartedFor = useRef<string | null>(null);
   const [relatedWordOverride, setRelatedWordOverride] = useState<Word | null | undefined>(
     undefined,
   );
@@ -95,7 +94,7 @@ export function SentenceWordLinker({
   const [linkingTokenKey, setLinkingTokenKey] = useState<string | null>(null);
   const [removingWordId, setRemovingWordId] = useState<string | null>(null);
   const [wordToUnlink, setWordToUnlink] = useState<{ wordId: string; label: string } | null>(null);
-  const [isResyncing, setIsResyncing] = useState(hasUnlinkedTokens);
+  const [isResyncing, setIsResyncing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const autoResyncAttemptedSentenceIds = useRef(new Set<string>());
@@ -133,27 +132,6 @@ export function SentenceWordLinker({
     };
   }, [dialogOpen, manualMode, wordSearch]);
 
-<<<<<<< HEAD
-  function findLinkedWordForToken(
-    token: string,
-    position: number,
-  ): SentenceLinkedWord | undefined {
-    const normalizedToken = normalizeArabicToken(token);
-    if (!normalizedToken) return undefined;
-    return linkedWords.find(
-      (item) =>
-        (item.arabicText &&
-          normalizeArabicToken(item.arabicText) === normalizedToken) ||
-        item.position === position,
-    );
-  }
-
-  const hasUnlinkedSentenceToken = sentenceTokens.some(
-    (token, index) => !findLinkedWordForToken(token, index + 1),
-  );
-
-=======
->>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
   const linkedWordIdsInSentence = new Set(
     sentenceTokens
       .map((token, index) =>
@@ -205,49 +183,6 @@ export function SentenceWordLinker({
       }
     }, 2000);
   }, [onSentenceUpdated, router, sentence.arabicText, sentence.id]);
-<<<<<<< HEAD
-=======
-
-  useEffect(() => {
-    if (!hasUnlinkedTokens || autoResyncStartedFor.current === sentence.id) {
-      return;
-    }
-
-    autoResyncStartedFor.current = sentence.id;
-    let active = true;
-
-    void resyncSentenceWordsAction(sentence.id)
-      .then((result) => {
-        if (!active) return;
-        if (!result.success) {
-          setError(result.error);
-          return;
-        }
-        setMessage("Auto word-link resync queued in background.");
-        pollSentenceForNewWordMeaning();
-      })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "Unable to queue word-link resync.",
-        );
-      })
-      .finally(() => {
-        if (active) setIsResyncing(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [
-    hasUnlinkedTokens,
-    pollSentenceForNewWordMeaning,
-    sentence.id,
-  ]);
->>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
-
   async function handleLinkSentenceToken(token: string, position: number) {
     const tokenKey = `${position}:${token}`;
     if (linkingTokenKey || isSaving) return;
@@ -457,11 +392,18 @@ export function SentenceWordLinker({
     } finally {
       setIsResyncing(false);
     }
-  }, [isResyncing, pollSentenceForNewWordMeaning, sentence.id]);
+  }, [
+    isResyncing,
+    pollSentenceForNewWordMeaning,
+    sentence.id,
+    setError,
+    setIsResyncing,
+    setMessage,
+  ]);
 
   useEffect(() => {
     if (autoResyncAttemptedSentenceIds.current.has(sentence.id)) return;
-    if (!hasUnlinkedSentenceToken) {
+    if (!hasUnlinkedTokens) {
       autoResyncAttemptedSentenceIds.current.add(sentence.id);
       return;
     }
@@ -478,7 +420,7 @@ export function SentenceWordLinker({
     return () => {
       active = false;
     };
-  }, [handleResyncWords, hasUnlinkedSentenceToken, sentence.id]);
+  }, [handleResyncWords, hasUnlinkedTokens, sentence.id]);
 
   return (
     <section className="rounded-lg border border-border bg-white p-4 shadow-md">

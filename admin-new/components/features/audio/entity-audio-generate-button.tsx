@@ -13,31 +13,19 @@ export function EntityAudioGenerateButton({
   entityId,
   entityLabel,
   status,
-<<<<<<< HEAD
-  onBeforeGenerate,
-=======
   onGenerate,
->>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
 }: {
   entityId: string;
   entityLabel: string;
   status: ContentStatus;
-<<<<<<< HEAD
-  onBeforeGenerate?: () => Promise<void>;
-=======
   onGenerate?: () => Promise<void>;
->>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
 }) {
   const { role } = useRole();
   const permission = checkAudioPermission(role, status);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<"generated" | "exists" | null>(null);
   const [error, setError] = useState<string | null>(null);
-<<<<<<< HEAD
-  const [linkWarning, setLinkWarning] = useState<string | null>(null);
-=======
   const [linkError, setLinkError] = useState<string | null>(null);
->>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
   const [linkQueued, setLinkQueued] = useState(false);
 
   async function handleGenerate() {
@@ -45,29 +33,10 @@ export function EntityAudioGenerateButton({
 
     setIsGenerating(true);
     setError(null);
-<<<<<<< HEAD
-    setLinkWarning(null);
-    setLinkQueued(false);
-    try {
-      if (onBeforeGenerate) {
-        try {
-          await onBeforeGenerate();
-          setLinkQueued(true);
-        } catch (cause) {
-          setLinkWarning(
-            cause instanceof Error
-              ? cause.message
-              : "Unable to queue word linking.",
-          );
-        }
-      }
-
-=======
     setLinkError(null);
     setLinkQueued(false);
 
     const generateAudio = async (): Promise<"generated" | "exists"> => {
->>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
       const audios = await listEntityAudios(entityId);
       if (audios.some((audio) => audio.variant === "DEFAULT")) {
         return "exists";
@@ -110,8 +79,8 @@ export function EntityAudioGenerateButton({
     setIsGenerating(false);
   }
 
-  const linkWarningMessage = linkWarning
-    ? `Unable to queue word linking: ${linkWarning}. Audio generation was not blocked.`
+  const linkWarningMessage = linkError
+    ? `Unable to queue sentence word linking: ${linkError}. Audio generation was not blocked.`
     : null;
 
   const label = isGenerating
@@ -138,16 +107,9 @@ export function EntityAudioGenerateButton({
           entityId={entityId}
           entityLabel={entityLabel}
         />
-<<<<<<< HEAD
         {linkWarningMessage ? (
-          <span
-            title={linkWarningMessage}
-            aria-hidden="true"
-          >
-            <AlertCircle
-              className="h-4 w-4 text-error-text"
-              aria-hidden="true"
-            />
+          <span title={linkWarningMessage} aria-hidden="true">
+            <AlertCircle className="h-4 w-4 text-error-text" aria-hidden="true" />
           </span>
         ) : null}
         <span
@@ -156,20 +118,6 @@ export function EntityAudioGenerateButton({
           aria-live="polite"
         >
           {linkWarningMessage ?? completedLabel}
-=======
-        {linkQueued ? (
-          <span className="sr-only" role="status" aria-live="polite">
-            Word linking queued for {entityLabel}
-          </span>
-        ) : null}
-        {linkError ? (
-          <span className="sr-only" role="alert">
-            {linkError}
-          </span>
-        ) : null}
-        <span className="sr-only" role="status" aria-live="polite">
-          {label}
->>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
         </span>
       </div>
     );
@@ -202,25 +150,14 @@ export function EntityAudioGenerateButton({
           <AlertCircle className="h-4 w-4 text-error-text" />
         </span>
       ) : null}
-      {result || error || linkWarningMessage ? (
-        <span
-          className="sr-only"
-          role={error || linkWarningMessage ? "alert" : "status"}
-          aria-live="polite"
-        >
-          {[linkWarningMessage, error, !error && !linkWarningMessage ? completedLabel : null]
-            .filter(Boolean)
-            .join(" ")}
+      {error || linkWarningMessage ? (
+        <span className="sr-only" role="alert" aria-live="polite">
+          {[linkWarningMessage, error].filter(Boolean).join(" ")}
         </span>
       ) : null}
       {linkQueued ? (
         <span className="sr-only" role="status" aria-live="polite">
           Word linking queued for {entityLabel}
-        </span>
-      ) : null}
-      {linkError ? (
-        <span className="sr-only" role="alert">
-          {linkError}
         </span>
       ) : null}
     </div>

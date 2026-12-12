@@ -371,17 +371,9 @@ export function SentenceListView({
                             entityId={sentence.entityId}
                             entityLabel={`sentence ${sentence.sentenceKey}`}
                             status={sentence.status}
-<<<<<<< HEAD
-                            onBeforeGenerate={async () => {
-                                const result = await resyncSentenceWordsAction(sentence.id);
-                                if (!result.success) {
-                                    throw new Error(result.error);
-                                }
-=======
                             onGenerate={async () => {
                                 const result = await resyncSentenceWordsAction(sentence.id);
                                 if (!result.success) throw new Error(result.error);
->>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
                             }}
                         />
                     )}
