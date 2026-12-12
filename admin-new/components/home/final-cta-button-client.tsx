@@ -16,7 +16,7 @@ export function FinalCtaButtonClient({
   return (
     <Link
       href={isLoggedIn ? "/courses" : "/register"}
-      className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-white px-6 text-sm font-medium text-primary-dark transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-base"
+      className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-white px-6 text-sm font-medium text-primary-dark transition-colors hover:bg-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-auto sm:text-base"
     >
       <span>{isLoggedIn ? "Continue learning" : "Start learning free"}</span>
       <ArrowRight className="h-4 w-4" aria-hidden="true" />

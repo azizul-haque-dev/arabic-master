@@ -22,9 +22,9 @@ const iconMap = {
 
 export function SituationsSection() {
   return (
-    <section className="bg-surface-container-low py-16 sm:py-20">
+    <section className="bg-surface-container-low py-10 sm:py-20">
       <div className="mx-auto max-w-container-max px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
+        <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
           <span className="inline-flex items-center rounded-md bg-primary-light px-2.5 py-1 text-sm font-medium text-primary-dark">
             Everyday Arabic
           </span>
@@ -36,7 +36,7 @@ export function SituationsSection() {
           </p>
         </div>
 
-        <div className="mb-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-8 grid gap-4 sm:mb-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {situations.map((situation) => (
             <SituationCard key={situation.id} situation={situation} />
           ))}
@@ -60,7 +60,7 @@ function SituationCard({ situation }: { situation: Situation }) {
   const Icon = iconMap[situation.icon];
 
   return (
-    <article className="flex h-full flex-col rounded-xl border border-border bg-white p-5 transition-colors hover:bg-background-soft sm:p-6">
+    <article className="flex h-full flex-col rounded-xl border border-border bg-white p-4 transition-colors hover:bg-background-soft sm:p-6">
       <div className="mb-4">
         <span className="inline-flex size-11 items-center justify-center rounded-xl bg-primary-light text-primary-dark ring-1 ring-inset ring-primary-light/20">
           <Icon className="size-5" aria-hidden="true" />

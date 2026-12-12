@@ -48,9 +48,9 @@ const MODULES = [
 
 export function LearningModulesSection() {
   return (
-    <section className="bg-background py-14 sm:py-16">
+    <section className="bg-background py-10 sm:py-16">
       <div className="mx-auto max-w-container-max px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-10 max-w-2xl text-center">
+        <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-10">
           <div className="inline-flex items-center gap-3 text-sm font-medium text-text-secondary">
             <span className="h-px w-6 bg-primary/40" aria-hidden="true" />
             <span>Study Arabic</span>
@@ -59,7 +59,7 @@ export function LearningModulesSection() {
           <h2 className="mt-2 font-heading text-2xl font-bold tracking-tight text-text sm:text-3xl">
             Choose what to study
           </h2>
-          <p className="mt-2.5 text-base text-text-secondary">
+          <p className="mt-2.5 text-[0.9375rem] leading-7 text-text-secondary sm:text-base">
             Start with words or sentences, practice a conversation, or follow a course.
           </p>
         </div>
@@ -71,7 +71,7 @@ export function LearningModulesSection() {
               <Link
                 key={mod.title}
                 href={mod.href}
-                className="group flex flex-col justify-between rounded-xl border border-border bg-white p-5 transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="group flex flex-col justify-between rounded-xl border border-border bg-white p-4 transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-5"
               >
                 <div>
                   <span

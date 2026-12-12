@@ -33,9 +33,9 @@ const footerSections = [
 export function Footer() {
   return (
     <footer className="mt-6 w-full border-t border-border bg-white">
-      <div className="mx-auto max-w-container-max px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
-          <div className="space-y-3">
+      <div className="mx-auto max-w-container-max px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4">
+          <div className="col-span-2 space-y-3 md:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2.5">
               <span
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-light text-primary"
@@ -78,12 +78,12 @@ export function Footer() {
               <h3 className="mb-3 text-sm font-medium text-text">
                 {column.title}
               </h3>
-              <ul className="space-y-2.5">
+              <ul className="space-y-1">
                 {column.links.map((link) => (
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="text-sm text-text-secondary transition-colors hover:text-primary"
+                      className="inline-flex min-h-11 items-center py-2 text-sm text-text-secondary transition-colors hover:text-primary"
                     >
                       {link.label}
                     </Link>

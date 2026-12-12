@@ -13,19 +13,31 @@ export function EntityAudioGenerateButton({
   entityId,
   entityLabel,
   status,
+<<<<<<< HEAD
   onBeforeGenerate,
+=======
+  onGenerate,
+>>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
 }: {
   entityId: string;
   entityLabel: string;
   status: ContentStatus;
+<<<<<<< HEAD
   onBeforeGenerate?: () => Promise<void>;
+=======
+  onGenerate?: () => Promise<void>;
+>>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
 }) {
   const { role } = useRole();
   const permission = checkAudioPermission(role, status);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<"generated" | "exists" | null>(null);
   const [error, setError] = useState<string | null>(null);
+<<<<<<< HEAD
   const [linkWarning, setLinkWarning] = useState<string | null>(null);
+=======
+  const [linkError, setLinkError] = useState<string | null>(null);
+>>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
   const [linkQueued, setLinkQueued] = useState(false);
 
   async function handleGenerate() {
@@ -33,6 +45,7 @@ export function EntityAudioGenerateButton({
 
     setIsGenerating(true);
     setError(null);
+<<<<<<< HEAD
     setLinkWarning(null);
     setLinkQueued(false);
     try {
@@ -49,24 +62,52 @@ export function EntityAudioGenerateButton({
         }
       }
 
+=======
+    setLinkError(null);
+    setLinkQueued(false);
+
+    const generateAudio = async (): Promise<"generated" | "exists"> => {
+>>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
       const audios = await listEntityAudios(entityId);
       if (audios.some((audio) => audio.variant === "DEFAULT")) {
-        setResult("exists");
-        return;
+        return "exists";
       }
 
       await generateEntityAudio(entityId, {
         variant: "DEFAULT",
         regenerate: false,
       });
-      setResult("generated");
-    } catch (cause) {
+      return "generated";
+    };
+
+    const [audioResult, linkResult] = await Promise.allSettled([
+      generateAudio(),
+      onGenerate ? Promise.resolve().then(onGenerate) : Promise.resolve(),
+    ]);
+
+    if (audioResult.status === "fulfilled") {
+      setResult(audioResult.value);
+    } else {
       setError(
-        cause instanceof Error ? cause.message : "Unable to generate entity audio.",
+        audioResult.reason instanceof Error
+          ? audioResult.reason.message
+          : "Unable to generate entity audio.",
       );
-    } finally {
-      setIsGenerating(false);
     }
+
+    if (onGenerate) {
+      if (linkResult.status === "fulfilled") {
+        setLinkQueued(true);
+      } else {
+        setLinkError(
+          linkResult.reason instanceof Error
+            ? linkResult.reason.message
+            : "Unable to queue sentence word linking.",
+        );
+      }
+    }
+
+    setIsGenerating(false);
   }
 
   const linkWarningMessage = linkWarning
@@ -74,7 +115,9 @@ export function EntityAudioGenerateButton({
     : null;
 
   const label = isGenerating
-    ? `Generating audio for ${entityLabel}`
+    ? onGenerate
+      ? `Generating audio and linking sentence words for ${entityLabel}`
+      : `Generating audio for ${entityLabel}`
     : result === "generated"
       ? `Audio generated and uploaded for ${entityLabel}`
       : result === "exists"
@@ -95,6 +138,7 @@ export function EntityAudioGenerateButton({
           entityId={entityId}
           entityLabel={entityLabel}
         />
+<<<<<<< HEAD
         {linkWarningMessage ? (
           <span
             title={linkWarningMessage}
@@ -112,6 +156,20 @@ export function EntityAudioGenerateButton({
           aria-live="polite"
         >
           {linkWarningMessage ?? completedLabel}
+=======
+        {linkQueued ? (
+          <span className="sr-only" role="status" aria-live="polite">
+            Word linking queued for {entityLabel}
+          </span>
+        ) : null}
+        {linkError ? (
+          <span className="sr-only" role="alert">
+            {linkError}
+          </span>
+        ) : null}
+        <span className="sr-only" role="status" aria-live="polite">
+          {label}
+>>>>>>> 78c449e8b5690cacda6994da497356066db65cf1
         </span>
       </div>
     );
@@ -153,6 +211,16 @@ export function EntityAudioGenerateButton({
           {[linkWarningMessage, error, !error && !linkWarningMessage ? completedLabel : null]
             .filter(Boolean)
             .join(" ")}
+        </span>
+      ) : null}
+      {linkQueued ? (
+        <span className="sr-only" role="status" aria-live="polite">
+          Word linking queued for {entityLabel}
+        </span>
+      ) : null}
+      {linkError ? (
+        <span className="sr-only" role="alert">
+          {linkError}
         </span>
       ) : null}
     </div>

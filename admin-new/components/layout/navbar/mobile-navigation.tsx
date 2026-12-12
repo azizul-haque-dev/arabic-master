@@ -89,7 +89,7 @@ export function MobileNavigation({ user, overview }: MobileNavigationProps) {
         aria-controls="mobile-nav-panel"
         onClick={() => setOpen((previous) => !previous)}
         className={cn(
-          "flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          "flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
           open
             ? "border-primary/20 bg-primary-light text-primary-dark"
             : "border-border bg-white text-text-secondary hover:bg-neutral-bg",

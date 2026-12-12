@@ -10,8 +10,8 @@ async function FinalCtaButtonSlot() {
 
 export function FinalCTASection() {
   return (
-    <section className="mx-auto max-w-container-max px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-      <div className="relative overflow-hidden rounded-2xl bg-primary-dark px-6 py-8 text-white sm:px-10 sm:py-10">
+    <section className="mx-auto max-w-container-max px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
+      <div className="relative overflow-hidden rounded-2xl bg-primary-dark px-5 py-6 text-white sm:px-10 sm:py-10">
         <div className="relative z-10 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
           <div className="flex items-center gap-4">
             <span
