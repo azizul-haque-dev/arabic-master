@@ -13,7 +13,7 @@ import type {
   ConversationMetaFormValues,
   ConversationTurn,
 } from "@/lib/types/content";
-import { ChevronRight, Eye, Pencil, XCircle } from "lucide-react";
+import { ChevronRight, Eye, ExternalLink, Pencil, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -202,9 +202,19 @@ export function ConversationDetailView({
                   key={turn.id}
                   className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3.5"
                 >
-                  <p className="text-xs font-semibold text-[var(--color-secondary)]">
-                    {turn.speaker}
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[var(--color-secondary)]">
+                      {turn.speaker}
+                    </p>
+                    <Link
+                      href={`/admin/sentences/${turn.sentenceId}`}
+                      aria-label={`View sentence details${sentence.sentenceKey ? ` for ${sentence.sentenceKey}` : ""}`}
+                      title="View sentence details"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-neutral-bg)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+                    >
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                  </div>
                   <p
                     dir="rtl"
                     lang="ar"

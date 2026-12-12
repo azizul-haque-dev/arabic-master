@@ -3,8 +3,15 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, XCircle, Copy, Plus } from "lucide-react";
+import { ChevronRight, XCircle, Copy, Plus, List } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { ContentActionBar } from "@/components/shared/content-action-bar";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
@@ -26,11 +33,15 @@ import {
   updateLessonAction,
   updateLessonStatusAction,
 } from "@/actions/content/lesson-actions";
-import { createConversationAction } from "@/actions/content/conversation-actions";
+import {
+  createConversationAction,
+  getConversationAction,
+} from "@/actions/content/conversation-actions";
 import type {
   ContentStatus,
   Conversation,
   ConversationMetaFormValues,
+  ConversationTurn,
   Lesson,
   LessonContentItem,
   LessonContentType,
@@ -481,19 +492,25 @@ export function LessonDetailView({
             renderPreview={(contentId, item) => {
               const preview = item.preview;
               return (
-                <Link
-                  href={`/admin/conversations/${contentId}`}
-                  className="flex items-center gap-3 hover:underline"
-                >
-                  <p className="font-medium text-[var(--color-text)]">
-                    {preview?.title || "Conversation"}
-                  </p>
-                  {preview?.key ? (
-                    <span className="text-xs text-[var(--color-text-muted)]">
-                      {preview.key}
-                    </span>
-                  ) : null}
-                </Link>
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                  <Link
+                    href={`/admin/conversations/${contentId}`}
+                    className="flex min-w-0 items-center gap-3 hover:underline"
+                  >
+                    <p className="truncate font-medium text-[var(--color-text)]">
+                      {preview?.title || "Conversation"}
+                    </p>
+                    {preview?.key ? (
+                      <span className="shrink-0 text-xs text-[var(--color-text-muted)]">
+                        {preview.key}
+                      </span>
+                    ) : null}
+                  </Link>
+                  <ConversationSentenceLinks
+                    conversationId={contentId}
+                    conversationTitle={preview?.title || "Conversation"}
+                  />
+                </div>
               );
             }}
             onAdd={(id) => handleAddItem("CONVERSATION", id)}
@@ -618,6 +635,114 @@ export function LessonDetailView({
         }}
       />
     </div>
+  );
+}
+
+function ConversationSentenceLinks({
+  conversationId,
+  conversationTitle,
+}: {
+  conversationId: string;
+  conversationTitle: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [turns, setTurns] = useState<ConversationTurn[]>([]);
+
+  async function loadSentences() {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await getConversationAction(conversationId);
+      if (!result.success) {
+        setError(result.error);
+        return;
+      }
+      setTurns(result.data.turns);
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Unable to load conversation sentences.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={`View sentences in ${conversationTitle}`}
+        title="View conversation sentences"
+        disabled={isLoading}
+        onClick={() => {
+          setOpen(true);
+          void loadSentences();
+        }}
+      >
+        <List className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sentences in {conversationTitle}</DialogTitle>
+            <DialogDescription>
+              Select a sentence to open its details.
+            </DialogDescription>
+          </DialogHeader>
+          {isLoading ? (
+            <p className="py-6 text-center text-sm text-[var(--color-text-muted)]">
+              Loading sentences…
+            </p>
+          ) : error ? (
+            <div className="flex flex-col gap-3">
+              <p role="alert" className="text-sm text-[var(--color-error-text)]">
+                {error}
+              </p>
+              <Button type="button" variant="secondary" onClick={() => void loadSentences()}>
+                Try again
+              </Button>
+            </div>
+          ) : turns.length > 0 ? (
+            <ol className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+              {turns.map((turn) => (
+                <li key={turn.id}>
+                  <Link
+                    href={`/admin/sentences/${turn.sentenceId}`}
+                    className="block rounded-[var(--radius-default)] border border-[var(--color-border)] p-3 transition-colors hover:border-[var(--color-border-strong)] hover:bg-[var(--color-neutral-bg)]"
+                  >
+                    <span className="text-xs font-medium text-[var(--color-text-muted)]">
+                      {turn.speaker}
+                    </span>
+                    <span
+                      dir="rtl"
+                      lang="ar"
+                      className="mt-1 block font-[var(--font-arabic)] text-lg text-[var(--color-text)]"
+                    >
+                      {turn.sentence?.arabicText || turn.sentence?.sentenceKey || turn.sentenceId}
+                    </span>
+                    {turn.sentence?.meaningEnglish ? (
+                      <span className="mt-1 block text-xs text-[var(--color-text-secondary)]">
+                        {turn.sentence.meaningEnglish}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="py-6 text-center text-sm text-[var(--color-text-muted)]">
+              This conversation has no sentences yet.
+            </p>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
