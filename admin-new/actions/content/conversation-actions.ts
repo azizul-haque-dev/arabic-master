@@ -9,13 +9,19 @@ import type {
   Conversation,
   ConversationMetaFormValues,
   ConversationTurn,
+  ConversationTopic,
 } from "@/lib/types/content";
 import { z } from "zod";
 
 const conversationMetaSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  topic: z.string().trim().min(1).max(100),
-  category: z.string().trim().min(1),
+  topic: z.string().trim().min(1).max(100).optional(),
+  topicId: z.string().trim().min(1).optional(),
+});
+const conversationImportSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  topicId: z.string().trim().min(1),
+  dialogue: z.string().trim().min(1).max(20000),
 });
 const conversationTurnsSchema = z.array(
   z.object({
@@ -59,6 +65,14 @@ function normalizeConversationTurn(value: unknown): ConversationTurn {
           arabicText: typeof value.arabicText === "string" ? value.arabicText : "",
           meaningEnglish: typeof sentence.meaningEn === "string" ? sentence.meaningEn : "",
           meaningBangla: typeof sentence.meaningBn === "string" ? sentence.meaningBn : "",
+          pronunciationEnglish:
+            typeof sentence.pronunciationEn === "string"
+              ? sentence.pronunciationEn
+              : "",
+          pronunciationBangla:
+            typeof sentence.pronunciationBn === "string"
+              ? sentence.pronunciationBn
+              : "",
         }
       : null,
   };
@@ -71,7 +85,6 @@ function normalizeConversation(value: unknown): Conversation {
     typeof value.conversationKey !== "string" ||
     typeof value.title !== "string" ||
     typeof value.topic !== "string" ||
-    typeof value.category !== "string" ||
     typeof value.createdAt !== "string" ||
     typeof value.updatedAt !== "string" ||
     !Array.isArray(value.turns)
@@ -87,7 +100,13 @@ function normalizeConversation(value: unknown): Conversation {
     conversationKey: value.conversationKey,
     title: value.title,
     topic: value.topic,
-    category: value.category,
+    topicId: typeof value.topicId === "string" ? value.topicId : undefined,
+    topicName:
+      isRecord(value.topicCatalog) && typeof value.topicCatalog.name === "string"
+        ? value.topicCatalog.name
+        : typeof value.topicName === "string"
+          ? value.topicName
+          : undefined,
     turns: value.turns.map(normalizeConversationTurn),
     status,
     rejectionReason: typeof value.rejectionReason === "string" ? value.rejectionReason : undefined,
@@ -326,6 +345,116 @@ export async function deleteConversationAction(
       success: false,
       code: "SERVER_ERROR",
       error: "Unable to delete conversation.",
+    };
+  }
+}
+
+export async function listConversationTopicsAction(
+  search?: string,
+): Promise<ContentActionResult<ConversationTopic[]>> {
+  const authorization = await requireContentAdmin();
+  if (!authorization.success) return authorization;
+  const params = new URLSearchParams();
+  if (search?.trim()) params.set("search", search.trim());
+  try {
+    const response = await callBackend(
+      `/conversations/topics${params.size ? `?${params.toString()}` : ""}`,
+    );
+    if (!response.success) return response;
+    if (!Array.isArray(response.data)) throw new Error("Invalid topics response.");
+    return {
+      success: true,
+      data: response.data.map((item: unknown) => {
+        if (
+          !isRecord(item) ||
+          typeof item.id !== "string" ||
+          typeof item.topicKey !== "string" ||
+          typeof item.name !== "string"
+        ) throw new Error("Invalid topic record.");
+        return {
+          id: item.id,
+          topicKey: item.topicKey,
+          name: item.name,
+          createdAt: typeof item.createdAt === "string" ? item.createdAt : "",
+          updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : "",
+        };
+      }),
+    };
+  } catch (error) {
+    console.error("[listConversationTopicsAction] Failed:", error);
+    return { success: false, code: "SERVER_ERROR", error: "Unable to load topics." };
+  }
+}
+
+export async function createConversationTopicAction(
+  nameInput: unknown,
+): Promise<ContentActionResult<ConversationTopic>> {
+  const authorization = await requireContentAdmin();
+  if (!authorization.success) return authorization;
+  const parsed = z.object({ name: z.string().trim().min(1).max(100) }).safeParse(
+    typeof nameInput === "string" ? { name: nameInput } : nameInput,
+  );
+  if (!parsed.success) return validationFailure(parsed.error.issues);
+  try {
+    const response = await callBackend("/conversations/topics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed.data),
+    });
+    if (!response.success) return response;
+    if (
+      !isRecord(response.data) ||
+      typeof response.data.id !== "string" ||
+      typeof response.data.topicKey !== "string" ||
+      typeof response.data.name !== "string"
+    ) throw new Error("Invalid topic response.");
+    return {
+      success: true,
+      data: {
+        id: response.data.id,
+        topicKey: response.data.topicKey,
+        name: response.data.name,
+        createdAt: typeof response.data.createdAt === "string" ? response.data.createdAt : "",
+        updatedAt: typeof response.data.updatedAt === "string" ? response.data.updatedAt : "",
+      },
+    };
+  } catch (error) {
+    console.error("[createConversationTopicAction] Failed:", error);
+    return { success: false, code: "SERVER_ERROR", error: "Unable to create topic." };
+  }
+}
+
+export async function importConversationDialogueAction(
+  input: unknown,
+): Promise<ContentActionResult<Conversation>> {
+  const authorization = await requireContentAdmin();
+  if (!authorization.success) return authorization;
+  const parsed = conversationImportSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      code: "VALIDATION_ERROR",
+      error: parsed.error.issues[0]?.message ?? "Invalid conversation dialogue.",
+    };
+  }
+  try {
+    const response = await callBackend("/conversations/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed.data),
+    });
+    if (!response.success) return response;
+    const conversation = normalizeConversation(response.data);
+    revalidatePath("/admin/conversations");
+    revalidatePath(`/admin/conversations/${encodeURIComponent(conversation.id)}`);
+    updateTag("conversations");
+    return { success: true, data: conversation };
+  } catch (error) {
+    console.error("[importConversationDialogueAction] Failed:", error);
+    return {
+      success: false,
+      code: "SERVER_ERROR",
+      error: "Unable to import conversation.",
     };
   }
 }

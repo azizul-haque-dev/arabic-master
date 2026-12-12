@@ -13,23 +13,42 @@ export function EntityAudioGenerateButton({
   entityId,
   entityLabel,
   status,
+  onBeforeGenerate,
 }: {
   entityId: string;
   entityLabel: string;
   status: ContentStatus;
+  onBeforeGenerate?: () => Promise<void>;
 }) {
   const { role } = useRole();
   const permission = checkAudioPermission(role, status);
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<"generated" | "exists" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [linkWarning, setLinkWarning] = useState<string | null>(null);
+  const [linkQueued, setLinkQueued] = useState(false);
 
   async function handleGenerate() {
     if (!permission.canEdit || isGenerating || result) return;
 
     setIsGenerating(true);
     setError(null);
+    setLinkWarning(null);
+    setLinkQueued(false);
     try {
+      if (onBeforeGenerate) {
+        try {
+          await onBeforeGenerate();
+          setLinkQueued(true);
+        } catch (cause) {
+          setLinkWarning(
+            cause instanceof Error
+              ? cause.message
+              : "Unable to queue word linking.",
+          );
+        }
+      }
+
       const audios = await listEntityAudios(entityId);
       if (audios.some((audio) => audio.variant === "DEFAULT")) {
         setResult("exists");
@@ -50,6 +69,10 @@ export function EntityAudioGenerateButton({
     }
   }
 
+  const linkWarningMessage = linkWarning
+    ? `Unable to queue word linking: ${linkWarning}. Audio generation was not blocked.`
+    : null;
+
   const label = isGenerating
     ? `Generating audio for ${entityLabel}`
     : result === "generated"
@@ -61,23 +84,44 @@ export function EntityAudioGenerateButton({
           : permission.canEdit
             ? `Generate DEFAULT audio for ${entityLabel}`
             : permission.disabledReason ?? `Cannot generate audio for ${entityLabel}`;
+  const completedLabel = linkQueued
+    ? `${label}. Word-link resync queued.`
+    : label;
 
   if (result) {
     return (
-      <div>
+      <div className="flex items-center gap-1">
         <EntityAudioPlayButton
           entityId={entityId}
           entityLabel={entityLabel}
         />
-        <span className="sr-only" role="status" aria-live="polite">
-          {label}
+        {linkWarningMessage ? (
+          <span
+            title={linkWarningMessage}
+            aria-hidden="true"
+          >
+            <AlertCircle
+              className="h-4 w-4 text-error-text"
+              aria-hidden="true"
+            />
+          </span>
+        ) : null}
+        <span
+          className="sr-only"
+          role={linkWarningMessage ? "alert" : "status"}
+          aria-live="polite"
+        >
+          {linkWarningMessage ?? completedLabel}
         </span>
       </div>
     );
   }
 
   return (
-    <div onClick={(event) => event.stopPropagation()}>
+    <div
+      className="flex items-center gap-1"
+      onClick={(event) => event.stopPropagation()}
+    >
       <Button
         type="button"
         variant="ghost"
@@ -95,13 +139,20 @@ export function EntityAudioGenerateButton({
           <Volume2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
         )}
       </Button>
-      {result || error ? (
+      {linkWarningMessage ? (
+        <span title={linkWarningMessage} aria-hidden="true">
+          <AlertCircle className="h-4 w-4 text-error-text" />
+        </span>
+      ) : null}
+      {result || error || linkWarningMessage ? (
         <span
           className="sr-only"
-          role={error ? "alert" : "status"}
+          role={error || linkWarningMessage ? "alert" : "status"}
           aria-live="polite"
         >
-          {error ?? label}
+          {[linkWarningMessage, error, !error && !linkWarningMessage ? completedLabel : null]
+            .filter(Boolean)
+            .join(" ")}
         </span>
       ) : null}
     </div>

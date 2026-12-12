@@ -8,6 +8,7 @@ import {
   inArray,
   ne,
   or,
+  getTableColumns,
   type SQL,
 } from 'drizzle-orm';
 import { escapeLike } from '../../common/utils/escape-like.util.js';
@@ -21,13 +22,14 @@ export const ConversationRepository = {
   async list(q: ListConversationQuery, ex: Executor = db) {
     const c: SQL[] = [];
     if (q.status) c.push(eq(schema.conversation.status, q.status));
-    if (q.category) c.push(eq(schema.conversation.category, q.category));
+    if (q.topicId) c.push(eq(schema.conversation.topicId, q.topicId));
     if (q.search?.trim()) {
       const p = `%${escapeLike(q.search.trim())}%`;
       c.push(
         or(
           ilike(schema.conversation.title, p),
           ilike(schema.conversation.topic, p),
+          ilike(schema.conversationTopic.name, p),
           ilike(schema.conversation.conversationKey, p),
         )!,
       );
@@ -37,8 +39,15 @@ export const ConversationRepository = {
     const [totalRows, items] = await Promise.all([
       ex.select({ total: count() }).from(schema.conversation).where(where),
       ex
-        .select()
+        .select({
+          ...getTableColumns(schema.conversation),
+          topicName: schema.conversationTopic.name,
+        })
         .from(schema.conversation)
+        .leftJoin(
+          schema.conversationTopic,
+          eq(schema.conversationTopic.id, schema.conversation.topicId),
+        )
         .where(where)
         .orderBy(
           desc(schema.conversation.createdAt),
@@ -97,6 +106,8 @@ export const ConversationRepository = {
           sentenceKey: schema.sentence.sentenceKey,
           meaningEn: schema.sentence.meaningEn,
           meaningBn: schema.sentence.meaningBn,
+          pronunciationEn: schema.sentence.pronunciationEn,
+          pronunciationBn: schema.sentence.pronunciationBn,
           status: schema.sentence.status,
         },
         arabicText: schema.arabicEntity.arabicText,

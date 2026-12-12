@@ -165,6 +165,22 @@ export const sentence = pgTable(
     index('Sentence_category_idx').on(table.category),
   ],
 );
+export const conversationTopic = pgTable(
+  'ConversationTopic',
+  {
+    id: text('id').primaryKey(),
+    topicKey: text('topicKey').notNull().unique(),
+    name: text('name').notNull(),
+    createdById: text('createdById'),
+    createdAt: timestamp('createdAt').defaultNow().notNull(),
+    updatedAt: timestamp('updatedAt').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('ConversationTopic_name_key').on(table.name),
+    index('ConversationTopic_createdAt_idx').on(table.createdAt),
+  ],
+);
+
 export const conversation = pgTable(
   'Conversation',
   {
@@ -172,7 +188,7 @@ export const conversation = pgTable(
     conversationKey: text('conversationKey').notNull().unique(),
     title: text('title').notNull(),
     topic: text('topic').notNull(),
-    category: text('category').notNull(),
+    topicId: text('topicId'),
     status: contentStatusEnum('status').default('DRAFT').notNull(),
     rejectionReason: text('rejectionReason'),
     createdById: text('createdById'),

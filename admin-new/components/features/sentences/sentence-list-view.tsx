@@ -24,6 +24,7 @@ import {
     deleteSentenceAction,
     getSentenceAction,
     listSentencesAction,
+    resyncSentenceWordsAction,
     type SentenceBatchResult,
 } from "@/actions/content/sentence-actions";
 import { buildSentenceCreatePayload } from "@/lib/sentences/api";
@@ -370,6 +371,12 @@ export function SentenceListView({
                             entityId={sentence.entityId}
                             entityLabel={`sentence ${sentence.sentenceKey}`}
                             status={sentence.status}
+                            onBeforeGenerate={async () => {
+                                const result = await resyncSentenceWordsAction(sentence.id);
+                                if (!result.success) {
+                                    throw new Error(result.error);
+                                }
+                            }}
                         />
                     )}
                     {role === "ADMIN" ? (

@@ -35,7 +35,7 @@ describe('AI dialect prompts', () => {
     expect(userMessage.content).toContain('Arabic word or expression: كتاب');
   });
 
-  it('generates only Bangla pronunciation and maps س and ص to ছ', () => {
+  it('generates only Bangla pronunciation using spoken Jeddah/Makkah Hijazi', () => {
     const [systemMessage, userMessage] =
       createBanglaPronunciationPrompt('صباح الخير');
 
@@ -44,9 +44,20 @@ describe('AI dialect prompts', () => {
       'Write the pronunciation using Bangla script only.',
     );
     expect(systemMessage.content).toContain(
-      'Whenever representing Arabic س or ص in Bangla pronunciation, always write ছ.',
+      'Target everyday spoken Hijazi Arabic as commonly heard in Jeddah and Makkah.',
     );
-    expect(systemMessage.content).toContain('Return only the pronunciation field.');
+    expect(systemMessage.content).toContain(
+      'Use phonetic or IPA reasoning internally as a consistency check, but do not output IPA.',
+    );
+    expect(systemMessage.content).toContain(
+      'use the common, best-supported Hijazi form',
+    );
+    expect(systemMessage.content).toContain(
+      'claim native-speaker or reference verification.',
+    );
+    expect(systemMessage.content).toContain(
+      'Return only the pronunciation field.',
+    );
   });
 
   it('transliterates already-feminine Arabic and reserves fallback for neutral expressions', () => {
@@ -109,32 +120,43 @@ describe('AI dialect prompts', () => {
     expect(systemMessage.content).toContain('English pronunciation and explanations in English');
   });
 
-  it('uses ছ for س and ص in Bangla pronunciation', () => {
+  it('uses natural sound-based Bangla pronunciation instead of fixed letter mappings', () => {
     const [systemMessage] = createSaudiTeacherPrompt('مرحبا');
 
     expect(systemMessage.content).toContain(
-      'When representing the Arabic letters س or ص in Bangla pronunciation, always use the Bangla letter ছ.',
+      'represent /s/ with স rather than ছ',
+    );
+    expect(systemMessage.content).toContain(
+      'Hijazi realization of ق from the word and context instead of automatically mapping every ق to গ.',
+    );
+    expect(systemMessage.content).not.toContain(
+      'always use the Bangla letter ছ',
     );
   });
 
-  it('uses গ and g for ق across all generated pronunciation prompts', () => {
+  it('applies the same cautious Hijazi phonetic guidance to pronunciation prompts', () => {
     const prompts = [
       createSaudiTeacherPrompt('قمر')[0].content,
       createBanglaPronunciationPrompt('قمر')[0].content,
-      createUsageContextPrompt({
-        itemType: 'word',
+      createFeminineFormPrompt({
         arabicText: 'قمر',
-        meaningEn: 'Moon',
+        meaningEn: 'moon',
         meaningBn: 'চাঁদ',
       })[0].content,
     ];
 
     for (const prompt of prompts) {
       expect(prompt).toContain(
-        'For Arabic ق, write গ in Bangla-script pronunciation and g in English/Latin pronunciation.',
+        'Target everyday spoken Hijazi Arabic as commonly heard in Jeddah and Makkah.',
       );
       expect(prompt).toContain(
-        'in every pronunciation field and in pronunciation examples embedded in usage explanations, including feminine forms.',
+        'Use phonetic or IPA reasoning internally as a consistency check, but do not output IPA.',
+      );
+      expect(prompt).toContain(
+        'Hijazi realization of ق from the word and context instead of automatically mapping every ق to গ.',
+      );
+      expect(prompt).not.toContain(
+        'For Arabic ق, write গ in Bangla-script pronunciation',
       );
     }
   });

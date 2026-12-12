@@ -225,6 +225,8 @@ export interface ConversationTurn {
     arabicText?: string;
     meaningEnglish?: string;
     meaningBangla?: string;
+    pronunciationEnglish?: string;
+    pronunciationBangla?: string;
   } | null;
 }
 
@@ -233,7 +235,8 @@ export interface Conversation {
   conversationKey: string; // e.g. "CNV-3012"
   title: string;
   topic: string;
-  category: string;
+  topicId?: string;
+  topicName?: string;
   turns: ConversationTurn[];
   turnCount?: number;
   lessonName?: string;
@@ -247,7 +250,21 @@ export interface Conversation {
 export interface ConversationMetaFormValues {
   title: string;
   topic: string;
-  category: string;
+  topicId?: string;
+}
+
+export interface ConversationTopic {
+  id: string;
+  topicKey: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConversationImportValues {
+  title: string;
+  topicId: string;
+  dialogue: string;
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -76,6 +76,7 @@ export function SentenceWordLinker({
   const [isResyncing, setIsResyncing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const autoResyncAttemptedSentenceIds = useRef(new Set<string>());
 
   const linkedWords = sentence.linkedWords ?? [];
   const sentenceTokens = extractSentenceTokens(sentence.arabicText);
@@ -126,6 +127,10 @@ export function SentenceWordLinker({
     );
   }
 
+  const hasUnlinkedSentenceToken = sentenceTokens.some(
+    (token, index) => !findLinkedWordForToken(token, index + 1),
+  );
+
   const linkedWordIdsInSentence = new Set(
     sentenceTokens
       .map((token, index) => findLinkedWordForToken(token, index + 1)?.wordId)
@@ -135,7 +140,7 @@ export function SentenceWordLinker({
     (item) => !linkedWordIdsInSentence.has(item.wordId),
   );
 
-  function pollSentenceForNewWordMeaning() {
+  const pollSentenceForNewWordMeaning = useCallback(() => {
     let attempts = 0;
     const interval = setInterval(async () => {
       attempts += 1;
@@ -163,7 +168,7 @@ export function SentenceWordLinker({
         }
       }
     }, 2000);
-  }
+  }, [onSentenceUpdated, router, sentence.arabicText, sentence.id]);
 
   async function handleLinkSentenceToken(token: string, position: number) {
     const tokenKey = `${position}:${token}`;
@@ -353,8 +358,9 @@ export function SentenceWordLinker({
     }
   }
 
-  async function handleResyncWords() {
+  const handleResyncWords = useCallback(async () => {
     if (isResyncing) return;
+    autoResyncAttemptedSentenceIds.current.add(sentence.id);
     setIsResyncing(true);
     setError(null);
     setMessage(null);
@@ -373,7 +379,28 @@ export function SentenceWordLinker({
     } finally {
       setIsResyncing(false);
     }
-  }
+  }, [isResyncing, pollSentenceForNewWordMeaning, sentence.id]);
+
+  useEffect(() => {
+    if (autoResyncAttemptedSentenceIds.current.has(sentence.id)) return;
+    if (!hasUnlinkedSentenceToken) {
+      autoResyncAttemptedSentenceIds.current.add(sentence.id);
+      return;
+    }
+
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || autoResyncAttemptedSentenceIds.current.has(sentence.id)) {
+        return;
+      }
+      autoResyncAttemptedSentenceIds.current.add(sentence.id);
+      void handleResyncWords();
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [handleResyncWords, hasUnlinkedSentenceToken, sentence.id]);
 
   return (
     <section className="rounded-lg border border-border bg-white p-4 shadow-md">

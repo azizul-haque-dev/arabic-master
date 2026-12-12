@@ -4,6 +4,7 @@ import {
   ConflictError,
   NotFoundError,
 } from '../../common/errors/app-error.js';
+import { DEFAULT_CATEGORY } from '../../common/constants/category.constant.js';
 import { paginated } from '../../common/http/response.js';
 import type { UpdateStatusInput } from '../../common/schemas.js';
 import {
@@ -12,13 +13,26 @@ import {
   resolveStatusChange,
 } from '../../common/utils/content-workflow.util.js';
 import { withTransaction, type Tx } from '../../database/db.js';
-import { ContentStatus } from '../../database/drizzle/enums.js';
 import type { RequestUser } from '../auth/auth.types.js';
+import { isArabicText, normalizeArabicText } from '../../common/utils/normalize-arabic.util.js';
+import {
+  ContentStatus,
+  DifficultyLevel,
+  SentenceType,
+} from '../../database/drizzle/enums.js';
+import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
+import { enqueueMissingEntityAudio } from '../arabic-entities/entity-audio.queue.js';
+import { SentenceRepository } from '../sentence/sentence.repository.js';
+import { sentenceQueue } from '../sentence/sentence.queue.js';
+import { ConversationCatalogRepository } from './conversation-catalog.repository.js';
 import { ConversationRepository } from './conversation.repository.js';
+import * as schema from '../../database/drizzle/schema.js';
 import type {
   CreateConversationInput,
   ListConversationQuery,
   ReplaceTurnsInput,
+  ImportConversationInput,
+  ConversationCatalogItemInput,
   TurnInput,
   UpdateConversationInput,
 } from './conversation.schemas.js';
@@ -45,7 +59,40 @@ async function assertSentencesExist(tx: Tx, turns: TurnInput[]) {
 async function getById(id: string) {
   const conversation = await ConversationRepository.findById(id);
   if (!conversation) throw new NotFoundError('Conversation not found');
-  return { ...conversation, turns: await ConversationRepository.turnsDetailed(id) };
+  const [topic, turns] = await Promise.all([
+    conversation.topicId
+      ? ConversationCatalogRepository.findTopicById(conversation.topicId)
+      : Promise.resolve(null),
+    ConversationRepository.turnsDetailed(id),
+  ]);
+  return {
+    ...conversation,
+    topicCatalog: topic,
+    topic: topic?.name ?? conversation.topic,
+    turns,
+  };
+}
+
+export function parseConversationDialogue(dialogue: string) {
+  const turns: { speaker: string; arabicText: string }[] = [];
+  for (const rawLine of dialogue.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const match = /^([AB])\s*(?:[:\-])\s*(.+)$/.exec(line);
+    if (!match)
+      throw new BadRequestError(
+        `Invalid dialogue line: "${line}". Use "A:" or "B:" before Arabic text.`,
+      );
+    const arabicText = match[2].trim();
+    if (!isArabicText(arabicText))
+      throw new BadRequestError(
+        `Dialogue line must contain Arabic text only: "${line}"`,
+      );
+    turns.push({ speaker: match[1], arabicText });
+  }
+  if (!turns.length)
+    throw new BadRequestError('Dialogue must contain at least one A or B line');
+  return turns;
 }
 
 export const ConversationService = {
@@ -64,6 +111,16 @@ export const ConversationService = {
 
   async create(dto: CreateConversationInput, actor: RequestUser) {
     const { turns = [], ...meta } = dto;
+    let topic = meta.topic;
+    if (meta.topicId) {
+      const catalogTopic = await ConversationCatalogRepository.findTopicById(
+        meta.topicId,
+      );
+      if (!catalogTopic) throw new NotFoundError('Conversation topic not found');
+      topic = catalogTopic.name;
+    }
+    if (!topic?.trim())
+      throw new BadRequestError('A topic or topicId is required');
     const id = await withTransaction(async (tx) => {
       await assertSentencesExist(tx, turns);
       const conversationKey = await ConversationRepository.generateNextConversationKey(tx);
@@ -72,6 +129,7 @@ export const ConversationService = {
           id: randomUUIDv7(),
           conversationKey,
           ...meta,
+          topic,
           status: defaultContentStatus(actor.role),
           createdById: actor.userId,
         },
@@ -88,7 +146,14 @@ export const ConversationService = {
     const conversation = await ConversationRepository.findById(id);
     if (!conversation) throw new NotFoundError('Conversation not found');
     assertEditable(conversation.status, actor.role);
-    return ConversationRepository.update(id, dto);
+    const patch: UpdateConversationInput = { ...dto };
+    if (dto.topicId) {
+      const topic = await ConversationCatalogRepository.findTopicById(dto.topicId);
+      if (!topic) throw new NotFoundError('Conversation topic not found');
+      patch.topic = topic.name;
+    }
+    await ConversationRepository.update(id, patch);
+    return getById(id);
   },
 
   async replaceTurns(id: string, dto: ReplaceTurnsInput, actor: RequestUser) {
@@ -104,6 +169,181 @@ export const ConversationService = {
       await ConversationRepository.update(id, {}, tx); // শুধু updatedAt
     });
     return getById(id);
+  },
+
+  async importDialogue(dto: ImportConversationInput, actor: RequestUser) {
+    const topic = await ConversationCatalogRepository.findTopicById(dto.topicId);
+    if (!topic) throw new NotFoundError('Conversation topic not found');
+
+    const turns = parseConversationDialogue(dto.dialogue);
+
+    const createdId = await withTransaction(async (tx) => {
+      const conversationKey =
+        await ConversationRepository.generateNextConversationKey(tx);
+      const conversation = await ConversationRepository.insert(
+        {
+          id: randomUUIDv7(),
+          conversationKey,
+          title: dto.title,
+          topic: topic.name,
+          topicId: topic.id,
+          status: defaultContentStatus(actor.role),
+          createdById: actor.userId,
+        },
+        tx,
+      );
+
+      const sentenceByNormalizedText = new Map<string, {
+        id: string;
+        entityId: string;
+        needsContent: boolean;
+        arabicText: string;
+      }>();
+      const turnRows: (typeof schema.conversationTurn.$inferInsert)[] = [];
+
+      for (let i = 0; i < turns.length; i++) {
+        const turn = turns[i];
+        const normalizedText = normalizeArabicText(turn.arabicText);
+        let resolved = sentenceByNormalizedText.get(normalizedText);
+
+        if (!resolved) {
+          let entity =
+            await ArabicEntityRepository.findByNormalizedText(normalizedText, tx);
+          if (!entity) {
+            entity = await ArabicEntityRepository.create(
+              {
+                arabicText: turn.arabicText,
+                status: defaultContentStatus(actor.role),
+                createdById: actor.userId,
+              },
+              tx,
+            );
+          }
+
+          let sentence = await SentenceRepository.findByEntityId(entity.id, tx);
+          if (!sentence) {
+            const sentenceKey =
+              await SentenceRepository.generateNextSentenceKey(tx);
+            sentence = await SentenceRepository.insert(
+              {
+                id: randomUUIDv7(),
+                sentenceKey,
+                entityId: entity.id,
+                meaningEn: '',
+                meaningBn: '',
+                whenToUseEn: '',
+                whenToUseBn: '',
+                pronunciationEn: '',
+                pronunciationBn: '',
+                feminineEn: '',
+                feminineBn: '',
+                sentenceType: SentenceType.LONG,
+                difficulty: DifficultyLevel.BEGINNER,
+                category: DEFAULT_CATEGORY,
+                status: defaultContentStatus(actor.role),
+                createdById: actor.userId,
+              },
+              tx,
+            );
+          }
+
+          resolved = {
+            id: sentence.id,
+            entityId: entity.id,
+            needsContent:
+              !sentence.meaningEn?.trim() || !sentence.meaningBn?.trim(),
+            arabicText: turn.arabicText,
+          };
+          sentenceByNormalizedText.set(normalizedText, resolved);
+        }
+
+        turnRows.push({
+          id: randomUUIDv7(),
+          conversationId: conversation.id,
+          order: i + 1,
+          speaker: turn.speaker,
+          sentenceId: resolved.id,
+        });
+      }
+
+      if (turnRows.length)
+        await ConversationRepository.insertTurns(turnRows, tx);
+      return { id: conversation.id, sentences: [...sentenceByNormalizedText.values()] };
+    });
+
+    await Promise.all(
+      createdId.sentences.map(async (sentence) => {
+        if (sentence.needsContent) {
+          const existingJob = await sentenceQueue.getJob(sentence.id);
+          if (!existingJob) {
+            await sentenceQueue.add(
+              'process-sentence',
+              {
+                sentenceId: sentence.id,
+                arabicText: sentence.arabicText,
+                createdById: actor.userId,
+                createdByRole: actor.role,
+                linkWords: true,
+              },
+              { jobId: sentence.id },
+            );
+          } else {
+            const state = await existingJob.getState();
+            if (state === 'failed') {
+              await existingJob.remove();
+              await sentenceQueue.add(
+                'process-sentence',
+                {
+                  sentenceId: sentence.id,
+                  arabicText: sentence.arabicText,
+                  createdById: actor.userId,
+                  createdByRole: actor.role,
+                  linkWords: true,
+                },
+                { jobId: sentence.id },
+              );
+            }
+          }
+        }
+        await enqueueMissingEntityAudio(sentence.entityId);
+      }),
+    );
+
+    return getById(createdId.id);
+  },
+
+  async listTopics(search?: string) {
+    return ConversationCatalogRepository.listTopics(search);
+  },
+
+  async createTopic(dto: ConversationCatalogItemInput, actor: RequestUser) {
+    const existing = await ConversationCatalogRepository.findTopicByName(
+      dto.name,
+    );
+    if (existing) return existing;
+    return withTransaction((tx) =>
+      ConversationCatalogRepository.createTopic(dto.name, actor.userId, tx),
+    );
+  },
+
+  async updateTopic(id: string, dto: ConversationCatalogItemInput) {
+    const existing = await ConversationCatalogRepository.findTopicById(id);
+    if (!existing) throw new NotFoundError('Conversation topic not found');
+    const duplicate = await ConversationCatalogRepository.findTopicByName(dto.name);
+    if (duplicate && duplicate.id !== id)
+      throw new ConflictError('A conversation topic with this name already exists');
+    return ConversationCatalogRepository.updateTopic(id, dto.name);
+  },
+
+  async removeTopic(id: string) {
+    if (!(await ConversationCatalogRepository.findTopicById(id)))
+      throw new NotFoundError('Conversation topic not found');
+    if ((await ConversationCatalogRepository.topicUsageCount(id)) > 0)
+      throw new ConflictError('This topic is used by a conversation');
+    return withTransaction(async (tx) => {
+      await ConversationCatalogRepository.deleteTopic(id, tx);
+      return { deleted: true };
+    });
   },
 
   changeStatus(id: string, dto: UpdateStatusInput, actor: RequestUser) {

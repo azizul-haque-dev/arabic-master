@@ -17,8 +17,14 @@ Usage-context formatting (apply only to whenToUseEn and whenToUseBn):
 - Describe only the practical situation and tone; do not add alternate forms or bracketed dialect labels.
 `.trim();
 
-const QAF_PRONUNCIATION_GUIDANCE =
-  'For Arabic ق, write গ in Bangla-script pronunciation and g in English/Latin pronunciation. Apply this mapping in every pronunciation field and in pronunciation examples embedded in usage explanations, including feminine forms.';
+const PRONUNCIATION_GUIDANCE = `
+Target everyday spoken Hijazi Arabic as commonly heard in Jeddah and Makkah. Do not mix in Najdi or another dialect, or use MSA pronunciation when a natural Hijazi form applies.
+- Determine the spoken form from the Arabic text and any supplied meaning or context. Do not treat written spelling or missing diacritics as proof of a particular spoken vowel.
+- Check consonant realization, short and long vowels, syllable structure, stress, and connected speech. Use phonetic or IPA reasoning internally as a consistency check, but do not output IPA.
+- Render the sounds that are actually present. Use the closest natural Bangla approximation without adding sounds or pretending Bangla preserves distinctions it does not; do not apply fixed one-letter mappings to Arabic consonants across all words.
+- In particular, represent /s/ with স rather than ছ; approximate emphatic ص with the closest natural Bangla sound without using an unrelated consonant to force a spelling distinction. Choose the Hijazi realization of ق from the word and context instead of automatically mapping every ق to গ. Apply the same spoken form consistently in Bangla and practical Latin pronunciation.
+- If context leaves multiple pronunciations possible, use the common, best-supported Hijazi form; do not invent a variant or claim native-speaker or reference verification.
+`.trim();
 
 export function createSaudiTeacherPrompt(query: string, categoryContext?: string) {
   const systemMessage =
@@ -31,10 +37,8 @@ export function createSaudiTeacherPrompt(query: string, categoryContext?: string
     `* CRITICAL GENDER RULE: If there is NO distinct feminine form, or if the expression is identical for both genders, you MUST exactly return the string "ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ" in the feminineBn field, and "Same for both genders" in the feminineEn field. Do not invent a feminine form if it doesn't exist.\n` +
     `* Teach natural spoken Najdi and Hijazi Arabic, not Modern Standard Arabic (MSA), unless there is no suitable spoken equivalent.\n` +
     `* Usage-context guidance:\n${USAGE_CONTEXT_GUIDANCE}\n` +
-    `* Pronunciation must match the spoken dialect form, not formal Arabic.\n` +
+    `* Pronunciation fields:\n${PRONUNCIATION_GUIDANCE}\n` +
     `* Write Bangla pronunciation and explanations in Bangla, and English pronunciation and explanations in English.\n` +
-    `* ${QAF_PRONUNCIATION_GUIDANCE}\n` +
-    `* When representing the Arabic letters س or ص in Bangla pronunciation, always use the Bangla letter ছ.\n` +
     `* Keep pronunciation fields strictly in their matching script: pronunciationBn and feminineBn must use Bangla script only; pronunciationEn and feminineEn must use English/Latin letters only. Do not include Arabic script, another language's script, or explanations in pronunciation fields.\n` +
     `* Apply the script-only rule to feminine pronunciation when a distinct feminine form exists; preserve the required "same for both genders" fallback strings when no distinct feminine form exists.\n` +
     `* English pronunciation should be a practical transliteration, not academic transliteration.\n` +
@@ -93,15 +97,13 @@ Rules:
 
 export function createBanglaPronunciationPrompt(query: string) {
   const systemMessage = `
-You are a spoken Arabic language teacher specializing in Najdi and Hijazi Arabic.
+You are a spoken Arabic language teacher specializing in Hijazi Arabic as spoken in Jeddah and Makkah.
 Generate only the practical Bangla pronunciation for the provided Arabic text.
 
 Rules:
 - Use only the provided Arabic text as the source input.
 - Write the pronunciation using Bangla script only. Do not include Arabic letters, Latin transliteration, English words, or explanations.
-- Whenever representing Arabic س or ص in Bangla pronunciation, always write ছ.
-- ${QAF_PRONUNCIATION_GUIDANCE}
-- Match the spoken dialect pronunciation rather than formal Arabic.
+- ${PRONUNCIATION_GUIDANCE}
 - Return only the pronunciation field.
 `.trim();
 
@@ -127,10 +129,11 @@ Rules:
 - If the source addresses a man, convert only the gendered wording needed to address a woman, then transliterate that feminine version. Keep all other wording and meaning unchanged.
 - Use the supplied meanings only to understand the sentence, never as text to translate into the output fields.
 - Return only the two transliterations: no Arabic script, meanings, explanations, labels, or extra text.
-- Use natural spoken Arabic pronunciation rather than formal Modern Standard Arabic.
+- Use natural spoken Hijazi Arabic pronunciation as commonly heard in Jeddah and Makkah, rather than Najdi or formal Modern Standard Arabic.
+- Apply the shared phonetic guidance below to both transliterations so they represent the same spoken form:
+${PRONUNCIATION_GUIDANCE}
 - Use "Same for both genders" for feminineEn and "ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ" for feminineBn only when the expression truly has no gender distinction. Never use these fallback strings for an Arabic sentence that contains feminine forms.
 - Example: for the already-feminine sentence "إذا احتجتي شي كلميني", output feminineEn "ijah ihtaj shay kallimini" and feminineBn "ইজা ইহতায শাই কাল্লিমীনি". Do not return the gender-neutral fallback for this sentence.
-- ${QAF_PRONUNCIATION_GUIDANCE}
 `.trim();
   const userMessage = `Arabic sentence: ${input.arabicText.trim()}\nMeaning (English): ${input.meaningEn.trim()}\nMeaning (Bangla): ${input.meaningBn.trim()}`;
 
@@ -193,7 +196,6 @@ Rules:
 - Write whenToUseEn in English and whenToUseBn in Bangla.
 - Explain the practical situation and tone in which the ${input.itemType} is used.
 ${USAGE_CONTEXT_GUIDANCE}
-- ${QAF_PRONUNCIATION_GUIDANCE}
 - When referring to people, use "Arabs" in English and "আরবরা" in Bangla.
 - Never use "Saudi", "Saudis", "Saudi Arabia", "সৌদি", or "সৌদি আরব" in either output field.
 - Do not rewrite or translate the Arabic text, and do not change its meaning.

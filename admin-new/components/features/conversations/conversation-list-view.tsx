@@ -55,6 +55,7 @@ export function ConversationListView({
         !needle ||
         c.title.toLowerCase().includes(needle) ||
         c.topic.toLowerCase().includes(needle) ||
+        c.topicName?.toLowerCase().includes(needle) ||
         c.conversationKey.toLowerCase().includes(needle);
       return matchesStatus && matchesSearch;
     });
@@ -96,7 +97,7 @@ export function ConversationListView({
       key: "topic",
       header: "Topic",
       cell: (c) => (
-        <span className="text-[var(--color-text-secondary)]">{c.topic}</span>
+        <span className="text-[var(--color-text-secondary)]">{c.topicName ?? c.topic}</span>
       ),
     },
     {
@@ -236,6 +237,9 @@ export function ConversationListView({
         open={createOpen}
         onOpenChange={setCreateOpen}
         onSave={handleCreate}
+        onImported={async (conversation) => {
+          router.push(`/admin/conversations/${conversation.id}`);
+        }}
       />
 
       <DeleteConfirmationDialog

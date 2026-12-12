@@ -202,7 +202,7 @@ export function ConversationDetailView({
                   key={turn.id}
                   className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-white p-3.5"
                 >
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-secondary)]">
+                  <p className="text-xs font-semibold text-[var(--color-secondary)]">
                     {turn.speaker}
                   </p>
                   <p
@@ -212,9 +212,54 @@ export function ConversationDetailView({
                   >
                     {sentence.arabicText}
                   </p>
-                  <p className="mt-0.5 text-sm text-[var(--color-text-secondary)]">
-                    {sentence.meaningEnglish}
-                  </p>
+                  <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 border-t border-[var(--color-border)] pt-2 text-xs">
+                    {sentence.pronunciationEnglish ? (
+                      <>
+                        <dt className="text-[var(--color-text-muted)]">
+                          Pronunciation
+                        </dt>
+                        <dd className="text-[var(--color-text-secondary)]">
+                          {sentence.pronunciationEnglish}
+                        </dd>
+                      </>
+                    ) : null}
+                    {sentence.pronunciationBangla ? (
+                      <>
+                        <dt lang="bn" className="text-[var(--color-text-muted)]">
+                          উচ্চারণ
+                        </dt>
+                        <dd
+                          lang="bn"
+                          className="text-[var(--color-text-secondary)]"
+                        >
+                          {sentence.pronunciationBangla}
+                        </dd>
+                      </>
+                    ) : null}
+                    {sentence.meaningEnglish ? (
+                      <>
+                        <dt className="text-[var(--color-text-muted)]">
+                          English meaning
+                        </dt>
+                        <dd className="text-[var(--color-text-secondary)]">
+                          {sentence.meaningEnglish}
+                        </dd>
+                      </>
+                    ) : null}
+                    {sentence.meaningBangla ? (
+                      <>
+                        <dt lang="bn" className="text-[var(--color-text-muted)]">
+                          বাংলা অর্থ
+                        </dt>
+                        <dd
+                          lang="bn"
+                          className="text-[var(--color-text-secondary)]"
+                        >
+                          {sentence.meaningBangla}
+                        </dd>
+                      </>
+                    ) : null}
+                  </dl>
                 </div>
               );
             })}
@@ -293,9 +338,9 @@ export function ConversationDetailView({
             </h2>
             <dl className="mt-3 flex flex-col gap-2">
               <div className="flex justify-between">
-                <dt>Category</dt>
+                <dt>Topic / Situation</dt>
                 <dd className="text-[var(--color-text-secondary)]">
-                  {conversation.category}
+                  {conversation.topicName ?? conversation.topic}
                 </dd>
               </div>
               {conversation.lessonName ? (

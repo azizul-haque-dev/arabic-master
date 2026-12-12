@@ -7,6 +7,9 @@ import type {
   ListConversationQuery,
   ReplaceTurnsInput,
   UpdateConversationInput,
+  ImportConversationInput,
+  ConversationCatalogItemInput,
+  ConversationCatalogListQuery,
 } from './conversation.schemas.js';
 import { ConversationService } from './conversation.service.js';
 
@@ -44,6 +47,41 @@ export const ConversationController = {
         req.auth!,
       ),
     ),
+  importDialogue: async (req: Request, res: Response) =>
+    ok(
+      res,
+      await ConversationService.importDialogue(
+        bodyOf<ImportConversationInput>(req),
+        req.auth!,
+      ),
+      201,
+    ),
+  listTopics: async (req: Request, res: Response) =>
+    ok(
+      res,
+      await ConversationService.listTopics(
+        queryOf<ConversationCatalogListQuery>(req).search,
+      ),
+    ),
+  createTopic: async (req: Request, res: Response) =>
+    ok(
+      res,
+      await ConversationService.createTopic(
+        bodyOf<ConversationCatalogItemInput>(req),
+        req.auth!,
+      ),
+      201,
+    ),
+  updateTopic: async (req: Request, res: Response) =>
+    ok(
+      res,
+      await ConversationService.updateTopic(
+        id(req),
+        bodyOf<ConversationCatalogItemInput>(req),
+      ),
+    ),
+  removeTopic: async (req: Request, res: Response) =>
+    ok(res, await ConversationService.removeTopic(id(req))),
   changeStatus: async (req: Request, res: Response) =>
     ok(
       res,

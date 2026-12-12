@@ -16,7 +16,6 @@ export const mockConversations: Conversation[] = [
     conversationKey: "CNV-3012",
     title: "Buying Something at a Shop",
     topic: "Shopping",
-    category: "Shopping",
     turns: [
       {
         id: "t1",
@@ -54,7 +53,6 @@ export const mockConversations: Conversation[] = [
     conversationKey: "CNV-3013",
     title: "Asking for the Bathroom",
     topic: "Restaurant",
-    category: "Restaurant",
     turns: [
       { id: "t5", order: 1, speaker: "Guest", sentenceId: sentence("s5").id },
     ],
@@ -68,7 +66,6 @@ export const mockConversations: Conversation[] = [
     conversationKey: "CNV-3014",
     title: "Haggling Over Price",
     topic: "Shopping",
-    category: "Shopping",
     turns: [
       {
         id: "t6",

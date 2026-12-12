@@ -16,22 +16,22 @@ export const AIResponseSchema = z.object({
   pronunciationBn: z
     .string()
     .describe(
-      'Practical pronunciation spelling in Bangla script only for Bangla speakers; do not include Arabic text or Latin transliteration',
+      'Best-supported pronunciation of everyday Jeddah/Makkah Hijazi Arabic, approximated naturally in Bangla script only; reflect the spoken sounds in context, do not add sounds or use fixed Arabic-letter mappings, and do not include Arabic text or Latin transliteration',
     ),
   pronunciationEn: z
     .string()
     .describe(
-      'Practical pronunciation transliteration using English/Latin letters only; do not include Arabic text or Bangla script',
+      'Practical Latin-letter pronunciation of the same everyday Jeddah/Makkah Hijazi spoken form as pronunciationBn; reflect the spoken sounds in context and do not include Arabic text or Bangla script',
     ),
   feminineBn: z
     .string()
     .describe(
-      'Feminine pronunciation in Bangla script only; do not include Arabic text, Latin transliteration, or explanations. If identical to male, exactly return: ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
+      'Feminine-address pronunciation of the spoken Hijazi form, approximated naturally in Bangla script only; do not add sounds or include Arabic text, Latin transliteration, or explanations. If identical to male, exactly return: ছেলে এবং মেয়ে উভয়ের জন্য একই রূপ',
     ),
   feminineEn: z
     .string()
     .describe(
-      'Feminine pronunciation using English/Latin letters only; do not include Arabic text, Bangla script, or explanations. If identical to male, exactly return: Same for both genders',
+      'Practical Latin-letter pronunciation of the feminine-address spoken Hijazi form; do not include Arabic text, Bangla script, or explanations. If identical to male, exactly return: Same for both genders',
     ),
   whenToUseBn: z
     .string()
@@ -131,7 +131,7 @@ export const AIBanglaPronunciationSchema = z.object({
       message: 'Bangla pronunciation must use Bangla script only',
     })
     .describe(
-      'Practical pronunciation using Bangla script only; represent Arabic س and ص with ছ',
+      'Best-supported everyday Jeddah/Makkah Hijazi pronunciation approximated naturally in Bangla script only; reflect spoken sounds and do not apply fixed mappings from Arabic letters',
     ),
 });
 export type AiBanglaPronunciation = z.infer<

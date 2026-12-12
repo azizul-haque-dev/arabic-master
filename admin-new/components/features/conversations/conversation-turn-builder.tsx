@@ -18,7 +18,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type DragEvent } from "react";
 
 export function ConversationTurnBuilder({
   turns,
@@ -29,6 +29,8 @@ export function ConversationTurnBuilder({
 }) {
   const [addOpen, setAddOpen] = useState(false);
   const [turnToRemove, setTurnToRemove] = useState<ConversationTurn | null>(null);
+  const [draggedTurnId, setDraggedTurnId] = useState<string | null>(null);
+  const [dragOverTurnId, setDragOverTurnId] = useState<string | null>(null);
 
   function renumber(list: ConversationTurn[]) {
     return list.map((t, i) => ({ ...t, order: i + 1 }));
@@ -63,6 +65,36 @@ export function ConversationTurnBuilder({
     onChange(renumber(next));
   }
 
+  function handleDragStart(event: DragEvent<HTMLSpanElement>, turnId: string) {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", turnId);
+    setDraggedTurnId(turnId);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLLIElement>, turnId: string) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setDragOverTurnId(turnId);
+  }
+
+  function handleDrop(event: DragEvent<HTMLLIElement>, targetTurnId: string) {
+    event.preventDefault();
+    const sourceTurnId =
+      event.dataTransfer.getData("text/plain") || draggedTurnId;
+    setDraggedTurnId(null);
+    setDragOverTurnId(null);
+    if (!sourceTurnId || sourceTurnId === targetTurnId) return;
+
+    const sourceIndex = turns.findIndex((turn) => turn.id === sourceTurnId);
+    const targetIndex = turns.findIndex((turn) => turn.id === targetTurnId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+
+    const next = [...turns];
+    const [draggedTurn] = next.splice(sourceIndex, 1);
+    next.splice(targetIndex, 0, draggedTurn);
+    onChange(renumber(next));
+  }
+
   function updateSpeaker(id: string, speaker: string) {
     onChange(turns.map((t) => (t.id === id ? { ...t, speaker } : t)));
   }
@@ -80,13 +112,28 @@ export function ConversationTurnBuilder({
             return (
               <li
                 key={turn.id}
-                className="flex items-start gap-3 rounded-[var(--radius-default)] border border-[var(--color-border)] bg-white p-3.5"
+                onDragOver={(event) => handleDragOver(event, turn.id)}
+                onDrop={(event) => handleDrop(event, turn.id)}
+                className={`flex items-start gap-3 rounded-[var(--radius-default)] border bg-white p-3.5 transition-colors ${
+                  dragOverTurnId === turn.id
+                    ? "border-[var(--color-primary)] bg-[var(--color-primary-light)]/10"
+                    : "border-[var(--color-border)]"
+                } ${draggedTurnId === turn.id ? "opacity-50" : ""}`}
               >
                 <div className="flex flex-col items-center gap-1 pt-1">
-                  <GripVertical
-                    className="h-4 w-4 text-[var(--color-text-muted)]"
-                    aria-hidden="true"
-                  />
+                  <span
+                    draggable
+                    onDragStart={(event) => handleDragStart(event, turn.id)}
+                    onDragEnd={() => {
+                      setDraggedTurnId(null);
+                      setDragOverTurnId(null);
+                    }}
+                    title="Drag to reorder"
+                    aria-label={`Drag to reorder turn ${turn.order}`}
+                    className="cursor-grab touch-none text-[var(--color-text-muted)] active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span className="text-xs font-semibold text-[var(--color-text-muted)]">
                     {turn.order}
                   </span>
@@ -184,9 +231,13 @@ export function ConversationTurnBuilder({
         onOpenChange={(open) => {
           if (!open) setTurnToRemove(null);
         }}
-        title="Remove sentence from conversation?"
-        description="This sentence turn will be removed from the conversation."
-        confirmLabel="Remove sentence"
+        title={
+          turnToRemove
+            ? `Remove conversation line ${turnToRemove.order}?`
+            : "Remove conversation line?"
+        }
+        description="This removes the line from this conversation only. The sentence itself will remain available."
+        confirmLabel="Remove line"
         onConfirm={() => {
           if (turnToRemove) removeTurn(turnToRemove.id);
           setTurnToRemove(null);

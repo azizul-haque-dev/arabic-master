@@ -53,9 +53,6 @@ async function ConversationsCatalog({
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700">
-                    {conv.category}
-                  </span>
                   <span className="text-xs font-medium text-text-muted">
                     {conv.turnCount} turns
                   </span>

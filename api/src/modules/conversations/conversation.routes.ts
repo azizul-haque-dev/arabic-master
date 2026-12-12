@@ -10,6 +10,9 @@ import {
   listConversationQuerySchema,
   replaceTurnsSchema,
   updateConversationSchema,
+  importConversationSchema,
+  conversationCatalogItemSchema,
+  conversationCatalogListQuerySchema,
 } from './conversation.schemas.js';
 
 const conversationRoutes = Router();
@@ -21,6 +24,32 @@ conversationRoutes.get(
   '/',
   validate({ query: listConversationQuerySchema }),
   ConversationController.list,
+);
+conversationRoutes.get(
+  '/topics',
+  validate({ query: conversationCatalogListQuerySchema }),
+  ConversationController.listTopics,
+);
+conversationRoutes.post(
+  '/topics',
+  validate({ body: conversationCatalogItemSchema }),
+  ConversationController.createTopic,
+);
+conversationRoutes.patch(
+  '/topics/:id',
+  validate({ ...params, body: conversationCatalogItemSchema }),
+  ConversationController.updateTopic,
+);
+conversationRoutes.delete(
+  '/topics/:id',
+  authorize(Role.ADMIN),
+  validate(params),
+  ConversationController.removeTopic,
+);
+conversationRoutes.post(
+  '/import',
+  validate({ body: importConversationSchema }),
+  ConversationController.importDialogue,
 );
 conversationRoutes.get('/:id', validate(params), ConversationController.getOne);
 conversationRoutes.post(

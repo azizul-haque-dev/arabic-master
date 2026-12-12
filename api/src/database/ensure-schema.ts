@@ -134,5 +134,38 @@ export async function ensureDatabaseSchema(pool: Pool): Promise<void> {
     logger.warn({ err }, 'Could not ensure Sentence.sentenceType column');
   }
 
+  // 7. Ensure Conversation topic catalog and references exist
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS "ConversationTopic" (
+        "id" text PRIMARY KEY NOT NULL,
+        "topicKey" text NOT NULL,
+        "name" text NOT NULL,
+        "createdById" text,
+        "createdAt" timestamp DEFAULT now() NOT NULL,
+        "updatedAt" timestamp DEFAULT now() NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "ConversationTopic_topicKey_key" ON "ConversationTopic" ("topicKey");
+      CREATE UNIQUE INDEX IF NOT EXISTS "ConversationTopic_name_key" ON "ConversationTopic" ("name");
+      CREATE INDEX IF NOT EXISTS "ConversationTopic_createdAt_idx" ON "ConversationTopic" ("createdAt");
+
+      ALTER TABLE "Conversation" ADD COLUMN IF NOT EXISTS "topicId" text;
+      INSERT INTO "ConversationTopic" ("id", "topicKey", "name")
+      SELECT
+        'legacy-topic-' || md5(BTRIM("topic")),
+        'TOP-' || LPAD(SUBSTRING(md5(BTRIM("topic")) FROM 1 FOR 8), 8, '0'),
+        BTRIM("topic")
+      FROM "Conversation"
+      WHERE NULLIF(BTRIM("topic"), '') IS NOT NULL
+      ON CONFLICT ("name") DO NOTHING;
+      UPDATE "Conversation" c
+      SET
+        "topicId" = COALESCE(c."topicId", (SELECT "id" FROM "ConversationTopic" WHERE "name" = BTRIM(c."topic")));
+      CREATE INDEX IF NOT EXISTS "Conversation_topicId_idx" ON "Conversation" ("topicId");
+    `);
+  } catch (err) {
+    logger.warn({ err }, 'Could not ensure Conversation topic catalog');
+  }
+
   logger.info('Database schema and ArabicEntityAudio verified successfully');
 }

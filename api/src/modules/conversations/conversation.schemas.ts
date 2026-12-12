@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { ALLOWED_CATEGORIES } from '../../common/constants/category.constant.js';
 import { paginationShape } from '../../common/schemas.js';
 import { contentStatusEnum } from '../../database/drizzle/enums.js';
 
@@ -12,8 +11,8 @@ export const turnSchema = z.strictObject({
 
 export const createConversationSchema = z.strictObject({
   title: z.string().trim().min(1).max(200),
-  topic: z.string().trim().min(1).max(100),
-  category: z.enum(ALLOWED_CATEGORIES),
+  topic: z.string().trim().min(1).max(100).optional(),
+  topicId: z.string().trim().min(1).optional(),
   turns: z.array(turnSchema).max(MAX_TURNS_PER_CONVERSATION).optional(),
 });
 export const updateConversationSchema = createConversationSchema
@@ -26,8 +25,22 @@ export const replaceTurnsSchema = z.strictObject({
 export const listConversationQuerySchema = z.strictObject({
   ...paginationShape,
   search: z.string().max(100).optional(),
-  category: z.enum(ALLOWED_CATEGORIES).optional(),
   status: z.enum(contentStatusEnum.enumValues).optional(),
+  topicId: z.string().trim().min(1).optional(),
+});
+
+export const conversationCatalogItemSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+});
+
+export const importConversationSchema = z.strictObject({
+  title: z.string().trim().min(1).max(200),
+  topicId: z.string().trim().min(1),
+  dialogue: z.string().trim().min(1).max(20000),
+});
+
+export const conversationCatalogListQuerySchema = z.strictObject({
+  search: z.string().trim().max(100).optional(),
 });
 
 export type TurnInput = z.infer<typeof turnSchema>;
@@ -35,3 +48,10 @@ export type CreateConversationInput = z.infer<typeof createConversationSchema>;
 export type UpdateConversationInput = z.infer<typeof updateConversationSchema>;
 export type ReplaceTurnsInput = z.infer<typeof replaceTurnsSchema>;
 export type ListConversationQuery = z.infer<typeof listConversationQuerySchema>;
+export type ConversationCatalogItemInput = z.infer<
+  typeof conversationCatalogItemSchema
+>;
+export type ImportConversationInput = z.infer<typeof importConversationSchema>;
+export type ConversationCatalogListQuery = z.infer<
+  typeof conversationCatalogListQuerySchema
+>;
