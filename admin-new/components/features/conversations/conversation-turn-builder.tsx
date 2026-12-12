@@ -6,9 +6,11 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ConversationTurn, Sentence } from "@/lib/types/content";
 import {
@@ -29,6 +31,12 @@ export function ConversationTurnBuilder({
 }) {
   const [addOpen, setAddOpen] = useState(false);
   const [turnToRemove, setTurnToRemove] = useState<ConversationTurn | null>(null);
+  const [turnToReorder, setTurnToReorder] = useState<{
+    id: string;
+    targetIndex: number;
+    fromOrder: number;
+    toOrder: number;
+  } | null>(null);
   const [draggedTurnId, setDraggedTurnId] = useState<string | null>(null);
   const [dragOverTurnId, setDragOverTurnId] = useState<string | null>(null);
 
@@ -57,12 +65,42 @@ export function ConversationTurnBuilder({
     onChange(renumber(turns.filter((t) => t.id !== id)));
   }
 
-  function moveTurn(index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= turns.length) return;
+  function requestReorder(sourceIndex: number, targetIndex: number) {
+    if (
+      sourceIndex < 0 ||
+      sourceIndex >= turns.length ||
+      targetIndex < 0 ||
+      targetIndex >= turns.length ||
+      sourceIndex === targetIndex
+    ) {
+      return;
+    }
+
+    setTurnToReorder({
+      id: turns[sourceIndex].id,
+      targetIndex,
+      fromOrder: sourceIndex + 1,
+      toOrder: targetIndex + 1,
+    });
+  }
+
+  function confirmReorder() {
+    if (!turnToReorder) return;
+    const sourceIndex = turns.findIndex((turn) => turn.id === turnToReorder.id);
+    if (sourceIndex < 0) {
+      setTurnToReorder(null);
+      return;
+    }
+
     const next = [...turns];
-    [next[index], next[target]] = [next[target], next[index]];
+    const [movingTurn] = next.splice(sourceIndex, 1);
+    if (!movingTurn) {
+      setTurnToReorder(null);
+      return;
+    }
+    next.splice(Math.min(turnToReorder.targetIndex, next.length), 0, movingTurn);
     onChange(renumber(next));
+    setTurnToReorder(null);
   }
 
   function handleDragStart(event: DragEvent<HTMLSpanElement>, turnId: string) {
@@ -89,15 +127,16 @@ export function ConversationTurnBuilder({
     const targetIndex = turns.findIndex((turn) => turn.id === targetTurnId);
     if (sourceIndex < 0 || targetIndex < 0) return;
 
-    const next = [...turns];
-    const [draggedTurn] = next.splice(sourceIndex, 1);
-    next.splice(targetIndex, 0, draggedTurn);
-    onChange(renumber(next));
+    requestReorder(sourceIndex, targetIndex);
   }
 
   function updateSpeaker(id: string, speaker: string) {
     onChange(turns.map((t) => (t.id === id ? { ...t, speaker } : t)));
   }
+
+  const pendingTurn = turnToReorder
+    ? turns.find((turn) => turn.id === turnToReorder.id)
+    : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -173,7 +212,7 @@ export function ConversationTurnBuilder({
                 <div className="flex flex-col gap-1">
                   <button
                     type="button"
-                    onClick={() => moveTurn(index, -1)}
+                    onClick={() => requestReorder(index, index - 1)}
                     disabled={index === 0}
                     aria-label={`Move turn ${turn.order} up`}
                     className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-neutral-bg)] disabled:opacity-30"
@@ -182,7 +221,7 @@ export function ConversationTurnBuilder({
                   </button>
                   <button
                     type="button"
-                    onClick={() => moveTurn(index, 1)}
+                    onClick={() => requestReorder(index, index + 1)}
                     disabled={index === turns.length - 1}
                     aria-label={`Move turn ${turn.order} down`}
                     className="flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] hover:bg-[var(--color-neutral-bg)] disabled:opacity-30"
@@ -226,6 +265,43 @@ export function ConversationTurnBuilder({
         </DialogContent>
       </Dialog>
 
+      <Dialog
+        open={Boolean(turnToReorder)}
+        onOpenChange={(open) => {
+          if (!open) setTurnToReorder(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reorder conversation line?</DialogTitle>
+            <DialogDescription>
+              {turnToReorder ? (
+                <>
+                  {`Are you sure you want to move line ${turnToReorder.fromOrder} to position ${turnToReorder.toOrder}?`}
+                  {pendingTurn?.sentence?.arabicText ? (
+                    <span
+                      dir="rtl"
+                      lang="ar"
+                      className="mt-2 block font-[var(--font-arabic)] text-base"
+                    >
+                      {pendingTurn.sentence.arabicText}
+                    </span>
+                  ) : null}
+                </>
+              ) : null}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setTurnToReorder(null)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={confirmReorder}>
+              Reorder line
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <DeleteConfirmationDialog
         open={Boolean(turnToRemove)}
         onOpenChange={(open) => {
@@ -236,7 +312,11 @@ export function ConversationTurnBuilder({
             ? `Remove conversation line ${turnToRemove.order}?`
             : "Remove conversation line?"
         }
-        description="This removes the line from this conversation only. The sentence itself will remain available."
+        description={
+          turnToRemove
+            ? `Are you sure you want to remove "${turnToRemove.speaker}: ${turnToRemove.sentence?.arabicText ?? "sentence unavailable"}" from this conversation? The sentence itself will remain available.`
+            : "This removes the line from this conversation only. The sentence itself will remain available."
+        }
         confirmLabel="Remove line"
         onConfirm={() => {
           if (turnToRemove) removeTurn(turnToRemove.id);

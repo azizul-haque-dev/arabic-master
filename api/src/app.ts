@@ -33,19 +33,23 @@ export function createApp(): Express {
         req: (req) => {
           const expressRequest = req as Request;
           const routePath = expressRequest.route?.path;
-          const path =
+          const matchedEndpoint =
             typeof routePath === 'string'
               ? `${expressRequest.baseUrl}${routePath}`
-              : Array.isArray(routePath)
+              : Array.isArray(routePath) && routePath.every((item) => typeof item === 'string')
                 ? routePath
                     .map((item) => `${expressRequest.baseUrl}${item}`)
                     .join('|')
-                : 'unmatched';
+                : undefined;
+          const endpoint =
+            matchedEndpoint ??
+            req.url?.split('?')[0] ??
+            'unknown';
 
           return {
             id: req.id,
             method: req.method,
-            path,
+            endpoint,
           };
         },
         res: (res) => ({
