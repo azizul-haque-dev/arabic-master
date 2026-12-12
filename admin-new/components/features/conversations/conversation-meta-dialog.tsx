@@ -36,12 +36,14 @@ export function ConversationMetaDialog({
   initialConversation,
   onSave,
   onImported,
+  createLabel = "Create & add sentences",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialConversation?: Conversation;
   onSave: (values: ConversationMetaFormValues) => Promise<void> | void;
   onImported?: (conversation: Conversation) => Promise<void> | void;
+  createLabel?: string;
 }) {
   const isEditing = Boolean(initialConversation);
   const [values, setValues] = useState<ConversationMetaFormValues>(
@@ -246,7 +248,7 @@ export function ConversationMetaDialog({
                 ? "Saving…"
                 : isEditing
                   ? "Save changes"
-                  : "Create & add sentences"}
+                  : createLabel}
             </Button>
           </div>
         </div>

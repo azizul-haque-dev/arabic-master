@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, XCircle, Copy } from "lucide-react";
+import { ChevronRight, XCircle, Copy, Plus } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { ContentActionBar } from "@/components/shared/content-action-bar";
@@ -14,6 +14,7 @@ import { WordSentenceGenerateButton } from "@/components/features/lessons/word-s
 import { WordSelector } from "@/components/features/lessons/word-selector";
 import { SentenceSelector } from "@/components/features/conversations/sentence-selector";
 import { ConversationSelector } from "@/components/features/lessons/conversation-selector";
+import { ConversationMetaDialog } from "@/components/features/conversations/conversation-meta-dialog";
 import { SmartWordDialog } from "@/components/features/lessons/smart-word-dialog";
 import { SmartSentenceDialog } from "@/components/features/lessons/smart-sentence-dialog";
 import { Button } from "@/components/ui/button";
@@ -25,8 +26,11 @@ import {
   updateLessonAction,
   updateLessonStatusAction,
 } from "@/actions/content/lesson-actions";
+import { createConversationAction } from "@/actions/content/conversation-actions";
 import type {
   ContentStatus,
+  Conversation,
+  ConversationMetaFormValues,
   Lesson,
   LessonContentItem,
   LessonContentType,
@@ -50,6 +54,7 @@ export function LessonDetailView({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [smartWordsOpen, setSmartWordsOpen] = useState(false);
   const [smartSentencesOpen, setSmartSentencesOpen] = useState(false);
+  const [createConversationOpen, setCreateConversationOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
@@ -127,6 +132,29 @@ export function LessonDetailView({
     }
     await syncLesson(res.data);
     router.refresh();
+  }
+
+  async function attachConversationToLesson(conversation: Conversation) {
+    setActionError(null);
+    const result = await addLessonItemAction(lesson.id, {
+      contentType: "CONVERSATION",
+      contentId: conversation.id,
+    });
+    if (!result.success) {
+      setActionError(
+        `"${conversation.title}" was created, but could not be added to this lesson: ${result.error} You can add it from the conversation picker.`,
+      );
+      return;
+    }
+    await syncLesson(result.data);
+    router.refresh();
+  }
+
+  async function handleCreateConversation(values: ConversationMetaFormValues) {
+    setActionError(null);
+    const result = await createConversationAction(values);
+    if (!result.success) throw new Error(result.error);
+    await attachConversationToLesson(result.data);
   }
 
   async function handleRemoveItem(itemId: string) {
@@ -471,6 +499,16 @@ export function LessonDetailView({
             onAdd={(id) => handleAddItem("CONVERSATION", id)}
             onRemove={handleRemoveItem}
             onReorder={(reordered) => handleReorderType("CONVERSATION", reordered)}
+            extraAction={
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setCreateConversationOpen(true)}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Create conversation
+              </Button>
+            }
           />
         </TabsContent>
 
@@ -545,6 +583,14 @@ export function LessonDetailView({
         initialLesson={lesson}
         sectionOptions={sectionOptions}
         onSave={handleMetaSave}
+      />
+
+      <ConversationMetaDialog
+        open={createConversationOpen}
+        onOpenChange={setCreateConversationOpen}
+        onSave={handleCreateConversation}
+        onImported={attachConversationToLesson}
+        createLabel="Create & add to lesson"
       />
 
       <RejectionDialog
