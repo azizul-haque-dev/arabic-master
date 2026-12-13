@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, Volume2, VolumeX, Languages, Trash2 } from "lucide-react";
+import { Plus, Volume2, Languages, Trash2 } from "lucide-react";
 import { ContentPageHeader } from "@/components/shared/content-page-header";
 import { ContentSearch } from "@/components/shared/content-search";
 import { ContentStatusFilter } from "@/components/shared/content-filters";
@@ -22,6 +22,8 @@ import { Button } from "@/components/ui/button";
 import type { ArabicEntity, ContentStatus, EntityFormValues } from "@/lib/types/content";
 import { useRole } from "@/lib/role-context";
 import { AudioUploadDialog } from "@/components/features/audio/audio-upload-dialog";
+import { EntityAudioGenerateButton } from "@/components/features/audio/entity-audio-generate-button";
+import { EntityAudioPlayButton } from "@/components/features/audio/entity-audio-play-button";
 import { checkAudioPermission } from "@/lib/audio/permissions";
 import type {
   ArabicEntityGenerationBatchResult,
@@ -235,6 +237,20 @@ export function EntityListView({
     }
   }
 
+  function renderAudioControl(entity: ArabicEntity) {
+    const entityLabel = `Arabic entity ${entity.entityKey}`;
+    return entity.hasDefaultAudio ? (
+      <EntityAudioPlayButton entityId={entity.id} entityLabel={entityLabel} />
+    ) : (
+      <EntityAudioGenerateButton
+        entityId={entity.id}
+        entityLabel={entityLabel}
+        status={entity.status}
+        onAudioChange={() => setRefreshToken((value) => value + 1)}
+      />
+    );
+  }
+
   const columns: DataTableColumn<ArabicEntity>[] = [
     {
       key: "arabic",
@@ -269,26 +285,7 @@ export function EntityListView({
       key: "audio",
       header: "Audio",
       cell: (e) => (
-        <button
-          type="button"
-          onClick={(ev) => {
-            ev.stopPropagation();
-            setAudioTarget(e);
-          }}
-          className="flex h-8 w-8 items-center justify-center rounded-sm hover:bg-neutral-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          aria-label={
-            e.hasAudio
-              ? `Audio available for ${e.entityKey}. Click to manage audio.`
-              : `No audio for ${e.entityKey}. Click to upload audio.`
-          }
-          title={e.hasAudio ? "Audio ready (Click to upload/manage)" : "No audio (Click to upload)"}
-        >
-          {e.hasAudio ? (
-            <Volume2 className="h-4 w-4 text-primary" aria-hidden="true" />
-          ) : (
-            <VolumeX className="h-4 w-4 text-text-muted hover:text-text" aria-hidden="true" />
-          )}
-        </button>
+        <div className="flex justify-center">{renderAudioControl(e)}</div>
       ),
     },
     {
@@ -461,31 +458,18 @@ export function EntityListView({
               <p className="text-sm text-text">{e.meaningEnglish}</p>
               <div className="flex items-center justify-between">
                 <RelationshipSummary entity={e} />
-                <button
-                  type="button"
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    setAudioTarget(e);
-                  }}
-                  className="flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs hover:bg-neutral-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[36px]"
-                  aria-label={
-                    e.hasAudio
-                      ? `Audio available for ${e.entityKey}. Click to manage.`
-                      : `No audio for ${e.entityKey}. Click to upload.`
-                  }
-                >
-                  {e.hasAudio ? (
-                    <>
-                      <Volume2 className="h-4 w-4 text-primary" aria-hidden="true" />
-                      <span className="text-primary font-medium">Audio</span>
-                    </>
-                  ) : (
-                    <>
-                      <VolumeX className="h-4 w-4 text-text-muted" aria-hidden="true" />
-                      <span className="text-text-muted">+ Audio</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex items-center gap-1" onClick={(ev) => ev.stopPropagation()}>
+                  {renderAudioControl(e)}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Upload audio for ${e.entityKey}`}
+                    title="Upload audio"
+                    onClick={() => setAudioTarget(e)}
+                  >
+                    <Volume2 className="h-4 w-4 text-text-muted hover:text-primary" />
+                  </Button>
+                </div>
               </div>
             </div>
           )}

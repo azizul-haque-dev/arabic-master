@@ -56,6 +56,51 @@ describe('ArabicEntityRepository.create', () => {
   });
 
   describe('ArabicEntityRepository.list', () => {
+    it('selects whether DEFAULT audio exists for each entity', async () => {
+      let selectIndex = 0;
+      let selectedAudioExpression: SQL | undefined;
+      type QueryBuilder = {
+        from: (...args: unknown[]) => QueryBuilder;
+        where: (condition?: SQL) => QueryBuilder | Promise<{ total: number }[]>;
+        orderBy: (...args: unknown[]) => QueryBuilder;
+        limit: (...args: unknown[]) => QueryBuilder;
+        offset: (...args: unknown[]) => Promise<unknown[]>;
+      };
+
+      const mockExecutor = {
+        select: vi.fn((selection?: unknown) => {
+          const index = selectIndex++;
+          if (index === 1 && selection && typeof selection === 'object') {
+            const value = (selection as Record<string, unknown>).hasDefaultAudio;
+            if (value) selectedAudioExpression = value as SQL;
+          }
+          let builder: QueryBuilder;
+          builder = {
+            from: () => builder,
+            where: () =>
+              index === 0 ? Promise.resolve([{ total: 0 }]) : builder,
+            orderBy: () => builder,
+            limit: () => builder,
+            offset: () => Promise.resolve([]),
+          };
+          return builder;
+        }),
+      } as unknown as Executor;
+
+      await ArabicEntityRepository.list(
+        { page: 1, limit: 20 },
+        mockExecutor,
+      );
+
+      if (!selectedAudioExpression) {
+        throw new Error('Entity list did not select DEFAULT audio state.');
+      }
+      const query = new PgDialect().sqlToQuery(selectedAudioExpression);
+      expect(query.sql).toContain('"ArabicEntityAudio"."variant"');
+      expect(query.sql).toContain("= 'DEFAULT'");
+      expect(query.sql).toContain('"ArabicEntity"."audioUrl"');
+    });
+
     it('matches entities missing any selected ArabicEntity field', async () => {
       const whereConditions: SQL[] = [];
       let selectIndex = 0;

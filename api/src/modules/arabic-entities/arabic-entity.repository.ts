@@ -25,6 +25,11 @@ const detailedArabicEntitySelection = {
   arabicText: schema.arabicEntity.arabicText,
   normalizedText: schema.arabicEntity.normalizedText,
   audioUrl: schema.arabicEntity.audioUrl,
+  hasDefaultAudio: sql<boolean>`EXISTS (
+    SELECT 1 FROM ${schema.arabicEntityAudio}
+    WHERE ${schema.arabicEntityAudio.entityId} = ${schema.arabicEntity.id}
+      AND ${schema.arabicEntityAudio.variant} = 'DEFAULT'
+  ) OR (${schema.arabicEntity.audioUrl} IS NOT NULL AND ${schema.arabicEntity.audioUrl} <> '')`,
   pronunciationBangla: sql<string>`COALESCE("ArabicEntity"."pronunciationBangla", '')`,
   pronunciationEnglish: sql<string>`COALESCE("ArabicEntity"."pronunciationEnglish", '')`,
   meaningBangla: sql<string>`COALESCE("ArabicEntity"."meaningBangla", (SELECT "meaningBn" FROM "Word" WHERE "Word"."entityId" = "ArabicEntity"."id" LIMIT 1), (SELECT "meaningBn" FROM "Sentence" WHERE "Sentence"."entityId" = "ArabicEntity"."id" LIMIT 1), '')`,

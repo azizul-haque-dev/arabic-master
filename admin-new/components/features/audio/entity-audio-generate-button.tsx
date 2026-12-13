@@ -14,11 +14,13 @@ export function EntityAudioGenerateButton({
   entityLabel,
   status,
   onGenerate,
+  onAudioChange,
 }: {
   entityId: string;
   entityLabel: string;
   status: ContentStatus;
   onGenerate?: () => Promise<void>;
+  onAudioChange?: () => void;
 }) {
   const { role } = useRole();
   const permission = checkAudioPermission(role, status);
@@ -56,6 +58,7 @@ export function EntityAudioGenerateButton({
 
     if (audioResult.status === "fulfilled") {
       setResult(audioResult.value);
+      onAudioChange?.();
     } else {
       setError(
         audioResult.reason instanceof Error

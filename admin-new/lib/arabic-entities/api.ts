@@ -153,6 +153,10 @@ export function normalizeArabicEntity(raw: unknown): ArabicEntity {
 
   const audioUrl = typeof raw.audioUrl === "string" && raw.audioUrl.length > 0 ? raw.audioUrl : undefined;
   const hasAudio = Boolean(raw.hasAudio) || Boolean(audioUrl);
+  const hasDefaultAudio =
+    typeof raw.hasDefaultAudio === "boolean"
+      ? raw.hasDefaultAudio
+      : Boolean(audioUrl);
 
   const wordUsageCount = typeof raw.wordUsageCount === "number" ? raw.wordUsageCount : 0;
   const sentenceUsageCount = typeof raw.sentenceUsageCount === "number" ? raw.sentenceUsageCount : 0;
@@ -179,6 +183,7 @@ export function normalizeArabicEntity(raw: unknown): ArabicEntity {
     pronunciationBangla,
     pronunciationEnglish,
     hasAudio,
+    hasDefaultAudio,
     audioUrl,
     status: normalizeStatus(raw.status),
     wordUsageCount,

@@ -35,6 +35,7 @@ export interface ArabicEntity {
   pronunciationBangla: string;
   pronunciationEnglish: string;
   hasAudio: boolean;
+  hasDefaultAudio?: boolean;
   audioUrl?: string;
   status: ContentStatus;
   wordUsageCount: number;
