@@ -1,9 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Loader2, Volume2 } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { generateEntityAudio, listEntityAudios } from "@/lib/audio/audio-client";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { generateEntityAudio } from "@/lib/audio/audio-client";
 import { checkAudioPermission } from "@/lib/audio/permissions";
 import type { ContentStatus } from "@/lib/types/content";
 import { useRole } from "@/lib/role-context";
@@ -25,39 +33,30 @@ export function EntityAudioGenerateButton({
   const { role } = useRole();
   const permission = checkAudioPermission(role, status);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [result, setResult] = useState<"generated" | "exists" | null>(null);
+  const [resultVariant, setResultVariant] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const [linkQueued, setLinkQueued] = useState(false);
+  const [voiceRole, setVoiceRole] = useState<"A" | "B">("A");
+  const [voiceDialogOpen, setVoiceDialogOpen] = useState(false);
 
   async function handleGenerate() {
-    if (!permission.canEdit || isGenerating || result) return;
+    if (!permission.canEdit || isGenerating || resultVariant) return;
 
     setIsGenerating(true);
     setError(null);
     setLinkError(null);
     setLinkQueued(false);
 
-    const generateAudio = async (): Promise<"generated" | "exists"> => {
-      const audios = await listEntityAudios(entityId);
-      if (audios.some((audio) => audio.variant === "DEFAULT")) {
-        return "exists";
-      }
-
-      await generateEntityAudio(entityId, {
-        variant: "DEFAULT",
-        regenerate: false,
-      });
-      return "generated";
-    };
+    const variant = `PERSON_${voiceRole}`;
 
     const [audioResult, linkResult] = await Promise.allSettled([
-      generateAudio(),
+      generateEntityAudio(entityId, { variant, regenerate: true }),
       onGenerate ? Promise.resolve().then(onGenerate) : Promise.resolve(),
     ]);
 
     if (audioResult.status === "fulfilled") {
-      setResult(audioResult.value);
+      setResultVariant(variant);
       onAudioChange?.();
     } else {
       setError(
@@ -80,6 +79,7 @@ export function EntityAudioGenerateButton({
     }
 
     setIsGenerating(false);
+    if (audioResult.status === "fulfilled") setVoiceDialogOpen(false);
   }
 
   const linkWarningMessage = linkError
@@ -88,28 +88,48 @@ export function EntityAudioGenerateButton({
 
   const label = isGenerating
     ? onGenerate
-      ? `Generating audio and linking sentence words for ${entityLabel}`
-      : `Generating audio for ${entityLabel}`
-    : result === "generated"
-      ? `Audio generated and uploaded for ${entityLabel}`
-      : result === "exists"
-        ? `DEFAULT audio already exists for ${entityLabel}`
-        : error
-          ? `Retry audio generation for ${entityLabel}: ${error}`
-          : permission.canEdit
-            ? `Generate DEFAULT audio for ${entityLabel}`
-            : permission.disabledReason ?? `Cannot generate audio for ${entityLabel}`;
+      ? `Generating Person ${voiceRole} audio and linking sentence words for ${entityLabel}`
+      : `Generating Person ${voiceRole} audio for ${entityLabel}`
+    : resultVariant
+      ? `Person ${voiceRole} pronunciation audio generated for ${entityLabel}`
+      : error
+        ? `Retry audio generation for ${entityLabel}: ${error}`
+        : permission.canEdit
+          ? `Choose an ElevenLabs voice to generate audio for ${entityLabel}`
+          : permission.disabledReason ?? `Cannot generate audio for ${entityLabel}`;
   const completedLabel = linkQueued
     ? `${label}. Word-link resync queued.`
     : label;
 
-  if (result) {
-    return (
-      <div className="flex items-center gap-1">
+  return (
+    <div
+      className="flex items-center gap-1"
+      onClick={(event) => event.stopPropagation()}
+    >
+      {resultVariant ? (
+        <>
         <EntityAudioPlayButton
           entityId={entityId}
           entityLabel={entityLabel}
+          variant={resultVariant}
         />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`Regenerate Person ${voiceRole} audio for ${entityLabel}`}
+          title={`Regenerate Person ${voiceRole} pronunciation audio`}
+          disabled={!permission.canEdit || isGenerating}
+          onClick={() => {
+            setError(null);
+            setVoiceDialogOpen(true);
+          }}
+        >
+          <RefreshCw
+            className={`h-4 w-4 ${isGenerating ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+        </Button>
         {linkWarningMessage ? (
           <span title={linkWarningMessage} aria-hidden="true">
             <AlertCircle className="h-4 w-4 text-error-text" aria-hidden="true" />
@@ -122,37 +142,27 @@ export function EntityAudioGenerateButton({
         >
           {linkWarningMessage ?? completedLabel}
         </span>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="flex items-center gap-1"
-      onClick={(event) => event.stopPropagation()}
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={label}
-        title={label}
-        disabled={!permission.canEdit || isGenerating || Boolean(result)}
-        onClick={() => void handleGenerate()}
-      >
-        {isGenerating ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ) : error ? (
-          <AlertCircle className="h-4 w-4 text-error-text" aria-hidden="true" />
-        ) : (
-          <Volume2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
-        )}
-      </Button>
-      {linkWarningMessage ? (
-        <span title={linkWarningMessage} aria-hidden="true">
-          <AlertCircle className="h-4 w-4 text-error-text" />
-        </span>
-      ) : null}
+        </>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          title={label}
+          disabled={!permission.canEdit || isGenerating}
+          onClick={() => {
+            setError(null);
+            setVoiceDialogOpen(true);
+          }}
+        >
+          {error ? (
+            <AlertCircle className="h-4 w-4 text-error-text" aria-hidden="true" />
+          ) : (
+            <Volume2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
+          )}
+        </Button>
+      )}
       {error || linkWarningMessage ? (
         <span className="sr-only" role="alert" aria-live="polite">
           {[linkWarningMessage, error].filter(Boolean).join(" ")}
@@ -163,6 +173,73 @@ export function EntityAudioGenerateButton({
           Word linking queued for {entityLabel}
         </span>
       ) : null}
+      <Dialog
+        open={voiceDialogOpen}
+        onOpenChange={(open) => {
+          if (!isGenerating) setVoiceDialogOpen(open);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Generate pronunciation audio</DialogTitle>
+            <DialogDescription>
+              Choose the ElevenLabs voice ID to generate or replace for {entityLabel}.
+              Existing audio for the selected voice will be replaced.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor={`audio-voice-${entityId}`}
+              className="text-sm font-medium text-text"
+            >
+              ElevenLabs voice ID
+            </label>
+            <select
+              id={`audio-voice-${entityId}`}
+              value={voiceRole}
+              disabled={isGenerating}
+              onChange={(event) => setVoiceRole(event.target.value as "A" | "B")}
+              className="h-10 rounded-default border border-border-strong bg-white px-3 text-sm text-text"
+            >
+              <option value="A">Person A — ElevenLabs Voice ID A</option>
+              <option value="B">Person B — ElevenLabs Voice ID B</option>
+            </select>
+            {isGenerating ? (
+              <p role="status" className="flex items-center gap-2 text-sm text-text-secondary">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Generating pronunciation audio…
+              </p>
+            ) : null}
+            {error ? (
+              <p role="alert" className="text-sm text-error-text">{error}</p>
+            ) : null}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={isGenerating}
+              onClick={() => setVoiceDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={!permission.canEdit || isGenerating}
+              onClick={() => void handleGenerate()}
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Generating…
+                </>
+              ) : (
+                `Generate Person ${voiceRole} audio`
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -64,7 +64,6 @@ function normalizeConversationTurn(value: unknown): ConversationTurn {
     audioUrl: typeof value.audioUrl === "string" ? value.audioUrl : undefined,
     sentence: sentence
       ? {
-          entityId: typeof sentence.entityId === "string" ? sentence.entityId : undefined,
           sentenceKey: typeof sentence.sentenceKey === "string" ? sentence.sentenceKey : undefined,
           arabicText: typeof value.arabicText === "string" ? value.arabicText : "",
           meaningEnglish: typeof sentence.meaningEn === "string" ? sentence.meaningEn : "",

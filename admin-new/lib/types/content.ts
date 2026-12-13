@@ -224,7 +224,6 @@ export interface ConversationTurn {
   sentenceId: string;
   audioUrl?: string;
   sentence?: {
-    entityId?: string;
     sentenceKey?: string;
     arabicText?: string;
     meaningEnglish?: string;

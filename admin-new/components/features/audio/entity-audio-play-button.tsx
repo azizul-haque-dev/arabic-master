@@ -9,9 +9,11 @@ import { getEntityAudio } from "@/lib/audio/audio-client";
 export function EntityAudioPlayButton({
   entityId,
   entityLabel,
+  variant = "DEFAULT",
 }: {
   entityId: string;
   entityLabel: string;
+  variant?: string;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -32,7 +34,7 @@ export function EntityAudioPlayButton({
     setIsLoading(true);
     setError(null);
     try {
-      const audio = await getEntityAudio(entityId, "DEFAULT");
+      const audio = await getEntityAudio(entityId, variant);
       player.src = audio.playbackUrl;
       player.playbackRate = DEFAULT_AUDIO_PLAYBACK_RATE;
       await player.play();
@@ -48,12 +50,12 @@ export function EntityAudioPlayButton({
   }
 
   const label = isLoading
-    ? `Loading audio for ${entityLabel}`
+    ? `Loading ${variant} audio for ${entityLabel}`
     : isPlaying
-      ? `Pause ${entityLabel}`
+      ? `Pause ${entityLabel} (${variant})`
       : error
-        ? `Retry audio for ${entityLabel}: ${error}`
-        : `Play ${entityLabel}`;
+        ? `Retry ${variant} audio for ${entityLabel}: ${error}`
+        : `Play ${entityLabel} (${variant})`;
 
   return (
     <div onClick={(event) => event.stopPropagation()}>

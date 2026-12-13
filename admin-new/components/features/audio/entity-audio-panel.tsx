@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   AlertCircle,
   FileAudio,
@@ -15,6 +15,14 @@ import { DeleteConfirmationDialog } from "@/components/shared/delete-confirmatio
 import { EmptyState } from "@/components/shared/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteEntityAudio, generateEntityAudio } from "@/lib/audio/audio-client";
 import type { EntityAudio } from "@/lib/audio/types";
@@ -26,7 +34,6 @@ export interface EntityAudioPanelProps {
   entityLabel?: string;
   canEdit?: boolean;
   disabledReason?: string;
-  autoGenerateWhenMissing?: boolean;
   className?: string;
   onAudioChange?: () => void;
 }
@@ -42,7 +49,6 @@ export function EntityAudioPanel({
   entityLabel = "Arabic Audio",
   canEdit = true,
   disabledReason,
-  autoGenerateWhenMissing = true,
   className = "",
   onAudioChange,
 }: EntityAudioPanelProps) {
@@ -53,8 +59,9 @@ export function EntityAudioPanel({
   const [deleteTarget, setDeleteTarget] = useState<EntityAudio | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [generatingVariant, setGeneratingVariant] = useState<string | null>(null);
+  const [voiceDialogOpen, setVoiceDialogOpen] = useState(false);
+  const [voiceRole, setVoiceRole] = useState<"A" | "B">("A");
   const [actionError, setActionError] = useState<string | null>(null);
-  const checkedAutoGenerationEntityIds = useRef(new Set<string>());
 
   // Track playback retry per variant to avoid infinite retry loops
   const [hasRetriedVariant, setHasRetriedVariant] = useState<Record<string, boolean>>({});
@@ -103,6 +110,7 @@ export function EntityAudioPanel({
         await generateEntityAudio(entityId, { variant, regenerate });
         await refetch();
         onAudioChange?.();
+        setVoiceDialogOpen(false);
       } catch (err) {
         setActionError(
           err instanceof Error ? err.message : "Failed to generate pronunciation audio."
@@ -114,23 +122,11 @@ export function EntityAudioPanel({
     [canEdit, entityId, generatingVariant, onAudioChange, refetch],
   );
 
-  useEffect(() => {
-    if (
-      status !== "success" ||
-      !canEdit ||
-      !autoGenerateWhenMissing ||
-      checkedAutoGenerationEntityIds.current.has(entityId)
-    ) {
-      return;
-    }
-
-    checkedAutoGenerationEntityIds.current.add(entityId);
-    if (audios.length === 0) {
-      queueMicrotask(() => {
-        void handleGenerate("DEFAULT", false);
-      });
-    }
-  }, [audios.length, autoGenerateWhenMissing, canEdit, entityId, handleGenerate, status]);
+  function openVoiceDialog(preferredRole: "A" | "B" = "A") {
+    setVoiceRole(preferredRole);
+    setActionError(null);
+    setVoiceDialogOpen(true);
+  }
 
   const existingVariants = audios.map((a) => a.variant);
 
@@ -224,17 +220,12 @@ export function EntityAudioPanel({
                   type="button"
                   variant="primary"
                   size="sm"
-                  onClick={() => void handleGenerate("DEFAULT", false)}
+                  onClick={() => openVoiceDialog()}
                   disabled={generatingVariant !== null}
                   className="min-h-[44px]"
                 >
-                  <RefreshCw
-                    className={`h-4 w-4 ${generatingVariant === "DEFAULT" ? "animate-spin" : ""}`}
-                    aria-hidden="true"
-                  />
-                  {generatingVariant === "DEFAULT"
-                    ? "Generating..."
-                    : "Generate Audio"}
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  Generate pronunciation audio
                 </Button>
                 <Button
                   type="button"
@@ -300,7 +291,9 @@ export function EntityAudioPanel({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => void handleGenerate(audio.variant, true)}
+                    onClick={() =>
+                      openVoiceDialog(audio.variant === "PERSON_B" ? "B" : "A")
+                    }
                     disabled={generatingVariant !== null}
                     className="text-xs min-h-[36px]"
                   >
@@ -308,7 +301,9 @@ export function EntityAudioPanel({
                       className={`h-3.5 w-3.5 ${generatingVariant === audio.variant ? "animate-spin" : ""}`}
                       aria-hidden="true"
                     />
-                    {generatingVariant === audio.variant ? "Re-generating..." : "Re-generate"}
+                    {generatingVariant === audio.variant
+                      ? "Generating..."
+                      : "Generate / regenerate"}
                   </Button>
                   <Button
                     type="button"
@@ -338,6 +333,77 @@ export function EntityAudioPanel({
           ))}
         </div>
       ) : null}
+
+      <Dialog
+        open={voiceDialogOpen}
+        onOpenChange={(open) => {
+          if (generatingVariant === null) setVoiceDialogOpen(open);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Generate pronunciation audio</DialogTitle>
+            <DialogDescription>
+              Choose the ElevenLabs voice ID to generate or replace for this
+              Arabic entity. Existing audio for the selected voice will be
+              replaced.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-2">
+            <label
+              htmlFor={`entity-audio-voice-${entityId}`}
+              className="text-sm font-medium text-text"
+            >
+              ElevenLabs voice ID
+            </label>
+            <select
+              id={`entity-audio-voice-${entityId}`}
+              value={voiceRole}
+              disabled={generatingVariant !== null}
+              onChange={(event) => setVoiceRole(event.target.value as "A" | "B")}
+              className="h-10 rounded-default border border-border-strong bg-white px-3 text-sm text-text"
+            >
+              <option value="A">Person A — ElevenLabs Voice ID A</option>
+              <option value="B">Person B — ElevenLabs Voice ID B</option>
+            </select>
+            {generatingVariant ? (
+              <p role="status" className="flex items-center gap-2 text-sm text-text-secondary">
+                <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Generating pronunciation audio…
+              </p>
+            ) : null}
+            {actionError ? (
+              <p role="alert" className="text-sm text-error-text">{actionError}</p>
+            ) : null}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={generatingVariant !== null}
+              onClick={() => setVoiceDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={!canEdit || generatingVariant !== null}
+              onClick={() => void handleGenerate(`PERSON_${voiceRole}`, true)}
+            >
+              {generatingVariant !== null ? (
+                <>
+                  <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Generating…
+                </>
+              ) : (
+                `Generate / regenerate Person ${voiceRole}`
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Reusable Audio Upload Dialog */}
       <AudioUploadDialog

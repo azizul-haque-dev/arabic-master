@@ -2,20 +2,11 @@
 
 import { ConversationMetaDialog } from "@/components/features/conversations/conversation-meta-dialog";
 import { ConversationTurnBuilder } from "@/components/features/conversations/conversation-turn-builder";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ContentActionBar } from "@/components/shared/content-action-bar";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { AudioPreviewButton } from "@/components/shared/audio-preview-button";
 import { Button } from "@/components/ui/button";
-import { generateEntityAudio } from "@/lib/audio/audio-client";
 import { useRole } from "@/lib/role-context";
 import type {
   ContentStatus,
@@ -24,11 +15,9 @@ import type {
   ConversationTurn,
 } from "@/lib/types/content";
 import {
-  AudioLines,
   ChevronRight,
   Eye,
   ExternalLink,
-  Loader2,
   Pencil,
   XCircle,
 } from "lucide-react";
@@ -58,12 +47,6 @@ export function ConversationDetailView({
   const [turnsChanged, setTurnsChanged] = useState(false);
   const [isSavingTurns, setIsSavingTurns] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
-  const [audioDialogOpen, setAudioDialogOpen] = useState(false);
-  const [audioVoiceRole, setAudioVoiceRole] = useState<"A" | "B">("A");
-  const [isGeneratingAudio, setIsGeneratingAudio] = useState(false);
-  const [audioProgress, setAudioProgress] = useState<{ completed: number; total: number } | null>(null);
-  const [audioGenerationMessage, setAudioGenerationMessage] = useState<string | null>(null);
-  const [audioDialogError, setAudioDialogError] = useState<string | null>(null);
 
   async function setStatus(status: ContentStatus, rejectionReason?: string) {
     setActionError(null);
@@ -155,78 +138,6 @@ export function ConversationDetailView({
     }
   }
 
-  async function handleGenerateConversationAudio() {
-    if (isGeneratingAudio) return;
-    const entityIds = [
-      ...new Set(
-        conversation.turns
-          .filter((turn) => turn.voiceRole === audioVoiceRole)
-          .map((turn) => turn.sentence?.entityId)
-          .filter((entityId): entityId is string => Boolean(entityId)),
-      ),
-    ];
-
-    if (entityIds.length === 0) {
-      setAudioDialogError(
-        `No Person ${audioVoiceRole} turns have a linked Arabic entity to generate audio for.`,
-      );
-      return;
-    }
-
-    setActionError(null);
-    setAudioDialogError(null);
-    setAudioGenerationMessage(null);
-    setIsGeneratingAudio(true);
-    setAudioProgress({ completed: 0, total: entityIds.length });
-
-    const audioByEntityId = new Map<string, string>();
-    const failures: string[] = [];
-
-    try {
-      for (const [index, entityId] of entityIds.entries()) {
-        try {
-          const audio = await generateEntityAudio(entityId, {
-            variant: `PERSON_${audioVoiceRole}`,
-            regenerate: true,
-          });
-          audioByEntityId.set(entityId, audio.playbackUrl);
-        } catch (cause) {
-          failures.push(
-            cause instanceof Error ? cause.message : "Audio generation failed.",
-          );
-        }
-        setAudioProgress({ completed: index + 1, total: entityIds.length });
-      }
-
-      if (audioByEntityId.size > 0) {
-        setConversation((current) => ({
-          ...current,
-          turns: current.turns.map((turn) => {
-            const playbackUrl =
-              turn.voiceRole === audioVoiceRole && turn.sentence?.entityId
-                ? audioByEntityId.get(turn.sentence.entityId)
-                : undefined;
-            return playbackUrl ? { ...turn, audioUrl: playbackUrl } : turn;
-          }),
-        }));
-      }
-
-      if (failures.length > 0) {
-        setActionError(
-          `Generated ${audioByEntityId.size} of ${entityIds.length} Person ${audioVoiceRole} audio files. ${failures[0]}`,
-        );
-      } else {
-        setAudioGenerationMessage(
-          `Generated or regenerated Person ${audioVoiceRole} audio for ${audioByEntityId.size} Arabic ${audioByEntityId.size === 1 ? "entity" : "entities"}.`,
-        );
-      }
-      setAudioDialogOpen(false);
-    } finally {
-      setIsGeneratingAudio(false);
-      setAudioProgress(null);
-    }
-  }
-
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <nav
@@ -308,7 +219,6 @@ export function ConversationDetailView({
                     </p>
                     <div className="flex items-center gap-1">
                       <AudioPreviewButton
-                        key={`${turn.id}:${turn.audioUrl ?? ""}`}
                         audioUrl={turn.audioUrl}
                         label={`${turn.speaker} turn ${turn.order}`}
                       />
@@ -387,30 +297,9 @@ export function ConversationDetailView({
       <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <section className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-white p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
-                Conversation turns
-              </h2>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={
-                  conversation.turns.length === 0 ||
-                  turnsChanged ||
-                  isGeneratingAudio
-                }
-                onClick={() => {
-                  setActionError(null);
-                  setAudioGenerationMessage(null);
-                  setAudioDialogError(null);
-                  setAudioDialogOpen(true);
-                }}
-              >
-                <AudioLines className="h-3.5 w-3.5" aria-hidden="true" />
-                Generate / regenerate audio
-              </Button>
-            </div>
+            <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
+              Conversation turns
+            </h2>
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">
               Built from sentences only — add, reorder, remove, and assign a
               speaker per turn.
@@ -418,14 +307,6 @@ export function ConversationDetailView({
             {turnsChanged ? (
               <p className="mt-2 text-xs text-[var(--color-text-muted)]">
                 Save turn changes before generating conversation audio.
-              </p>
-            ) : null}
-            {audioGenerationMessage ? (
-              <p
-                role="status"
-                className="mt-2 text-xs text-[var(--color-text-secondary)]"
-              >
-                {audioGenerationMessage}
               </p>
             ) : null}
             <div className="mt-4">
@@ -534,86 +415,6 @@ export function ConversationDetailView({
         onSubmit={(reason) => void setStatus("REJECTED", reason)}
       />
 
-      <Dialog
-        open={audioDialogOpen}
-        onOpenChange={(open) => {
-          if (!isGeneratingAudio) setAudioDialogOpen(open);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Generate conversation audio</DialogTitle>
-            <DialogDescription>
-              Choose the ElevenLabs voice for all turns assigned to that person.
-              Existing audio for those voice variants will be replaced. Audio is
-              stored on shared Arabic entities and may also update other content
-              that uses them.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex flex-col gap-2">
-            <label
-              htmlFor="conversation-audio-voice"
-              className="text-sm font-medium text-text"
-            >
-              ElevenLabs voice ID
-            </label>
-            <select
-              id="conversation-audio-voice"
-              value={audioVoiceRole}
-              disabled={isGeneratingAudio}
-              onChange={(event) => {
-                setAudioVoiceRole(event.target.value as "A" | "B");
-                setAudioDialogError(null);
-              }}
-              className="h-10 rounded-default border border-border-strong bg-white px-3 text-sm text-text"
-            >
-              <option value="A">Person A — ElevenLabs Voice ID A</option>
-              <option value="B">Person B — ElevenLabs Voice ID B</option>
-            </select>
-            {audioDialogError ? (
-              <p role="alert" className="text-sm text-error-text">
-                {audioDialogError}
-              </p>
-            ) : null}
-            {isGeneratingAudio && audioProgress ? (
-              <p
-                role="status"
-                className="flex items-center gap-2 text-sm text-text-secondary"
-              >
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Generating Person {audioVoiceRole} audio (
-                {audioProgress.completed}/{audioProgress.total})…
-              </p>
-            ) : null}
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={isGeneratingAudio}
-              onClick={() => setAudioDialogOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={isGeneratingAudio || turnsChanged}
-              onClick={() => void handleGenerateConversationAudio()}
-            >
-              {isGeneratingAudio ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Generating…
-                </>
-              ) : (
-                `Generate / regenerate Person ${audioVoiceRole}`
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
