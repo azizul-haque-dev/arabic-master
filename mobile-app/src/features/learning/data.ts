@@ -78,6 +78,8 @@ export type LearningContentItemFixture = {
   meaningEn: string;
   audioAvailable: boolean;
   speaker?: string;
+  voiceRole?: "A" | "B";
+  audioUrl?: string;
   whenToUseEn?: string;
   whenToUseBn?: string;
   wordType?: string;
@@ -790,6 +792,7 @@ export const learningContentItems: LearningContentItemFixture[] = [
     meaningEn: "Hello, how are you?",
     audioAvailable: true,
     speaker: "ليلى · Layla",
+    voiceRole: "A",
   },
   {
     id: "demo-conversation-greeting-2",
@@ -800,6 +803,7 @@ export const learningContentItems: LearningContentItemFixture[] = [
     meaningEn: "I am well, thank you.",
     audioAvailable: false,
     speaker: "عَلِيّ · Ali",
+    voiceRole: "B",
   },
   {
     id: "demo-conversation-shopping-1",
@@ -810,6 +814,7 @@ export const learningContentItems: LearningContentItemFixture[] = [
     meaningEn: "How much is this?",
     audioAvailable: true,
     speaker: "المُشْتَرِي · Customer",
+    voiceRole: "A",
   },
   {
     id: "demo-conversation-shopping-2",
@@ -820,6 +825,7 @@ export const learningContentItems: LearningContentItemFixture[] = [
     meaningEn: "Ten riyals.",
     audioAvailable: false,
     speaker: "البَائِع · Shopkeeper",
+    voiceRole: "B",
   },
 ];
 

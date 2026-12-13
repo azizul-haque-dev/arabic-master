@@ -21,7 +21,8 @@ import {
   SentenceType,
 } from '../../database/drizzle/enums.js';
 import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
-import { enqueueMissingEntityAudio } from '../arabic-entities/entity-audio.queue.js';
+import { enqueueMissingConversationAudio } from '../arabic-entities/entity-audio.queue.js';
+import { ArabicEntityService } from '../arabic-entities/arabic-entity.service.js';
 import { SentenceRepository } from '../sentence/sentence.repository.js';
 import { sentenceQueue } from '../sentence/sentence.queue.js';
 import { ConversationCatalogRepository } from './conversation-catalog.repository.js';
@@ -45,6 +46,7 @@ const toTurnRows = (conversationId: string, turns: TurnInput[]) =>
     order: i + 1,
     speaker: t.speaker,
     sentenceId: t.sentenceId,
+    voiceRole: t.voiceRole,
   }));
 
 async function assertSentencesExist(tx: Tx, turns: TurnInput[]) {
@@ -65,16 +67,39 @@ async function getById(id: string) {
       : Promise.resolve(null),
     ConversationRepository.turnsDetailed(id),
   ]);
+  const turnsWithAudio = await Promise.all(
+    turns.map(async (turn) => {
+      const voiceRole =
+        turn.voiceRole === 'B' ? 'B' as const : 'A' as const;
+      const entityId = turn.sentence?.entityId;
+      if (!entityId) return { ...turn, voiceRole, audioUrl: turn.audioUrl };
+
+      const variant = voiceRole === 'A' ? 'PERSON_A' : 'PERSON_B';
+      try {
+        const audio = await ArabicEntityService.getAudio(entityId, variant);
+        return { ...turn, voiceRole, audioUrl: audio.playbackUrl };
+      } catch (error) {
+        if (!(error instanceof NotFoundError)) throw error;
+        try {
+          const fallback = await ArabicEntityService.getAudio(entityId, 'DEFAULT');
+          return { ...turn, voiceRole, audioUrl: fallback.playbackUrl };
+        } catch (fallbackError) {
+          if (!(fallbackError instanceof NotFoundError)) throw fallbackError;
+          return { ...turn, voiceRole, audioUrl: turn.audioUrl };
+        }
+      }
+    }),
+  );
   return {
     ...conversation,
     topicCatalog: topic,
     topic: topic?.name ?? conversation.topic,
-    turns,
+    turns: turnsWithAudio,
   };
 }
 
 export function parseConversationDialogue(dialogue: string) {
-  const turns: { speaker: string; arabicText: string }[] = [];
+  const turns: { speaker: string; voiceRole: 'A' | 'B'; arabicText: string }[] = [];
   for (const rawLine of dialogue.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line) continue;
@@ -88,7 +113,11 @@ export function parseConversationDialogue(dialogue: string) {
       throw new BadRequestError(
         `Dialogue line must contain Arabic text only: "${line}"`,
       );
-    turns.push({ speaker: match[1], arabicText });
+    turns.push({
+      speaker: match[1],
+      voiceRole: match[1] as 'A' | 'B',
+      arabicText,
+    });
   }
   if (!turns.length)
     throw new BadRequestError('Dialogue must contain at least one A or B line');
@@ -139,7 +168,16 @@ export const ConversationService = {
         await ConversationRepository.insertTurns(toTurnRows(created.id, turns), tx);
       return created.id;
     });
-    return getById(id);
+    const result = await getById(id);
+    await Promise.all(
+      result.turns.map((turn) => {
+        const entityId = turn.sentence?.entityId;
+        return entityId
+          ? enqueueMissingConversationAudio(entityId, turn.voiceRole)
+          : Promise.resolve(false);
+      }),
+    );
+    return result;
   },
 
   async update(id: string, dto: UpdateConversationInput, actor: RequestUser) {
@@ -168,7 +206,16 @@ export const ConversationService = {
         await ConversationRepository.insertTurns(toTurnRows(id, dto.turns), tx);
       await ConversationRepository.update(id, {}, tx); // শুধু updatedAt
     });
-    return getById(id);
+    const result = await getById(id);
+    await Promise.all(
+      result.turns.map((turn) => {
+        const entityId = turn.sentence?.entityId;
+        return entityId
+          ? enqueueMissingConversationAudio(entityId, turn.voiceRole)
+          : Promise.resolve(false);
+      }),
+    );
+    return result;
   },
 
   async importDialogue(dto: ImportConversationInput, actor: RequestUser) {
@@ -198,6 +245,7 @@ export const ConversationService = {
         entityId: string;
         needsContent: boolean;
         arabicText: string;
+        voiceRoles: Set<'A' | 'B'>;
       }>();
       const turnRows: (typeof schema.conversationTurn.$inferInsert)[] = [];
 
@@ -253,9 +301,11 @@ export const ConversationService = {
             needsContent:
               !sentence.meaningEn?.trim() || !sentence.meaningBn?.trim(),
             arabicText: turn.arabicText,
+            voiceRoles: new Set(),
           };
           sentenceByNormalizedText.set(normalizedText, resolved);
         }
+        resolved.voiceRoles.add(turn.voiceRole);
 
         turnRows.push({
           id: randomUUIDv7(),
@@ -263,6 +313,7 @@ export const ConversationService = {
           order: i + 1,
           speaker: turn.speaker,
           sentenceId: resolved.id,
+          voiceRole: turn.voiceRole,
         });
       }
 
@@ -284,6 +335,7 @@ export const ConversationService = {
                 createdById: actor.userId,
                 createdByRole: actor.role,
                 linkWords: true,
+                skipDefaultAudio: true,
               },
               { jobId: sentence.id },
             );
@@ -299,13 +351,18 @@ export const ConversationService = {
                   createdById: actor.userId,
                   createdByRole: actor.role,
                   linkWords: true,
+                  skipDefaultAudio: true,
                 },
                 { jobId: sentence.id },
               );
             }
           }
         }
-        await enqueueMissingEntityAudio(sentence.entityId);
+        await Promise.all(
+          [...sentence.voiceRoles].map((voiceRole) =>
+            enqueueMissingConversationAudio(sentence.entityId, voiceRole),
+          ),
+        );
       }),
     );
 

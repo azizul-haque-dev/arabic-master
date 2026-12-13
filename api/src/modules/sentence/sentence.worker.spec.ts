@@ -167,6 +167,67 @@ describe('SentenceProcessor', () => {
     );
   });
 
+  it('skips default audio for conversation sentence processing', async () => {
+    vi.mocked(enqueueMissingEntityAudio).mockClear();
+    vi.spyOn(dbModule, 'withTransaction').mockImplementation(async (callback) =>
+      callback({} as never),
+    );
+    const sentence = {
+      id: 'sentence-1',
+      entityId: 'sentence-entity-1',
+      words: [],
+    };
+    const sentences = {
+      findById: vi.fn().mockResolvedValue(sentence),
+      update: vi.fn().mockResolvedValue(undefined),
+      replaceWords: vi.fn().mockResolvedValue(undefined),
+    } as unknown as SentenceRepository;
+    const entities = {
+      updatePronunciation: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ArabicEntityRepository;
+    const ai = {
+      generateContent: vi.fn().mockResolvedValue({
+        meaningEn: 'Book',
+        meaningBn: 'বই',
+        pronunciationEn: 'kitab',
+        pronunciationBn: 'কিতাব',
+        feminineEn: 'Same for both genders',
+        feminineBn: 'উভয়ের জন্য একই',
+        whenToUseEn: 'Use this word.',
+        whenToUseBn: 'এই শব্দটি ব্যবহার করুন।',
+        category: 'Greetings & Introductions',
+      }),
+    } as unknown as AiService;
+    const aiWords = {
+      createWordViaAi: vi.fn().mockResolvedValue({ id: 'word-1' }),
+    };
+    const words = {
+      findById: vi.fn().mockResolvedValue({
+        id: 'word-1',
+        entityId: 'word-entity-1',
+      }),
+    } as unknown as WordRepository;
+    const job = {
+      name: 'process-sentence',
+      data: {
+        sentenceId: 'sentence-1',
+        arabicText: 'كتاب',
+        linkWords: true,
+        skipDefaultAudio: true,
+      },
+    } as unknown as Job<SentenceJobData>;
+
+    await SentenceProcessor.process(job, {
+      sentences,
+      entities,
+      ai,
+      aiWords: aiWords as never,
+      words,
+    });
+
+    expect(enqueueMissingEntityAudio).not.toHaveBeenCalled();
+  });
+
   it('updates only the bilingual context fields during targeted regeneration', async () => {
     const sentence = {
       id: 'sentence-1',

@@ -16,17 +16,26 @@ export const EntityAudioProcessor = {
     job: Job<EntityAudioJobData>,
     dependencies: {
       generateAudio?: typeof ArabicEntityService.generateDefaultAudioIfMissing;
+      generateConversationAudio?: typeof ArabicEntityService.generateConversationAudioIfMissing;
     } = {},
   ) {
     const generateAudio =
       dependencies.generateAudio ??
       ArabicEntityService.generateDefaultAudioIfMissing;
-    await generateAudio(job.data.entityId);
+    const generateConversationAudio =
+      dependencies.generateConversationAudio ??
+      ArabicEntityService.generateConversationAudioIfMissing;
+    if (job.data.voiceRole) {
+      await generateConversationAudio(job.data.entityId, job.data.voiceRole);
+    } else {
+      await generateAudio(job.data.entityId);
+    }
   },
 };
 
 export function createEntityAudioProcessor(dependencies?: {
   generateAudio?: typeof ArabicEntityService.generateDefaultAudioIfMissing;
+  generateConversationAudio?: typeof ArabicEntityService.generateConversationAudioIfMissing;
 }) {
   return (job: Job<EntityAudioJobData>) =>
     EntityAudioProcessor.process(job, dependencies);

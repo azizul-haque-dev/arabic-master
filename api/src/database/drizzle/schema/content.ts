@@ -205,6 +205,7 @@ export const conversationTurn = pgTable(
     order: integer('order').notNull(),
     speaker: text('speaker').notNull(),
     sentenceId: text('sentenceId').notNull(),
+    voiceRole: text('voiceRole').default('A').notNull(),
   },
   (table) => [
     uniqueIndex('ConversationTurn_conversationId_order_key').on(

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AI_PROCESSING } from '../../config/constants.js';
 import {
   enqueueMissingEntityAudio,
+  enqueueMissingConversationAudio,
   ENTITY_AUDIO_JOB_ATTEMPTS,
   ENTITY_AUDIO_JOB_NAME,
   entityAudioQueue,
@@ -44,6 +45,34 @@ describe('entity audio queue', () => {
       ENTITY_AUDIO_JOB_NAME,
       { entityId: 'entity-1' },
       { jobId: 'entity-audio-entity-1-DEFAULT' },
+    );
+  });
+
+  it('queues separate Person A and Person B variants', async () => {
+    const queuedA = await enqueueMissingConversationAudio(
+      'entity-1',
+      'A',
+      dependencies(),
+    );
+    const queuedB = await enqueueMissingConversationAudio(
+      'entity-1',
+      'B',
+      dependencies(),
+    );
+
+    expect(queuedA).toBe(true);
+    expect(queuedB).toBe(true);
+    expect(queue.add).toHaveBeenNthCalledWith(
+      1,
+      ENTITY_AUDIO_JOB_NAME,
+      { entityId: 'entity-1', voiceRole: 'A' },
+      { jobId: 'entity-audio-entity-1-PERSON_A' },
+    );
+    expect(queue.add).toHaveBeenNthCalledWith(
+      2,
+      ENTITY_AUDIO_JOB_NAME,
+      { entityId: 'entity-1', voiceRole: 'B' },
+      { jobId: 'entity-audio-entity-1-PERSON_B' },
     );
   });
 

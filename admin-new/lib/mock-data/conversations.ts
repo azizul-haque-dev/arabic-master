@@ -21,24 +21,28 @@ export const mockConversations: Conversation[] = [
         id: "t1",
         order: 1,
         speaker: "Customer",
+        voiceRole: "A",
         sentenceId: sentence("s1").id,
       }, // كم السعر؟
       {
         id: "t2",
         order: 2,
         speaker: "Customer",
+        voiceRole: "A",
         sentenceId: sentence("s3").id,
       }, // أريد هذا
       {
         id: "t3",
         order: 3,
         speaker: "Customer",
+        voiceRole: "A",
         sentenceId: sentence("s6").id,
       }, // negotiating price
       {
         id: "t4",
         order: 4,
         speaker: "Customer",
+        voiceRole: "A",
         sentenceId: sentence("s4").id,
       }, // thank you, goodbye
     ],
@@ -54,7 +58,7 @@ export const mockConversations: Conversation[] = [
     title: "Asking for the Bathroom",
     topic: "Restaurant",
     turns: [
-      { id: "t5", order: 1, speaker: "Guest", sentenceId: sentence("s5").id },
+      { id: "t5", order: 1, speaker: "Guest", voiceRole: "A", sentenceId: sentence("s5").id },
     ],
     status: "DRAFT",
     createdBy: "Nusrat Jahan",
@@ -71,12 +75,14 @@ export const mockConversations: Conversation[] = [
         id: "t6",
         order: 1,
         speaker: "Customer",
+        voiceRole: "A",
         sentenceId: sentence("s2").id,
       }, // how much is this?
       {
         id: "t7",
         order: 2,
         speaker: "Customer",
+        voiceRole: "B",
         sentenceId: sentence("s6").id,
       }, // can you make it cheaper?
     ],

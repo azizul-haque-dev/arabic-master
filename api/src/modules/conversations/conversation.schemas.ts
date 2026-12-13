@@ -7,6 +7,7 @@ export const MAX_TURNS_PER_CONVERSATION = 100;
 export const turnSchema = z.strictObject({
   speaker: z.string().trim().min(1).max(50),
   sentenceId: z.string().min(1),
+  voiceRole: z.enum(['A', 'B']).default('A'),
 });
 
 export const createConversationSchema = z.strictObject({

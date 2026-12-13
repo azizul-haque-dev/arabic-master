@@ -5,6 +5,7 @@ import { ConversationTurnBuilder } from "@/components/features/conversations/con
 import { ContentActionBar } from "@/components/shared/content-action-bar";
 import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
+import { AudioPreviewButton } from "@/components/shared/audio-preview-button";
 import { Button } from "@/components/ui/button";
 import { useRole } from "@/lib/role-context";
 import type {
@@ -107,7 +108,11 @@ export function ConversationDetailView({
     try {
       const result = await replaceConversationTurnsAction(
         conversation.id,
-        conversation.turns.map(({ speaker, sentenceId }) => ({ speaker, sentenceId })),
+        conversation.turns.map(({ speaker, sentenceId, voiceRole }) => ({
+          speaker,
+          sentenceId,
+          voiceRole,
+        })),
       );
       if (!result.success) {
         setActionError(result.error);
@@ -206,14 +211,20 @@ export function ConversationDetailView({
                     <p className="text-xs font-semibold text-[var(--color-secondary)]">
                       {turn.speaker}
                     </p>
-                    <Link
-                      href={`/admin/sentences/${turn.sentenceId}`}
-                      aria-label={`View sentence details${sentence.sentenceKey ? ` for ${sentence.sentenceKey}` : ""}`}
-                      title="View sentence details"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-neutral-bg)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
-                    >
-                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    </Link>
+                    <div className="flex items-center gap-1">
+                      <AudioPreviewButton
+                        audioUrl={turn.audioUrl}
+                        label={`${turn.speaker} turn ${turn.order}`}
+                      />
+                      <Link
+                        href={`/admin/sentences/${turn.sentenceId}`}
+                        aria-label={`View sentence details${sentence.sentenceKey ? ` for ${sentence.sentenceKey}` : ""}`}
+                        title="View sentence details"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-neutral-bg)] hover:text-[var(--color-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"
+                      >
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
                   <p
                     dir="rtl"

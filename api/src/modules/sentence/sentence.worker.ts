@@ -39,6 +39,7 @@ export interface SentenceProcessData {
   createdById?: string;
   createdByRole?: Role;
   linkWords?: boolean;
+  skipDefaultAudio?: boolean;
 }
 
 export interface SentenceResyncData {
@@ -103,7 +104,11 @@ export const SentenceProcessor = {
       return { sentenceIds: sentences.map((sentence) => sentence.id) };
     }
 
-    const replaceWords = async (sentenceId: string, links: WordLink[]) => {
+    const replaceWords = async (
+      sentenceId: string,
+      links: WordLink[],
+      skipDefaultAudio = false,
+    ) => {
       const existing = await sentences.findById(sentenceId);
       const existingWordIds = new Set(
         existing?.words.map((word) => word.wordId),
@@ -117,15 +122,18 @@ export const SentenceProcessor = {
       });
 
       if (updated && newlyLinkedWordIds.length > 0) {
-        await enqueueMissingEntityAudio(updated.entityId);
+        if (!skipDefaultAudio)
+          await enqueueMissingEntityAudio(updated.entityId);
         const linkedWords = await Promise.all(
           newlyLinkedWordIds.map((wordId) => words.findById(wordId)),
         );
-        await Promise.all(
-          linkedWords
-            .filter((word): word is NonNullable<typeof word> => word !== null)
-            .map((word) => enqueueMissingEntityAudio(word.entityId)),
-        );
+        if (!skipDefaultAudio) {
+          await Promise.all(
+            linkedWords
+              .filter((word): word is NonNullable<typeof word> => word !== null)
+              .map((word) => enqueueMissingEntityAudio(word.entityId)),
+          );
+        }
       }
     };
 
@@ -274,6 +282,7 @@ export const SentenceProcessor = {
       createdById,
       createdByRole,
       linkWords,
+      skipDefaultAudio,
     } = job.data as SentenceProcessData;
     const sentence = await sentences.findById(sentenceId);
     if (!sentence) {
@@ -324,6 +333,7 @@ export const SentenceProcessor = {
       await replaceWords(
         sentenceId,
         await resolveWords(arabicText, createdById, createdByRole),
+        skipDefaultAudio,
       );
     }
   },

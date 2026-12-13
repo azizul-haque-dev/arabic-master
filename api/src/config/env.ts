@@ -55,6 +55,8 @@ const EnvSchema = z.object({
   // ElevenLabs Text-to-Speech
   ELEVENLABS_API_KEY: z.string().trim().min(1).optional(),
   ELEVENLABS_VOICE_ID: z.string().trim().default('YCN2uLvOoKxKJtRmeub3'),
+  ELEVENLABS_VOICE_ID_A: z.string().trim().optional(),
+  ELEVENLABS_VOICE_ID_B: z.string().trim().optional(),
   ELEVENLABS_MODEL_ID: z.string().trim().default('eleven_v4'),
   ELEVENLABS_TIMEOUT_MS: z.coerce
     .number()

@@ -1932,7 +1932,10 @@ function ConversationExperience({
       {/* Chat Dialogue Bubbles */}
       <View className="gap-3.5">
         {items.map((item, index) => {
-          const isLayla = item.speaker?.includes("Layla") || index % 2 === 0;
+          const isLayla =
+            item.voiceRole === "A" ||
+            (!item.voiceRole &&
+              (item.speaker?.includes("Layla") || index % 2 === 0));
           const isPlaying = playingId === item.id;
 
           return (

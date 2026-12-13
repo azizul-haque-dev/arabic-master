@@ -10,6 +10,7 @@ export const ENTITY_AUDIO_JOB_ATTEMPTS = 3;
 
 export interface EntityAudioJobData {
   entityId: string;
+  voiceRole?: 'A' | 'B';
 }
 
 export const entityAudioQueue = new Queue(ENTITY_AUDIO_QUEUE_NAME, {
@@ -67,5 +68,37 @@ export async function enqueueMissingEntityAudio(
   }
 
   await queue.add(ENTITY_AUDIO_JOB_NAME, { entityId }, { jobId });
+  return true;
+}
+
+export async function enqueueMissingConversationAudio(
+  entityId: string,
+  voiceRole: 'A' | 'B',
+  dependencies: {
+    queue?: EntityAudioQueueLike;
+    audioRepository?: AudioRepositoryLike;
+  } = {},
+): Promise<boolean> {
+  const queue = dependencies.queue ?? entityAudioQueue;
+  const audioRepository =
+    dependencies.audioRepository ?? ArabicEntityAudioRepository;
+  const variant = voiceRole === 'A' ? 'PERSON_A' : 'PERSON_B';
+  const audio =
+    await audioRepository.findByEntityIdAndVariant(entityId, variant);
+  if (audio) return false;
+
+  const jobId = `entity-audio-${entityId}-${variant}`;
+  const existingJob = await queue.getJob(jobId);
+  if (existingJob) {
+    const state = await existingJob.getState();
+    if (activeStates.has(state)) return false;
+    await existingJob.remove();
+  }
+
+  await queue.add(
+    ENTITY_AUDIO_JOB_NAME,
+    { entityId, voiceRole },
+    { jobId },
+  );
   return true;
 }

@@ -220,7 +220,9 @@ export interface ConversationTurn {
   id: string;
   order: number;
   speaker: string; // free text, e.g. "Customer", "Seller"
+  voiceRole: "A" | "B";
   sentenceId: string;
+  audioUrl?: string;
   sentence?: {
     sentenceKey?: string;
     arabicText?: string;

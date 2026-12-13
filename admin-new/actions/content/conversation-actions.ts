@@ -27,6 +27,7 @@ const conversationTurnsSchema = z.array(
   z.object({
     speaker: z.string().trim().min(1).max(50),
     sentenceId: contentIdSchema,
+    voiceRole: z.enum(["A", "B"]).default("A"),
   }),
 ).max(100);
 
@@ -59,6 +60,8 @@ function normalizeConversationTurn(value: unknown): ConversationTurn {
     order: value.order,
     speaker: value.speaker,
     sentenceId: value.sentenceId,
+    voiceRole: value.voiceRole === "B" ? "B" : "A",
+    audioUrl: typeof value.audioUrl === "string" ? value.audioUrl : undefined,
     sentence: sentence
       ? {
           sentenceKey: typeof sentence.sentenceKey === "string" ? sentence.sentenceKey : undefined,

@@ -50,7 +50,12 @@ type ArabicEntity = NonNullable<
 
 async function generateEntityAudio(
   entity: ArabicEntity,
-  input: { variant: string; regenerate: boolean; skipIfExists?: boolean },
+  input: {
+    variant: string;
+    regenerate: boolean;
+    skipIfExists?: boolean;
+    voiceRole?: 'A' | 'B';
+  },
   createdById?: string,
 ): Promise<AudioResourceResponse | null> {
   const { variant } = input;
@@ -86,7 +91,13 @@ async function generateEntityAudio(
       );
     }
 
-    const generated = await TtsService.synthesizeArabic(entity.arabicText);
+    const voiceId = input.voiceRole
+      ? TtsService.resolveConversationVoiceId(input.voiceRole)
+      : undefined;
+    const generated = await TtsService.synthesizeArabic(
+      entity.arabicText,
+      voiceId,
+    );
     const newObjectKey = r2StorageService.generateObjectKey(
       entity.id,
       variant,
@@ -120,7 +131,9 @@ async function generateEntityAudio(
             mimeType: generated.mimeType,
             fileSizeBytes: generated.fileSizeBytes,
             variant,
-            speaker: generated.speaker,
+            speaker: input.voiceRole
+              ? `Person ${input.voiceRole} (ElevenLabs)`
+              : generated.speaker,
             createdById,
           },
           tx,
@@ -327,6 +340,25 @@ export const ArabicEntityService = {
     return generateEntityAudio(
       entity,
       { variant: 'DEFAULT', regenerate: false, skipIfExists: true },
+      entity.createdById ?? undefined,
+    );
+  },
+
+  async generateConversationAudioIfMissing(
+    entityId: string,
+    voiceRole: 'A' | 'B',
+  ): Promise<AudioResourceResponse | null> {
+    const entity = await ArabicEntityRepository.findById(entityId);
+    if (!entity) throw new NotFoundError('Arabic entity not found');
+    const variant = voiceRole === 'A' ? 'PERSON_A' : 'PERSON_B';
+    return generateEntityAudio(
+      entity,
+      {
+        variant,
+        regenerate: false,
+        skipIfExists: true,
+        voiceRole,
+      },
       entity.createdById ?? undefined,
     );
   },

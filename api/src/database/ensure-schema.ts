@@ -167,5 +167,22 @@ export async function ensureDatabaseSchema(pool: Pool): Promise<void> {
     logger.warn({ err }, 'Could not ensure Conversation topic catalog');
   }
 
+  // 8. Ensure conversation turns know which of the two configured voices to use
+  try {
+    await pool.query(`
+      ALTER TABLE "ConversationTurn"
+        ADD COLUMN IF NOT EXISTS "voiceRole" text DEFAULT 'A';
+      UPDATE "ConversationTurn"
+        SET "voiceRole" = 'A'
+        WHERE "voiceRole" IS NULL;
+      ALTER TABLE "ConversationTurn"
+        ALTER COLUMN "voiceRole" SET DEFAULT 'A';
+      ALTER TABLE "ConversationTurn"
+        ALTER COLUMN "voiceRole" SET NOT NULL;
+    `);
+  } catch (err) {
+    logger.warn({ err }, 'Could not ensure ConversationTurn.voiceRole');
+  }
+
   logger.info('Database schema and ArabicEntityAudio verified successfully');
 }

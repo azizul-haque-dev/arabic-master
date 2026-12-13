@@ -101,9 +101,11 @@ export const ConversationRepository = {
         order: schema.conversationTurn.order,
         speaker: schema.conversationTurn.speaker,
         sentenceId: schema.conversationTurn.sentenceId,
+        voiceRole: schema.conversationTurn.voiceRole,
         sentence: {
           id: schema.sentence.id,
           sentenceKey: schema.sentence.sentenceKey,
+          entityId: schema.sentence.entityId,
           meaningEn: schema.sentence.meaningEn,
           meaningBn: schema.sentence.meaningBn,
           pronunciationEn: schema.sentence.pronunciationEn,

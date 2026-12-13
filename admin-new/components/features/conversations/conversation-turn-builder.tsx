@@ -49,6 +49,7 @@ export function ConversationTurnBuilder({
       id: crypto.randomUUID(),
       order: turns.length + 1,
       speaker: turns.length % 2 === 0 ? "Customer" : "Seller",
+      voiceRole: turns.length % 2 === 0 ? "A" : "B",
       sentenceId: sentence.id,
       sentence: {
         sentenceKey: sentence.sentenceKey,
@@ -134,6 +135,10 @@ export function ConversationTurnBuilder({
     onChange(turns.map((t) => (t.id === id ? { ...t, speaker } : t)));
   }
 
+  function updateVoiceRole(id: string, voiceRole: "A" | "B") {
+    onChange(turns.map((t) => (t.id === id ? { ...t, voiceRole } : t)));
+  }
+
   const pendingTurn = turnToReorder
     ? turns.find((turn) => turn.id === turnToReorder.id)
     : null;
@@ -179,13 +184,29 @@ export function ConversationTurnBuilder({
                 </div>
 
                 <div className="flex-1">
-                  <Input
-                    value={turn.speaker}
-                    onChange={(e) => updateSpeaker(turn.id, e.target.value)}
-                    placeholder="Speaker (e.g. Customer)"
-                    className="mb-2 h-9 max-w-48 text-sm"
-                    aria-label={`Speaker for turn ${turn.order}`}
-                  />
+                  <div className="mb-2 flex max-w-96 gap-2">
+                    <Input
+                      value={turn.speaker}
+                      onChange={(e) => updateSpeaker(turn.id, e.target.value)}
+                      placeholder="Speaker (e.g. Customer)"
+                      className="h-9 flex-1 text-sm"
+                      aria-label={`Speaker for turn ${turn.order}`}
+                    />
+                    <select
+                      value={turn.voiceRole}
+                      onChange={(e) =>
+                        updateVoiceRole(
+                          turn.id,
+                          e.target.value === "B" ? "B" : "A",
+                        )
+                      }
+                      className="h-9 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-white px-2 text-sm"
+                      aria-label={`Voice for turn ${turn.order}`}
+                    >
+                      <option value="A">Voice A</option>
+                      <option value="B">Voice B</option>
+                    </select>
+                  </div>
                   {sentence ? (
                     <div>
                       <p

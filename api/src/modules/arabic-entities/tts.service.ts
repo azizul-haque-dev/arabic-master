@@ -16,7 +16,18 @@ export interface GeneratedSpeech {
 }
 
 export const TtsService = {
-  async synthesizeArabic(text: string): Promise<GeneratedSpeech> {
+  resolveConversationVoiceId(role: 'A' | 'B'): string {
+    const roleVoiceId =
+      role === 'A'
+        ? env.ELEVENLABS_VOICE_ID_A
+        : env.ELEVENLABS_VOICE_ID_B;
+    return roleVoiceId?.trim() || env.ELEVENLABS_VOICE_ID;
+  },
+
+  async synthesizeArabic(
+    text: string,
+    voiceId: string = env.ELEVENLABS_VOICE_ID,
+  ): Promise<GeneratedSpeech> {
     const normalizedText = text.trim();
     if (!normalizedText) {
       throw new BadRequestError('Arabic entity text is empty.');
@@ -30,7 +41,6 @@ export const TtsService = {
       );
     }
 
-    const voiceId = env.ELEVENLABS_VOICE_ID;
     const elevenlabs = new ElevenLabsClient({
       apiKey: env.ELEVENLABS_API_KEY,
     });

@@ -8,8 +8,8 @@ describe('parseConversationDialogue', () => {
         'A: الغرفة مرة وسخة اليوم.\nB - أيوة، لازم نكنسها دحين.',
       ),
     ).toEqual([
-      { speaker: 'A', arabicText: 'الغرفة مرة وسخة اليوم.' },
-      { speaker: 'B', arabicText: 'أيوة، لازم نكنسها دحين.' },
+      { speaker: 'A', voiceRole: 'A', arabicText: 'الغرفة مرة وسخة اليوم.' },
+      { speaker: 'B', voiceRole: 'B', arabicText: 'أيوة، لازم نكنسها دحين.' },
     ]);
   });
 
