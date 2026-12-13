@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, Volume2, Languages, Trash2 } from "lucide-react";
+import { Plus, UploadCloud, Languages, Trash2 } from "lucide-react";
 import { ContentPageHeader } from "@/components/shared/content-page-header";
 import { ContentSearch } from "@/components/shared/content-search";
 import { ContentStatusFilter } from "@/components/shared/content-filters";
@@ -302,11 +302,11 @@ export function EntityListView({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Upload or manage audio for ${e.entityKey}`}
-            title="Upload audio"
+            aria-label={`Upload or replace audio for ${e.entityKey}`}
+            title="Upload or replace audio"
             onClick={() => setAudioTarget(e)}
           >
-            <Volume2 className="h-4 w-4 text-text-muted hover:text-primary" />
+            <UploadCloud className="h-4 w-4 text-text-muted hover:text-primary" aria-hidden="true" />
           </Button>
           {role === "ADMIN" ? (
             <Button
@@ -463,11 +463,11 @@ export function EntityListView({
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Upload audio for ${e.entityKey}`}
-                    title="Upload audio"
+                    aria-label={`Upload or replace audio for ${e.entityKey}`}
+                    title="Upload or replace audio"
                     onClick={() => setAudioTarget(e)}
                   >
-                    <Volume2 className="h-4 w-4 text-text-muted hover:text-primary" />
+                    <UploadCloud className="h-4 w-4 text-text-muted hover:text-primary" aria-hidden="true" />
                   </Button>
                 </div>
               </div>
