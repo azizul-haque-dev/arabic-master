@@ -223,6 +223,7 @@ export interface ConversationTurn {
   voiceRole: "A" | "B";
   sentenceId: string;
   audioUrl?: string;
+  audioVariant?: string;
   sentence?: {
     entityId?: string;
     sentenceKey?: string;

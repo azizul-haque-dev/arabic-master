@@ -161,18 +161,22 @@ export function ConversationDetailView({
         turns: current.turns.map((currentTurn) =>
           currentTurn.voiceRole === "B" &&
           currentTurn.sentence?.entityId === entityId
-            ? { ...currentTurn, audioUrl: audio.playbackUrl }
+            ? {
+                ...currentTurn,
+                audioUrl: audio.playbackUrl,
+                audioVariant: "PERSON_B",
+              }
             : currentTurn,
         ),
       }));
       setAudioRegenerationMessage(
-        `Regenerated Person B audio for turn ${turn.order} with ElevenLabs Voice ID B.`,
+        `Generated Person B audio for turn ${turn.order} with ElevenLabs Voice ID B.`,
       );
     } catch (cause) {
       setActionError(
         cause instanceof Error
           ? cause.message
-          : "Unable to regenerate Person B audio.",
+          : "Unable to generate Person B audio.",
       );
     } finally {
       setRegeneratingTurnOrder(null);
@@ -281,7 +285,8 @@ export function ConversationDetailView({
                           <Volume2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
                         </Button>
                       ) : null}
-                      {turn.voiceRole === "B" ? (
+                      {turn.voiceRole === "B" &&
+                      turn.audioVariant !== "PERSON_B" ? (
                         <Button
                           type="button"
                           variant="ghost"
@@ -291,8 +296,8 @@ export function ConversationDetailView({
                             regeneratingTurnOrder !== null ||
                             turnsChanged
                           }
-                          aria-label={`Regenerate Person B audio for ${turn.speaker} turn ${turn.order}`}
-                          title="Regenerate audio with ElevenLabs Voice ID B"
+                          aria-label={`Generate Person B audio for ${turn.speaker} turn ${turn.order}`}
+                          title="Generate audio with ElevenLabs Voice ID B"
                           aria-busy={regeneratingTurnOrder === turn.order}
                           onClick={() => void handleRegeneratePersonBAudio(turn)}
                         >

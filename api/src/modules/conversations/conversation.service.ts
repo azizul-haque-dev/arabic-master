@@ -76,12 +76,22 @@ async function getById(id: string) {
       const variant = voiceRole === 'A' ? 'PERSON_A' : 'PERSON_B';
       try {
         const audio = await ArabicEntityService.getAudio(entityId, variant);
-        return { ...turn, voiceRole, audioUrl: audio.playbackUrl };
+        return {
+          ...turn,
+          voiceRole,
+          audioUrl: audio.playbackUrl,
+          audioVariant: audio.variant,
+        };
       } catch (error) {
         if (!(error instanceof NotFoundError)) throw error;
         try {
           const fallback = await ArabicEntityService.getAudio(entityId, 'DEFAULT');
-          return { ...turn, voiceRole, audioUrl: fallback.playbackUrl };
+          return {
+            ...turn,
+            voiceRole,
+            audioUrl: fallback.playbackUrl,
+            audioVariant: fallback.variant,
+          };
         } catch (fallbackError) {
           if (!(fallbackError instanceof NotFoundError)) throw fallbackError;
           return { ...turn, voiceRole, audioUrl: turn.audioUrl };

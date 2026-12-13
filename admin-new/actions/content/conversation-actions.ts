@@ -62,6 +62,10 @@ function normalizeConversationTurn(value: unknown): ConversationTurn {
     sentenceId: value.sentenceId,
     voiceRole: value.voiceRole === "B" ? "B" : "A",
     audioUrl: typeof value.audioUrl === "string" ? value.audioUrl : undefined,
+    audioVariant:
+      typeof value.audioVariant === "string"
+        ? value.audioVariant.toUpperCase()
+        : undefined,
     sentence: sentence
       ? {
           entityId: typeof sentence.entityId === "string" ? sentence.entityId : undefined,
