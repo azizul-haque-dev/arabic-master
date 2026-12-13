@@ -453,6 +453,39 @@ describe('ArabicEntityService', () => {
     });
   });
 
+  describe('generateAudio conversation voices', () => {
+    beforeEach(() => {
+      vi.spyOn(RedisService.client, 'set').mockResolvedValue('OK' as never);
+      vi.spyOn(RedisService.client, 'eval').mockResolvedValue(1 as never);
+      vi.spyOn(TtsService, 'synthesizeArabic').mockResolvedValue({
+        buffer: Buffer.from('audio'),
+        mimeType: 'audio/mpeg',
+        extension: 'mp3',
+        fileSizeBytes: 5,
+        speaker: 'ElevenLabs',
+      });
+    });
+
+    it.each([
+      ['PERSON_A', 'A', 'voice-id-a'],
+      ['PERSON_B', 'B', 'voice-id-b'],
+    ] as const)(
+      'uses the configured Person %s voice for its variant',
+      async (variant, role, voiceId) => {
+        vi.spyOn(TtsService, 'resolveConversationVoiceId').mockReturnValue(voiceId);
+
+        await ArabicEntityService.generateAudio(
+          'ae-uuid-1',
+          { variant, regenerate: true },
+          mockUser,
+        );
+
+        expect(TtsService.resolveConversationVoiceId).toHaveBeenCalledWith(role);
+        expect(TtsService.synthesizeArabic).toHaveBeenCalledWith('كتاب', voiceId);
+      },
+    );
+  });
+
   describe('getAudio', () => {
     it('returns audio metadata with fresh playback url', async () => {
       const existing = {

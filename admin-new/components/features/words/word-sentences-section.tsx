@@ -34,6 +34,7 @@ export function WordSentencesSection({
       );
     } finally {
       setRemovingSentenceId(null);
+      setSentenceToUnlink(null);
     }
   }
 
@@ -118,6 +119,8 @@ export function WordSentencesSection({
         title="Remove sentence link?"
         description={`This will unlink "${sentenceToUnlink?.sentenceKey ?? "this sentence"}" from the word. The sentence itself will not be deleted.`}
         confirmLabel="Remove link"
+        confirmingLabel="Removing link..."
+        isConfirming={Boolean(removingSentenceId)}
         onConfirm={() => {
           if (sentenceToUnlink) {
             void handleUnlinkSentence(sentenceToUnlink);

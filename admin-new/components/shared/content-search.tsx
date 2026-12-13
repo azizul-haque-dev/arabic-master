@@ -15,7 +15,19 @@ export function ContentSearch({
   placeholder?: string;
   debounceMs?: number;
 }) {
-  const [draft, setDraft] = useState(value);
+  const [searchState, setSearchState] = useState(() => ({
+    value,
+    draft: value,
+  }));
+
+  if (value !== searchState.value) {
+    setSearchState({
+      value,
+      draft: value === searchState.draft ? searchState.draft : value,
+    });
+  }
+
+  const draft = searchState.draft;
 
   useEffect(() => {
     const timeout = setTimeout(() => onChange(draft), debounceMs);
@@ -31,7 +43,9 @@ export function ContentSearch({
       />
       <Input
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) =>
+          setSearchState((current) => ({ ...current, draft: e.target.value }))
+        }
         placeholder={placeholder}
         className="pl-9"
         aria-label={placeholder}

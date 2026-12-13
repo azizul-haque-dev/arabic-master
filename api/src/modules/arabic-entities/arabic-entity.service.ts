@@ -94,10 +94,9 @@ async function generateEntityAudio(
     const voiceId = input.voiceRole
       ? TtsService.resolveConversationVoiceId(input.voiceRole)
       : undefined;
-    const generated = await TtsService.synthesizeArabic(
-      entity.arabicText,
-      voiceId,
-    );
+    const generated = voiceId
+      ? await TtsService.synthesizeArabic(entity.arabicText, voiceId)
+      : await TtsService.synthesizeArabic(entity.arabicText);
     const newObjectKey = r2StorageService.generateObjectKey(
       entity.id,
       variant,
@@ -322,10 +321,17 @@ export const ArabicEntityService = {
   ): Promise<AudioResourceResponse> {
     const entity = await this.resolveEntity(idOrKey);
     assertEditable(entity.status, user.role);
+    const variant = input.variant.toUpperCase() || 'DEFAULT';
+    const voiceRole =
+      variant === 'PERSON_A' ? 'A' : variant === 'PERSON_B' ? 'B' : undefined;
 
     const audio = await generateEntityAudio(
       entity,
-      { ...input, variant: input.variant || 'DEFAULT' },
+      {
+        ...input,
+        variant,
+        ...(voiceRole ? { voiceRole } : {}),
+      },
       user.userId,
     );
     if (!audio) throw new Error('Expected generated audio resource.');

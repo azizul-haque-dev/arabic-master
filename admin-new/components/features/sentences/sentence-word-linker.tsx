@@ -149,36 +149,41 @@ export function SentenceWordLinker({
       attempts += 1;
       try {
         const fresh = await getSentenceAction(sentence.id);
+        let allSentenceTokensLinked = false;
+        let allWordsHaveMeaning = false;
         if (fresh.success && fresh.data) {
           const freshLinkedWords = fresh.data.linkedWords ?? [];
           const freshArabicText = fresh.data.arabicText || sentence.arabicText;
           const freshTokens = extractSentenceTokens(freshArabicText);
-          const allSentenceTokensLinked =
+          allSentenceTokensLinked =
             freshTokens.length > 0 &&
             freshTokens.every((token, index) =>
               findLinkedWordForToken(freshLinkedWords, token, index + 1),
             );
-          const allWordsHaveMeaning = freshLinkedWords.every(
+          allWordsHaveMeaning = freshLinkedWords.every(
             (w) => Boolean(w.meaningEnglish?.trim()) || Boolean(w.meaningBangla?.trim()),
           );
           onSentenceUpdated({
             ...fresh.data,
             arabicText: freshArabicText,
           });
-          if (
-            (allSentenceTokensLinked && allWordsHaveMeaning) ||
-            attempts >= 10
-          ) {
-            clearInterval(interval);
-            if (allSentenceTokensLinked && allWordsHaveMeaning) {
-              setMessage("Word linked and AI meaning generated!");
-            }
-            router.refresh();
+          if (allSentenceTokensLinked) {
+            setIsResyncing(false);
           }
+        }
+        if (allSentenceTokensLinked && allWordsHaveMeaning) {
+          setMessage("Word linked and AI meaning generated!");
+        }
+        if ((allSentenceTokensLinked && allWordsHaveMeaning) || attempts >= 10) {
+          clearInterval(interval);
+          setIsResyncing(false);
+          router.refresh();
         }
       } catch {
         if (attempts >= 10) {
           clearInterval(interval);
+          setIsResyncing(false);
+          router.refresh();
         }
       }
     }, 2000);
@@ -377,6 +382,7 @@ export function SentenceWordLinker({
     setIsResyncing(true);
     setError(null);
     setMessage(null);
+    let backgroundJobQueued = false;
     try {
       const result = await resyncSentenceWordsAction(sentence.id);
       if (!result.success) {
@@ -385,12 +391,13 @@ export function SentenceWordLinker({
       }
       setMessage("Auto word-link resync queued in background.");
       pollSentenceForNewWordMeaning();
+      backgroundJobQueued = true;
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Unable to queue word-link resync.",
       );
     } finally {
-      setIsResyncing(false);
+      if (!backgroundJobQueued) setIsResyncing(false);
     }
   }, [
     isResyncing,
@@ -434,11 +441,19 @@ export function SentenceWordLinker({
             variant="ghost"
             size="sm"
             disabled={isResyncing}
+            aria-busy={isResyncing}
             onClick={() => void handleResyncWords()}
             title="Automatically create and link all words from the sentence"
             className="px-2 text-primary-dark hover:bg-primary-light/15"
           >
-            {isResyncing ? "Linking all…" : "Link all"}
+            {isResyncing ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Linking all…
+              </>
+            ) : (
+              "Link all"
+            )}
           </Button>
         </div>
       </div>

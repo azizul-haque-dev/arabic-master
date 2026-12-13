@@ -18,6 +18,7 @@ export function ContentDataTable<T>({
   getRowHref,
   selectable,
   selectedIds,
+  exitingRowIds,
   onToggleSelect,
   onToggleSelectAll,
   renderMobileCard,
@@ -29,6 +30,7 @@ export function ContentDataTable<T>({
   getRowHref?: (row: T) => string;
   selectable?: boolean;
   selectedIds?: Set<string>;
+  exitingRowIds?: ReadonlySet<string>;
   onToggleSelect?: (id: string) => void;
   onToggleSelectAll?: () => void;
   renderMobileCard: (row: T) => React.ReactNode;
@@ -70,6 +72,7 @@ export function ContentDataTable<T>({
             {rows.map((row) => {
               const id = rowKey(row);
               const href = getRowHref?.(row);
+              const isExiting = exitingRowIds?.has(id) ?? false;
               return (
                 <tr
                   key={id}
@@ -85,9 +88,11 @@ export function ContentDataTable<T>({
                     onRowClick?.(row);
                   }}
                   className={cn(
-                    "border-b border-border last:border-0 transition-colors",
+                    "border-b border-border last:border-0 transition-[color,background-color,opacity,transform] duration-200 ease-in",
                     onRowClick && "cursor-pointer hover:bg-background",
+                    isExiting && "pointer-events-none translate-x-2 opacity-0",
                   )}
+                  aria-hidden={isExiting}
                 >
                   {selectable ? (
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
@@ -119,10 +124,12 @@ export function ContentDataTable<T>({
       {/* Mobile cards */}
       <ul className="flex min-w-0 flex-col gap-3 md:hidden">
         {rows.map((row) => {
+          const id = rowKey(row);
           const href = getRowHref?.(row);
+          const isExiting = exitingRowIds?.has(id) ?? false;
           return (
             <li
-              key={rowKey(row)}
+              key={id}
               onClick={(event) => {
                 if (
                   event.target instanceof Element &&
@@ -134,7 +141,11 @@ export function ContentDataTable<T>({
                 }
                 onRowClick?.(row);
               }}
-              className="min-w-0 rounded-lg border border-border bg-white p-4"
+              className={cn(
+                "min-w-0 rounded-lg border border-border bg-white p-4 transition-[opacity,transform] duration-200 ease-in",
+                isExiting && "pointer-events-none translate-x-2 opacity-0",
+              )}
+              aria-hidden={isExiting}
             >
               {href ? (
                 <Link href={href} className="block min-w-0" onClick={(event) => event.stopPropagation()}>

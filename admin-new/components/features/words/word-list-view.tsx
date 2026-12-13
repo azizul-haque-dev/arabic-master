@@ -411,7 +411,6 @@ export function WordListView({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           <ContentSearch
-            key={search}
             value={search}
             onChange={(value) => {
               if (value !== search) replaceWordListUrl({ search: value.trim() ? value : undefined });

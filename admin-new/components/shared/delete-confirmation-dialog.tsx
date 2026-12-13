@@ -11,6 +11,7 @@ export function DeleteConfirmationDialog({
   description,
   usageWarning,
   confirmLabel = "Delete",
+  confirmingLabel = "Deleting...",
   isConfirming = false,
   onConfirm,
 }: {
@@ -20,6 +21,7 @@ export function DeleteConfirmationDialog({
   description: string;
   usageWarning?: string;
   confirmLabel?: string;
+  confirmingLabel?: string;
   isConfirming?: boolean;
   onConfirm: () => void;
 }) {
@@ -57,7 +59,7 @@ export function DeleteConfirmationDialog({
             disabled={isConfirming}
             onClick={onConfirm}
           >
-            {isConfirming ? "Deleting..." : confirmLabel}
+            {isConfirming ? confirmingLabel : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

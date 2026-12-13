@@ -37,6 +37,7 @@ import {
 } from "@/actions/content/arabic-entity-actions";
 
 const PAGE_LIMIT = 50;
+const DELETE_ANIMATION_MS = 220;
 const CONTENT_STATUSES: ContentStatus[] = ["DRAFT", "IN_REVIEW", "APPROVED", "PUBLISHED", "REJECTED", "ARCHIVED"];
 
 function replaceEntityListUrl(
@@ -107,6 +108,7 @@ export function EntityListView({
   const [error, setError] = useState<string | null>(null);
   const firstListEffect = useRef(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ArabicEntity | null>(null);
   const [audioTarget, setAudioTarget] = useState<ArabicEntity | null>(null);
@@ -229,9 +231,22 @@ export function EntityListView({
   async function handleDelete(entity: ArabicEntity) {
     const res = await deleteArabicEntityAction(entity.id);
     if (res.success) {
-      setEntities((prev) => prev.filter((e) => e.id !== entity.id));
       setDeleteTarget(null);
-      setRefreshToken((value) => value + 1);
+      setDeletingIds((prev) => new Set(prev).add(entity.id));
+      window.setTimeout(() => {
+        setEntities((prev) => prev.filter((e) => e.id !== entity.id));
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(entity.id);
+          return next;
+        });
+        setDeletingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(entity.id);
+          return next;
+        });
+        setRefreshToken((value) => value + 1);
+      }, DELETE_ANIMATION_MS);
     } else {
       alert(res.error);
     }
@@ -369,7 +384,6 @@ export function EntityListView({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           <ContentSearch
-            key={search}
             value={search}
             onChange={(value) => {
               if (value !== search) replaceEntityListUrl({ search: value.trim() ? value : undefined });
@@ -442,6 +456,7 @@ export function EntityListView({
           onRowClick={(e) => router.push(`/admin/arabic-entities/${e.id}`)}
           selectable={role === "ADMIN"}
           selectedIds={selectedIds}
+          exitingRowIds={deletingIds}
           onToggleSelect={toggleSelect}
           onToggleSelectAll={toggleSelectAll}
           renderMobileCard={(e) => (
