@@ -7,6 +7,7 @@ import { ContentStatusBadge } from "@/components/shared/content-status-badge";
 import { RejectionDialog } from "@/components/shared/rejection-dialog";
 import { AudioPreviewButton } from "@/components/shared/audio-preview-button";
 import { Button } from "@/components/ui/button";
+import { generateEntityAudio } from "@/lib/audio/audio-client";
 import { useRole } from "@/lib/role-context";
 import type {
   ContentStatus,
@@ -18,7 +19,10 @@ import {
   ChevronRight,
   Eye,
   ExternalLink,
+  Loader2,
   Pencil,
+  RefreshCw,
+  Volume2,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
@@ -47,6 +51,8 @@ export function ConversationDetailView({
   const [turnsChanged, setTurnsChanged] = useState(false);
   const [isSavingTurns, setIsSavingTurns] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [regeneratingTurnOrder, setRegeneratingTurnOrder] = useState<number | null>(null);
+  const [audioRegenerationMessage, setAudioRegenerationMessage] = useState<string | null>(null);
 
   async function setStatus(status: ContentStatus, rejectionReason?: string) {
     setActionError(null);
@@ -138,6 +144,41 @@ export function ConversationDetailView({
     }
   }
 
+  async function handleRegeneratePersonBAudio(turn: ConversationTurn) {
+    const entityId = turn.sentence?.entityId;
+    if (!entityId || regeneratingTurnOrder !== null || turnsChanged) return;
+
+    setActionError(null);
+    setAudioRegenerationMessage(null);
+    setRegeneratingTurnOrder(turn.order);
+    try {
+      const audio = await generateEntityAudio(entityId, {
+        variant: "PERSON_B",
+        regenerate: true,
+      });
+      setConversation((current) => ({
+        ...current,
+        turns: current.turns.map((currentTurn) =>
+          currentTurn.voiceRole === "B" &&
+          currentTurn.sentence?.entityId === entityId
+            ? { ...currentTurn, audioUrl: audio.playbackUrl }
+            : currentTurn,
+        ),
+      }));
+      setAudioRegenerationMessage(
+        `Regenerated Person B audio for turn ${turn.order} with ElevenLabs Voice ID B.`,
+      );
+    } catch (cause) {
+      setActionError(
+        cause instanceof Error
+          ? cause.message
+          : "Unable to regenerate Person B audio.",
+      );
+    } finally {
+      setRegeneratingTurnOrder(null);
+    }
+  }
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <nav
@@ -204,6 +245,11 @@ export function ConversationDetailView({
           <h2 className="font-[var(--font-heading)] text-sm font-semibold text-[var(--color-text)]">
             Learner preview
           </h2>
+          {audioRegenerationMessage ? (
+            <p role="status" className="mt-2 text-xs text-[var(--color-text-secondary)]">
+              {audioRegenerationMessage}
+            </p>
+          ) : null}
           <div className="mt-4 flex max-w-full flex-col gap-3 sm:max-w-[480px]">
             {conversation.turns.map((turn) => {
               const sentence = turn.sentence;
@@ -219,9 +265,44 @@ export function ConversationDetailView({
                     </p>
                     <div className="flex items-center gap-1">
                       <AudioPreviewButton
+                        key={`${turn.id}:${turn.audioUrl ?? ""}`}
                         audioUrl={turn.audioUrl}
                         label={`${turn.speaker} turn ${turn.order}`}
                       />
+                      {!turn.audioUrl && turn.voiceRole === "B" ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled
+                          aria-label={`No audio available for ${turn.speaker} turn ${turn.order}`}
+                          title="No audio available"
+                        >
+                          <Volume2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                        </Button>
+                      ) : null}
+                      {turn.voiceRole === "B" ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={
+                            !sentence.entityId ||
+                            regeneratingTurnOrder !== null ||
+                            turnsChanged
+                          }
+                          aria-label={`Regenerate Person B audio for ${turn.speaker} turn ${turn.order}`}
+                          title="Regenerate audio with ElevenLabs Voice ID B"
+                          aria-busy={regeneratingTurnOrder === turn.order}
+                          onClick={() => void handleRegeneratePersonBAudio(turn)}
+                        >
+                          {regeneratingTurnOrder === turn.order ? (
+                            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </Button>
+                      ) : null}
                       <Link
                         href={`/admin/sentences/${turn.sentenceId}`}
                         aria-label={`View sentence details${sentence.sentenceKey ? ` for ${sentence.sentenceKey}` : ""}`}
