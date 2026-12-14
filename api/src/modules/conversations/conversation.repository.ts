@@ -4,6 +4,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   ilike,
   inArray,
   ne,
@@ -25,19 +26,44 @@ export const ConversationRepository = {
     if (q.topicId) c.push(eq(schema.conversation.topicId, q.topicId));
     if (q.search?.trim()) {
       const p = `%${escapeLike(q.search.trim())}%`;
+      const entityIdMatch = ex
+        .select({ id: schema.conversationTurn.id })
+        .from(schema.conversationTurn)
+        .innerJoin(
+          schema.sentence,
+          eq(schema.sentence.id, schema.conversationTurn.sentenceId),
+        )
+        .where(
+          and(
+            eq(
+              schema.conversationTurn.conversationId,
+              schema.conversation.id,
+            ),
+            ilike(schema.sentence.entityId, p),
+          ),
+        );
       c.push(
         or(
           ilike(schema.conversation.title, p),
           ilike(schema.conversation.topic, p),
           ilike(schema.conversationTopic.name, p),
           ilike(schema.conversation.conversationKey, p),
+          ilike(schema.conversation.id, p),
+          exists(entityIdMatch),
         )!,
       );
     }
     const where = c.length ? and(...c) : undefined;
 
     const [totalRows, items] = await Promise.all([
-      ex.select({ total: count() }).from(schema.conversation).where(where),
+      ex
+        .select({ total: count() })
+        .from(schema.conversation)
+        .leftJoin(
+          schema.conversationTopic,
+          eq(schema.conversationTopic.id, schema.conversation.topicId),
+        )
+        .where(where),
       ex
         .select({
           ...getTableColumns(schema.conversation),
