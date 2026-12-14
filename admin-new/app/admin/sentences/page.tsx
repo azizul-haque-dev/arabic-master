@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { AdminListSkeleton } from "@/components/layout/admin-skeletons";
 import { SentenceListView } from "@/components/features/sentences/sentence-list-view";
 import { getSentencesForAdmin } from "@/lib/sentences/data";
@@ -13,11 +12,9 @@ interface PageProps {
 
 export default function SentencesPage({ searchParams }: PageProps) {
   return (
-    <AdminAuthBoundary>
-      <Suspense fallback={<AdminListSkeleton variant="sentences" />}>
-        <SentenceListData searchParams={searchParams} />
-      </Suspense>
-    </AdminAuthBoundary>
+    <Suspense fallback={<AdminListSkeleton variant="sentences" />}>
+      <SentenceListData searchParams={searchParams} />
+    </Suspense>
   );
 }
 

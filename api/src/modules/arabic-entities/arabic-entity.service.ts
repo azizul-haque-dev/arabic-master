@@ -29,6 +29,7 @@ import type {
 } from './arabic-entity.schemas.js';
 import { RedisService } from '../../database/redis.service.js';
 import { TtsService } from './tts.service.js';
+import { enqueueMissingEntityAudio } from './entity-audio.queue.js';
 
 export interface AudioResourceResponse {
   id: string;
@@ -255,8 +256,9 @@ export const ArabicEntityService = {
     );
     if (existing) return existing;
 
+    let entity: Awaited<ReturnType<typeof ArabicEntityRepository.create>>;
     try {
-      return await ArabicEntityRepository.create({
+      entity = await ArabicEntityRepository.create({
         ...input,
         status:
           actor.role === Role.ADMIN
@@ -273,6 +275,8 @@ export const ArabicEntityService = {
       if (raced) return raced;
       throw error;
     }
+    await enqueueMissingEntityAudio(entity.id);
+    return entity;
   },
 
   async update(

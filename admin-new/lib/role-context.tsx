@@ -1,12 +1,16 @@
 "use client";
 
 import type { AdminRole } from "@/lib/types/content";
-import { createContext, useContext, useEffect, useState } from "react";
-import { SafeUser } from "./types/auth";
+import { createContext, useContext, useState } from "react";
+
+interface AdminRoleUser {
+  id: string;
+  role: AdminRole;
+}
 
 interface RoleContextType {
   role: AdminRole;
-  user: SafeUser | null;
+  user: AdminRoleUser | null;
   isLoading: boolean;
   setRole: (role: AdminRole) => void;
   refreshSession: () => Promise<void>;
@@ -16,14 +20,16 @@ const RoleContext = createContext<RoleContextType | null>(null);
 
 export function RoleProvider({
   initialRole = "ADMIN",
+  initialUser,
   children,
 }: {
   initialRole?: AdminRole;
+  initialUser: AdminRoleUser;
   children: React.ReactNode;
 }) {
   const [role, setRole] = useState<AdminRole>(initialRole);
-  const [user, setUser] = useState<SafeUser | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [user, setUser] = useState<AdminRoleUser | null>(initialUser);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   async function getUser() {
     try {
@@ -37,12 +43,14 @@ export function RoleProvider({
       const data = await res.json();
 
       if (data?.user?.id) {
-        setUser(data.user);
         if (
           data.user.role === "ADMIN" ||
           data.user.role === "CONTENT_MANAGER"
         ) {
           setRole(data.user.role);
+          setUser({ id: data.user.id, role: data.user.role });
+        } else {
+          setUser(null);
         }
       } else {
         setUser(null);
@@ -53,10 +61,6 @@ export function RoleProvider({
       setIsLoading(false);
     }
   }
-
-  useEffect(() => {
-    void Promise.resolve().then(getUser);
-  }, []);
 
   return (
     <RoleContext.Provider

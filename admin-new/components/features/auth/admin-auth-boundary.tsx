@@ -51,5 +51,9 @@ async function AdminAuthContent({
     return <ClearSessionBoundary />;
   }
 
-  return <AdminShell role={currentUser.role}>{children}</AdminShell>;
+  return (
+    <AdminShell role={currentUser.role} userId={currentUser.userId}>
+      {children}
+    </AdminShell>
+  );
 }

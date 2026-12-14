@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { AdminDetailSkeleton } from "@/components/layout/admin-skeletons";
 import { notFound } from "next/navigation";
 import { EntityDetailView } from "@/components/features/arabic-entities/entity-detail-view";
@@ -12,11 +11,9 @@ interface PageProps {
 
 export default function ArabicEntityDetailPage({ params }: PageProps) {
   return (
-    <AdminAuthBoundary>
-      <Suspense fallback={<AdminDetailSkeleton variant="arabic-entity" />}>
-        <EntityDetailData params={params} />
-      </Suspense>
-    </AdminAuthBoundary>
+    <Suspense fallback={<AdminDetailSkeleton variant="arabic-entity" />}>
+      <EntityDetailData params={params} />
+    </Suspense>
   );
 }
 

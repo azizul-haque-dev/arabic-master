@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { AdminDetailSkeleton } from "@/components/layout/admin-skeletons";
 import { notFound } from "next/navigation";
 import { LessonDetailView } from "@/components/features/lessons/lesson-detail-view";
@@ -12,11 +11,9 @@ export default function LessonDetailPage({
   params: Promise<{ lessonId: string }>;
 }) {
   return (
-    <AdminAuthBoundary>
-      <Suspense fallback={<AdminDetailSkeleton variant="lesson" />}>
-        <LessonDetailData params={params} />
-      </Suspense>
-    </AdminAuthBoundary>
+    <Suspense fallback={<AdminDetailSkeleton variant="lesson" />}>
+      <LessonDetailData params={params} />
+    </Suspense>
   );
 }
 

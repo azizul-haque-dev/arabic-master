@@ -28,7 +28,8 @@ describe('AiArabicEntityService', () => {
         pronunciationEn: 'marhaban',
       }),
     } as unknown as AiService;
-    const service = createAiArabicEntityService({ ai, entities });
+    const enqueueAudio = vi.fn().mockResolvedValue(true);
+    const service = createAiArabicEntityService({ ai, entities, enqueueAudio });
 
     const result = await service.generateWithAi('مرحبا', admin);
 
@@ -42,6 +43,7 @@ describe('AiArabicEntityService', () => {
       status: 'DRAFT',
       createdById: admin.userId,
     });
+    expect(enqueueAudio).toHaveBeenCalledWith(entity.id);
     expect(result).toEqual({ entity, created: true });
   });
 
@@ -55,12 +57,14 @@ describe('AiArabicEntityService', () => {
       translateToArabic: vi.fn(),
       generateContent: vi.fn(),
     } as unknown as AiService;
-    const service = createAiArabicEntityService({ ai, entities });
+    const enqueueAudio = vi.fn().mockResolvedValue(true);
+    const service = createAiArabicEntityService({ ai, entities, enqueueAudio });
 
     const result = await service.generateWithAi('مرحبا', admin);
 
     expect(result).toEqual({ entity, created: false });
     expect(ai.generateContent).not.toHaveBeenCalled();
     expect(entities.create).not.toHaveBeenCalled();
+    expect(enqueueAudio).not.toHaveBeenCalled();
   });
 });

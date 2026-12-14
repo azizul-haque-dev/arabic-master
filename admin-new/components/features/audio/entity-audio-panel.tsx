@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteEntityAudio, generateEntityAudio } from "@/lib/audio/audio-client";
 import type { EntityAudio } from "@/lib/audio/types";
@@ -351,22 +352,33 @@ export function EntityAudioPanel({
           </DialogHeader>
 
           <div className="flex flex-col gap-2">
-            <label
-              htmlFor={`entity-audio-voice-${entityId}`}
-              className="text-sm font-medium text-text"
-            >
+            <span className="text-sm font-medium text-text">
               ElevenLabs voice ID
-            </label>
-            <select
-              id={`entity-audio-voice-${entityId}`}
+            </span>
+            <Tabs
               value={voiceRole}
-              disabled={generatingVariant !== null}
-              onChange={(event) => setVoiceRole(event.target.value as "A" | "B")}
-              className="h-10 rounded-default border border-border-strong bg-white px-3 text-sm text-text"
+              onValueChange={(value) => {
+                if (value === "A" || value === "B") setVoiceRole(value);
+              }}
             >
-              <option value="A">Person A — ElevenLabs Voice ID A</option>
-              <option value="B">Person B — ElevenLabs Voice ID B</option>
-            </select>
+              <TabsList
+                aria-label="Select an ElevenLabs voice ID"
+                className="grid w-full grid-cols-2"
+              >
+                <TabsTrigger value="A" disabled={generatingVariant !== null}>
+                  Person A · Voice ID A
+                </TabsTrigger>
+                <TabsTrigger value="B" disabled={generatingVariant !== null}>
+                  Person B · Voice ID B
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="A" className="sr-only">
+                Generation will use ElevenLabs Voice ID A.
+              </TabsContent>
+              <TabsContent value="B" className="sr-only">
+                Generation will use ElevenLabs Voice ID B.
+              </TabsContent>
+            </Tabs>
             {generatingVariant ? (
               <p role="status" className="flex items-center gap-2 text-sm text-text-secondary">
                 <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />

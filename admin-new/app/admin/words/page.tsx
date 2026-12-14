@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { AdminListSkeleton } from "@/components/layout/admin-skeletons";
 import { WordListView } from "@/components/features/words/word-list-view";
 import { queryFromUnknown, wordListQuerySchema } from "@/lib/content/validation";
@@ -11,11 +10,9 @@ interface PageProps {
 
 export default function WordsPage({ searchParams }: PageProps) {
   return (
-    <AdminAuthBoundary>
-      <Suspense fallback={<AdminListSkeleton variant="words" />}>
-        <WordListData searchParams={searchParams} />
-      </Suspense>
-    </AdminAuthBoundary>
+    <Suspense fallback={<AdminListSkeleton variant="words" />}>
+      <WordListData searchParams={searchParams} />
+    </Suspense>
   );
 }
 

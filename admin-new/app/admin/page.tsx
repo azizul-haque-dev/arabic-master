@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { AdminDashboardView } from "@/components/features/admin/dashboard-view";
 import { getAdminDashboard } from "@/lib/admin/data";
 
@@ -27,11 +26,9 @@ function DashboardSkeleton() {
 
 export default function AdminDashboardPage() {
   return (
-    <AdminAuthBoundary>
-      <Suspense fallback={<DashboardSkeleton />}>
-        <DashboardData />
-      </Suspense>
-    </AdminAuthBoundary>
+    <Suspense fallback={<DashboardSkeleton />}>
+      <DashboardData />
+    </Suspense>
   );
 }
 

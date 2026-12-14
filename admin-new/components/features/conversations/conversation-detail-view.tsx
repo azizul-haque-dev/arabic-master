@@ -22,7 +22,6 @@ import {
   Loader2,
   Pencil,
   RefreshCw,
-  Volume2,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
@@ -144,39 +143,41 @@ export function ConversationDetailView({
     }
   }
 
-  async function handleRegeneratePersonBAudio(turn: ConversationTurn) {
+  async function handleGenerateTurnAudio(turn: ConversationTurn) {
     const entityId = turn.sentence?.entityId;
     if (!entityId || regeneratingTurnOrder !== null || turnsChanged) return;
+    const voiceRole = turn.voiceRole;
+    const variant = `PERSON_${voiceRole}`;
 
     setActionError(null);
     setAudioRegenerationMessage(null);
     setRegeneratingTurnOrder(turn.order);
     try {
       const audio = await generateEntityAudio(entityId, {
-        variant: "PERSON_B",
+        variant,
         regenerate: true,
       });
       setConversation((current) => ({
         ...current,
         turns: current.turns.map((currentTurn) =>
-          currentTurn.voiceRole === "B" &&
+          currentTurn.voiceRole === voiceRole &&
           currentTurn.sentence?.entityId === entityId
             ? {
                 ...currentTurn,
                 audioUrl: audio.playbackUrl,
-                audioVariant: "PERSON_B",
+                audioVariant: variant,
               }
             : currentTurn,
         ),
       }));
       setAudioRegenerationMessage(
-        `Generated Person B audio for turn ${turn.order} with ElevenLabs Voice ID B.`,
+        `Generated Person ${voiceRole} audio for turn ${turn.order} with ElevenLabs Voice ID ${voiceRole}.`,
       );
     } catch (cause) {
       setActionError(
         cause instanceof Error
           ? cause.message
-          : "Unable to generate Person B audio.",
+          : `Unable to generate Person ${voiceRole} audio.`,
       );
     } finally {
       setRegeneratingTurnOrder(null);
@@ -273,20 +274,8 @@ export function ConversationDetailView({
                         audioUrl={turn.audioUrl}
                         label={`${turn.speaker} turn ${turn.order}`}
                       />
-                      {!turn.audioUrl && turn.voiceRole === "B" ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          disabled
-                          aria-label={`No audio available for ${turn.speaker} turn ${turn.order}`}
-                          title="No audio available"
-                        >
-                          <Volume2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
-                        </Button>
-                      ) : null}
-                      {turn.voiceRole === "B" &&
-                      turn.audioVariant !== "PERSON_B" ? (
+                      {!turn.audioUrl ||
+                      turn.audioVariant !== `PERSON_${turn.voiceRole}` ? (
                         <Button
                           type="button"
                           variant="ghost"
@@ -296,10 +285,10 @@ export function ConversationDetailView({
                             regeneratingTurnOrder !== null ||
                             turnsChanged
                           }
-                          aria-label={`Generate Person B audio for ${turn.speaker} turn ${turn.order}`}
-                          title="Generate audio with ElevenLabs Voice ID B"
+                          aria-label={`Generate Person ${turn.voiceRole} audio for ${turn.speaker} turn ${turn.order}`}
+                          title={`Generate audio with ElevenLabs Voice ID ${turn.voiceRole}`}
                           aria-busy={regeneratingTurnOrder === turn.order}
-                          onClick={() => void handleRegeneratePersonBAudio(turn)}
+                          onClick={() => void handleGenerateTurnAudio(turn)}
                         >
                           {regeneratingTurnOrder === turn.order ? (
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

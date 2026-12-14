@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { UserManagementView } from "@/components/features/admin/user-management-view";
 import { getAdminUsers } from "@/lib/admin/data";
 import type { ManagedUserRole, ManagedUserStatus } from "@/lib/admin/types";
@@ -35,11 +34,9 @@ export default function AdminUsersPage({
   searchParams: Promise<SearchParams>;
 }) {
   return (
-    <AdminAuthBoundary>
-      <Suspense fallback={<UsersSkeleton />}>
-        <UsersData searchParams={searchParams} />
-      </Suspense>
-    </AdminAuthBoundary>
+    <Suspense fallback={<UsersSkeleton />}>
+      <UsersData searchParams={searchParams} />
+    </Suspense>
   );
 }
 

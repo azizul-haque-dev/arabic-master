@@ -20,6 +20,7 @@ import { ArabicEntityRepository } from './arabic-entity.repository.js';
 import { ArabicEntityService } from './arabic-entity.service.js';
 import type { UploadedAudioFile } from '../../common/middleware/audio-upload.js';
 import { TtsService } from './tts.service.js';
+import * as EntityAudioQueue from './entity-audio.queue.js';
 
 describe('ArabicEntityService', () => {
   const mockUser: RequestUser = {
@@ -57,6 +58,7 @@ describe('ArabicEntityService', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(EntityAudioQueue, 'enqueueMissingEntityAudio').mockResolvedValue(false);
 
     realTempPath = path.join(os.tmpdir(), `test-audio-${randomUUIDv7()}.mp3`);
     fs.writeFileSync(realTempPath, Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00]));
@@ -136,7 +138,6 @@ describe('ArabicEntityService', () => {
       const create = vi
         .spyOn(ArabicEntityRepository, 'create')
         .mockResolvedValue(mockEntity as any);
-
       await ArabicEntityService.create({ arabicText: 'كتاب' }, mockAdminUser);
 
       expect(create).toHaveBeenCalledWith(
@@ -144,6 +145,9 @@ describe('ArabicEntityService', () => {
           status: ContentStatus.DRAFT,
           createdById: mockAdminUser.userId,
         }),
+      );
+      expect(EntityAudioQueue.enqueueMissingEntityAudio).toHaveBeenCalledWith(
+        mockEntity.id,
       );
     });
 
@@ -176,6 +180,7 @@ describe('ArabicEntityService', () => {
 
       expect(findByNormalizedText).toHaveBeenCalledWith('كتاب');
       expect(create).not.toHaveBeenCalled();
+      expect(EntityAudioQueue.enqueueMissingEntityAudio).not.toHaveBeenCalled();
       expect(result).toBe(mockEntity);
     });
 

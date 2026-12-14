@@ -6,6 +6,7 @@ import {
 } from '../../common/utils/normalize-arabic.util.js';
 import { defaultContentStatus } from '../../common/utils/content-workflow.util.js';
 import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
+import { enqueueMissingEntityAudio } from '../arabic-entities/entity-audio.queue.js';
 import type { ArabicEntityRepository as ArabicEntityRepositoryType } from '../arabic-entities/arabic-entity.repository.js';
 import type { RequestUser } from '../auth/auth.types.js';
 import { AiService } from './ai.service.js';
@@ -27,8 +28,10 @@ export type ArabicEntityGenerationBatchResult =
 export function createAiArabicEntityService(dependencies: {
   ai: AiServiceType;
   entities: ArabicEntityRepositoryType;
+  enqueueAudio?: typeof enqueueMissingEntityAudio;
 }) {
   const { ai, entities } = dependencies;
+  const enqueueAudio = dependencies.enqueueAudio ?? enqueueMissingEntityAudio;
 
   async function generateWithAi(
     query: string,
@@ -53,6 +56,7 @@ export function createAiArabicEntityService(dependencies: {
         status: defaultContentStatus(actor.role),
         createdById: actor.userId,
       });
+      await enqueueAudio(entity.id);
       return { entity, created: true };
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;

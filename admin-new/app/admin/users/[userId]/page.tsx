@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AdminAuthBoundary } from "@/components/features/auth/admin-auth-boundary";
 import { ManagedUserDetailView } from "@/components/features/admin/user-management-view";
 import { getAdminUserDetails } from "@/lib/admin/data";
 import { contentIdSchema } from "@/lib/content/validation";
@@ -36,11 +35,9 @@ export default function AdminUserDetailPage({
   searchParams: Promise<SearchParams>;
 }) {
   return (
-    <AdminAuthBoundary>
-      <Suspense fallback={<UserDetailSkeleton />}>
-        <UserDetailData params={params} searchParams={searchParams} />
-      </Suspense>
-    </AdminAuthBoundary>
+    <Suspense fallback={<UserDetailSkeleton />}>
+      <UserDetailData params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }
 

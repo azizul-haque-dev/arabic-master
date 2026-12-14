@@ -9,15 +9,17 @@ import { AdminTopbar } from "@/components/layout/admin-topbar";
 
 export function AdminShell({
   role = "ADMIN",
+  userId,
   children,
 }: {
   role?: AdminRole;
+  userId: string;
   children: React.ReactNode;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
-    <RoleProvider initialRole={role}>
+    <RoleProvider initialRole={role} initialUser={{ id: userId, role }}>
       <div className="admin-theme min-h-screen bg-background text-text lg:flex">
         {/* Desktop sidebar */}
         <aside className="hidden w-64 shrink-0 border-r border-border bg-surface lg:sticky lg:top-0 lg:block lg:h-screen">
