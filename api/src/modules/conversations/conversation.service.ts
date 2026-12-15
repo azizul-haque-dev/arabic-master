@@ -22,6 +22,7 @@ import {
 } from '../../database/drizzle/enums.js';
 import { ArabicEntityRepository } from '../arabic-entities/arabic-entity.repository.js';
 import { ArabicEntityService } from '../arabic-entities/arabic-entity.service.js';
+import { enqueueMissingConversationAudio } from '../arabic-entities/entity-audio.queue.js';
 import { SentenceRepository } from '../sentence/sentence.repository.js';
 import { sentenceQueue } from '../sentence/sentence.queue.js';
 import { ConversationCatalogRepository } from './conversation-catalog.repository.js';
@@ -231,11 +232,19 @@ export const ConversationService = {
         tx,
       );
 
-      const sentenceByNormalizedText = new Map<string, {
-        id: string;
-        needsContent: boolean;
-        arabicText: string;
-      }>();
+      const sentenceByNormalizedText = new Map<
+        string,
+        {
+          id: string;
+          entityId: string;
+          needsContent: boolean;
+          arabicText: string;
+        }
+      >();
+      const audioRequests = new Map<
+        string,
+        { entityId: string; voiceRole: 'A' | 'B' }
+      >();
       const turnRows: (typeof schema.conversationTurn.$inferInsert)[] = [];
 
       for (let i = 0; i < turns.length; i++) {
@@ -286,6 +295,7 @@ export const ConversationService = {
 
           resolved = {
             id: sentence.id,
+            entityId: entity.id,
             needsContent:
               !sentence.meaningEn?.trim() || !sentence.meaningBn?.trim(),
             arabicText: turn.arabicText,
@@ -301,11 +311,20 @@ export const ConversationService = {
           sentenceId: resolved.id,
           voiceRole: turn.voiceRole,
         });
+        const audioRequestKey = `${resolved.entityId}:${turn.voiceRole}`;
+        audioRequests.set(audioRequestKey, {
+          entityId: resolved.entityId,
+          voiceRole: turn.voiceRole,
+        });
       }
 
       if (turnRows.length)
         await ConversationRepository.insertTurns(turnRows, tx);
-      return { id: conversation.id, sentences: [...sentenceByNormalizedText.values()] };
+      return {
+        id: conversation.id,
+        sentences: [...sentenceByNormalizedText.values()],
+        audioRequests: [...audioRequests.values()],
+      };
     });
 
     await Promise.all(
@@ -345,6 +364,12 @@ export const ConversationService = {
           }
         }
       }),
+    );
+
+    await Promise.all(
+      createdId.audioRequests.map(({ entityId, voiceRole }) =>
+        enqueueMissingConversationAudio(entityId, voiceRole),
+      ),
     );
 
     return getById(createdId.id);
