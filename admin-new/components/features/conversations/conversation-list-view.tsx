@@ -19,12 +19,40 @@ import type {
   ConversationMetaFormValues,
 } from "@/lib/types/content";
 import { MessagesSquare, Plus, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   createConversationAction,
   deleteConversationAction,
 } from "@/actions/content/conversation-actions";
+
+const CONTENT_STATUSES: ContentStatus[] = [
+  "DRAFT",
+  "IN_REVIEW",
+  "APPROVED",
+  "PUBLISHED",
+  "REJECTED",
+  "ARCHIVED",
+];
+
+function replaceConversationListUrl(
+  updates: Partial<{ search: string; status: ContentStatus[] }>,
+) {
+  const params = new URLSearchParams(window.location.search);
+  if ("search" in updates) {
+    if (updates.search) params.set("search", updates.search);
+    else params.delete("search");
+  }
+  if ("status" in updates) {
+    params.delete("status");
+    for (const status of updates.status ?? []) params.append("status", status);
+  }
+  const query = params.toString();
+  const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+  if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+    window.history.replaceState(null, "", nextUrl);
+  }
+}
 
 export function ConversationListView({
   initialConversations,
@@ -34,13 +62,23 @@ export function ConversationListView({
   initialError?: string;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { role } = useRole();
 
   const [conversations, setConversations] =
     useState<Conversation[]>(initialConversations);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<Set<ContentStatus>>(
-    new Set(),
+  const searchParamsString = searchParams.toString();
+  const search = searchParams.get("search") ?? "";
+  const statusFilter = useMemo(
+    () =>
+      new Set(
+        new URLSearchParams(searchParamsString)
+          .getAll("status")
+          .filter((status): status is ContentStatus =>
+            CONTENT_STATUSES.some((candidate) => candidate === status),
+          ),
+      ),
+    [searchParamsString],
   );
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
@@ -164,20 +202,15 @@ export function ConversationListView({
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           <ContentSearch
             value={search}
-            onChange={setSearch}
+            onChange={(value) => replaceConversationListUrl({ search: value })}
             placeholder="Search title, topic, or ID..."
           />
           <ContentStatusFilter
             selected={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              "DRAFT",
-              "IN_REVIEW",
-              "APPROVED",
-              "PUBLISHED",
-              "REJECTED",
-              "ARCHIVED",
-            ]}
+            onChange={(next) =>
+              replaceConversationListUrl({ status: Array.from(next) })
+            }
+            options={CONTENT_STATUSES}
           />
         </div>
         <p className="text-xs text-[var(--color-text-muted)]">

@@ -14,14 +14,14 @@ describe('entity audio queue', () => {
     getJob: ReturnType<typeof vi.fn>;
   };
   let audioRepository: {
-    findByEntityIdAndVariant: ReturnType<typeof vi.fn>;
+    findAllByEntityId: ReturnType<typeof vi.fn>;
   };
   let entityRepository: { findById: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     queue = { add: vi.fn(), getJob: vi.fn().mockResolvedValue(undefined) };
     audioRepository = {
-      findByEntityIdAndVariant: vi.fn().mockResolvedValue(null),
+      findAllByEntityId: vi.fn().mockResolvedValue([]),
     };
     entityRepository = {
       findById: vi.fn().mockResolvedValue({ audioUrl: null }),
@@ -77,9 +77,9 @@ describe('entity audio queue', () => {
   });
 
   it('skips entities with existing DEFAULT or legacy audio', async () => {
-    audioRepository.findByEntityIdAndVariant.mockResolvedValueOnce({
+    audioRepository.findAllByEntityId.mockResolvedValueOnce([{
       variant: 'DEFAULT',
-    });
+    }]);
     const queuedRecord = await enqueueMissingEntityAudio(
       'entity-1',
       dependencies(),
@@ -94,6 +94,21 @@ describe('entity audio queue', () => {
 
     expect(queuedRecord).toBe(false);
     expect(queuedLegacy).toBe(false);
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it('skips conversation audio when any audio variant already exists', async () => {
+    audioRepository.findAllByEntityId.mockResolvedValueOnce([
+      { variant: 'DEFAULT' },
+    ]);
+
+    const queued = await enqueueMissingConversationAudio(
+      'entity-1',
+      'A',
+      dependencies(),
+    );
+
+    expect(queued).toBe(false);
     expect(queue.add).not.toHaveBeenCalled();
   });
 

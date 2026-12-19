@@ -45,6 +45,14 @@ const hasDefaultAudioSql = sql<boolean>`(
   OR (${schema.arabicEntity.audioUrl} IS NOT NULL AND ${schema.arabicEntity.audioUrl} <> '')
 )`;
 
+const hasAnyAudioSql = sql<boolean>`(
+  EXISTS (
+    SELECT 1 FROM ${schema.arabicEntityAudio}
+    WHERE ${schema.arabicEntityAudio.entityId} = ${schema.arabicEntity.id}
+  )
+  OR (${schema.arabicEntity.audioUrl} IS NOT NULL AND ${schema.arabicEntity.audioUrl} <> '')
+)`;
+
 const entityColumns = {
   entityKey: schema.arabicEntity.entityKey,
   arabicText: schema.arabicEntity.arabicText,
@@ -64,8 +72,8 @@ export const SentenceRepository = {
     if (f.audio) {
       c.push(
         f.audio === 'with'
-          ? hasDefaultAudioSql
-          : sql<boolean>`NOT (${hasDefaultAudioSql})`,
+          ? hasAnyAudioSql
+          : sql<boolean>`NOT (${hasAnyAudioSql})`,
       );
     }
     if (f.relatedWordId) {

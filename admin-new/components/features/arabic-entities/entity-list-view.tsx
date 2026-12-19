@@ -45,6 +45,7 @@ function replaceEntityListUrl(
     missing?: string[];
   },
   resetPage = true,
+  navigate: (url: string) => void = (url) => window.history.replaceState(null, "", url),
 ) {
   const params = new URLSearchParams(window.location.search);
   if (resetPage) params.delete("page");
@@ -59,7 +60,7 @@ function replaceEntityListUrl(
   const query = params.toString();
   const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
   if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
-    window.history.replaceState(null, "", nextUrl);
+    navigate(nextUrl);
   }
 }
 
@@ -415,7 +416,11 @@ export function EntityListView({
           <MissingDataFilter
             selected={missing}
             onChange={(value) => {
-              replaceEntityListUrl({ missing: value });
+              replaceEntityListUrl(
+                { missing: value },
+                true,
+                (url) => router.replace(url, { scroll: false }),
+              );
             }}
           />
         </div>

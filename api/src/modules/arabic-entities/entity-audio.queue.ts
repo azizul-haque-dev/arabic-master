@@ -27,7 +27,7 @@ export const entityAudioQueue = new Queue(ENTITY_AUDIO_QUEUE_NAME, {
 type EntityAudioQueueLike = Pick<Queue, 'add' | 'getJob'>;
 type AudioRepositoryLike = Pick<
   typeof ArabicEntityAudioRepository,
-  'findByEntityIdAndVariant'
+  'findAllByEntityId'
 >;
 type EntityRepositoryLike = Pick<typeof ArabicEntityRepository, 'findById'>;
 
@@ -53,11 +53,11 @@ export async function enqueueMissingEntityAudio(
     dependencies.audioRepository ?? ArabicEntityAudioRepository;
   const entityRepository =
     dependencies.entityRepository ?? ArabicEntityRepository;
-  const [audio, entity] = await Promise.all([
-    audioRepository.findByEntityIdAndVariant(entityId, 'DEFAULT'),
+  const [audios, entity] = await Promise.all([
+    audioRepository.findAllByEntityId(entityId),
     entityRepository.findById(entityId),
   ]);
-  if (audio || !entity || entity.audioUrl) return false;
+  if (audios.length > 0 || !entity || entity.audioUrl) return false;
 
   const jobId = `entity-audio-${entityId}-DEFAULT`;
   const existingJob = await queue.getJob(jobId);
@@ -77,15 +77,20 @@ export async function enqueueMissingConversationAudio(
   dependencies: {
     queue?: EntityAudioQueueLike;
     audioRepository?: AudioRepositoryLike;
+    entityRepository?: EntityRepositoryLike;
   } = {},
 ): Promise<boolean> {
   const queue = dependencies.queue ?? entityAudioQueue;
   const audioRepository =
     dependencies.audioRepository ?? ArabicEntityAudioRepository;
+  const entityRepository =
+    dependencies.entityRepository ?? ArabicEntityRepository;
   const variant = voiceRole === 'A' ? 'PERSON_A' : 'PERSON_B';
-  const audio =
-    await audioRepository.findByEntityIdAndVariant(entityId, variant);
-  if (audio) return false;
+  const [audios, entity] = await Promise.all([
+    audioRepository.findAllByEntityId(entityId),
+    entityRepository.findById(entityId),
+  ]);
+  if (audios.length > 0 || !entity || entity.audioUrl) return false;
 
   const jobId = `entity-audio-${entityId}-${variant}`;
   const existingJob = await queue.getJob(jobId);

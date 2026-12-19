@@ -104,6 +104,7 @@ describe('ArabicEntityService', () => {
     vi.spyOn(r2StorageService, 'deleteObject').mockResolvedValue(undefined);
 
     vi.spyOn(ArabicEntityAudioRepository, 'findByEntityIdAndVariant').mockResolvedValue(null as any);
+    vi.spyOn(ArabicEntityAudioRepository, 'findAllByEntityId').mockResolvedValue([] as any);
     vi.spyOn(ArabicEntityAudioRepository, 'upsert').mockResolvedValue({
       id: 'audio-record-1',
       entityId: 'ae-uuid-1',
@@ -443,6 +444,22 @@ describe('ArabicEntityService', () => {
       expect(r2StorageService.uploadAudio).not.toHaveBeenCalled();
     });
 
+    it('does not generate DEFAULT audio when another variant already exists', async () => {
+      vi.spyOn(
+        ArabicEntityAudioRepository,
+        'findAllByEntityId',
+      ).mockResolvedValueOnce([
+        { id: 'existing-audio', variant: 'PERSON_A' },
+      ] as never);
+
+      const result =
+        await ArabicEntityService.generateDefaultAudioIfMissing('ae-uuid-1');
+
+      expect(result).toBeNull();
+      expect(TtsService.synthesizeArabic).not.toHaveBeenCalled();
+      expect(r2StorageService.uploadAudio).not.toHaveBeenCalled();
+    });
+
     it('does not generate audio when a legacy DEFAULT URL already exists', async () => {
       vi.spyOn(ArabicEntityRepository, 'findById').mockResolvedValueOnce({
         ...mockEntity,
@@ -469,6 +486,25 @@ describe('ArabicEntityService', () => {
         fileSizeBytes: 5,
         speaker: 'ElevenLabs',
       });
+    });
+
+    it('does not generate a conversation variant when any audio already exists', async () => {
+      vi.spyOn(
+        ArabicEntityAudioRepository,
+        'findAllByEntityId',
+      ).mockResolvedValueOnce([
+        { id: 'existing-audio', variant: 'DEFAULT' },
+      ] as never);
+
+      const result =
+        await ArabicEntityService.generateConversationAudioIfMissing(
+          'ae-uuid-1',
+          'A',
+        );
+
+      expect(result).toBeNull();
+      expect(TtsService.synthesizeArabic).not.toHaveBeenCalled();
+      expect(r2StorageService.uploadAudio).not.toHaveBeenCalled();
     });
 
     it.each([

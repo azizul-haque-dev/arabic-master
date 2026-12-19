@@ -54,13 +54,13 @@ async function generateEntityAudio(
   input: {
     variant: string;
     regenerate: boolean;
-    skipIfExists?: boolean;
+    skipIfAnyExists?: boolean;
     voiceRole?: 'A' | 'B';
   },
   createdById?: string,
 ): Promise<AudioResourceResponse | null> {
   const { variant } = input;
-  if (input.skipIfExists && variant === 'DEFAULT' && entity.audioUrl) {
+  if (input.skipIfAnyExists && entity.audioUrl) {
     return null;
   }
 
@@ -80,13 +80,20 @@ async function generateEntityAudio(
   }
 
   try {
+    if (
+      input.skipIfAnyExists &&
+      (await ArabicEntityAudioRepository.findAllByEntityId(entity.id)).length > 0
+    ) {
+      return null;
+    }
+
     const existingAudio =
       await ArabicEntityAudioRepository.findByEntityIdAndVariant(
         entity.id,
         variant,
       );
     if (existingAudio && !input.regenerate) {
-      if (input.skipIfExists) return null;
+      if (input.skipIfAnyExists) return null;
       throw new ConflictError(
         'Audio already exists for this variant. Use re-generate to replace it.',
       );
@@ -349,7 +356,7 @@ export const ArabicEntityService = {
     if (!entity) throw new NotFoundError('Arabic entity not found');
     return generateEntityAudio(
       entity,
-      { variant: 'DEFAULT', regenerate: false, skipIfExists: true },
+      { variant: 'DEFAULT', regenerate: false, skipIfAnyExists: true },
       entity.createdById ?? undefined,
     );
   },
@@ -366,7 +373,7 @@ export const ArabicEntityService = {
       {
         variant,
         regenerate: false,
-        skipIfExists: true,
+        skipIfAnyExists: true,
         voiceRole,
       },
       entity.createdById ?? undefined,
