@@ -345,6 +345,7 @@ export function WordListView({
               entityId={w.entityId}
               entityLabel={`word ${w.wordKey}`}
               status={w.status}
+              directGenerateVoice="A"
             />
           )}
           {role === "ADMIN" ? (

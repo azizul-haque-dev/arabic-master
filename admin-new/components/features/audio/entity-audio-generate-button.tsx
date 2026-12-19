@@ -23,12 +23,14 @@ export function EntityAudioGenerateButton({
   status,
   onGenerate,
   onAudioChange,
+  directGenerateVoice,
 }: {
   entityId: string;
   entityLabel: string;
   status: ContentStatus;
   onGenerate?: () => Promise<void>;
   onAudioChange?: () => void;
+  directGenerateVoice?: "A" | "B";
 }) {
   const { role } = useRole();
   const permission = checkAudioPermission(role, status);
@@ -39,16 +41,17 @@ export function EntityAudioGenerateButton({
   const [linkQueued, setLinkQueued] = useState(false);
   const [voiceRole, setVoiceRole] = useState<"A" | "B">("A");
   const [voiceDialogOpen, setVoiceDialogOpen] = useState(false);
+  const activeVoiceRole = directGenerateVoice ?? voiceRole;
 
-  async function handleGenerate() {
-    if (!permission.canEdit || isGenerating || resultVariant) return;
+  async function handleGenerate(roleToGenerate = activeVoiceRole) {
+    if (!permission.canEdit || isGenerating) return;
 
     setIsGenerating(true);
     setError(null);
     setLinkError(null);
     setLinkQueued(false);
 
-    const variant = `PERSON_${voiceRole}`;
+    const variant = `PERSON_${roleToGenerate}`;
 
     const [audioResult, linkResult] = await Promise.allSettled([
       generateEntityAudio(entityId, { variant, regenerate: true }),
@@ -88,14 +91,16 @@ export function EntityAudioGenerateButton({
 
   const label = isGenerating
     ? onGenerate
-      ? `Generating Person ${voiceRole} audio and linking sentence words for ${entityLabel}`
-      : `Generating Person ${voiceRole} audio for ${entityLabel}`
+      ? `Generating Person ${activeVoiceRole} audio and linking sentence words for ${entityLabel}`
+      : `Generating Person ${activeVoiceRole} audio for ${entityLabel}`
     : resultVariant
-      ? `Person ${voiceRole} pronunciation audio generated for ${entityLabel}`
+      ? `Person ${activeVoiceRole} pronunciation audio generated for ${entityLabel}`
       : error
         ? `Retry audio generation for ${entityLabel}: ${error}`
         : permission.canEdit
-          ? `Choose an ElevenLabs voice to generate audio for ${entityLabel}`
+          ? directGenerateVoice
+            ? `Generate Person ${directGenerateVoice} audio for ${entityLabel}`
+            : `Choose an ElevenLabs voice to generate audio for ${entityLabel}`
           : permission.disabledReason ?? `Cannot generate audio for ${entityLabel}`;
   const completedLabel = linkQueued
     ? `${label}. Word-link resync queued.`
@@ -117,12 +122,16 @@ export function EntityAudioGenerateButton({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label={`Regenerate Person ${voiceRole} audio for ${entityLabel}`}
-          title={`Regenerate Person ${voiceRole} pronunciation audio`}
+          aria-label={`Regenerate Person ${activeVoiceRole} audio for ${entityLabel}`}
+          title={`Regenerate Person ${activeVoiceRole} pronunciation audio`}
           disabled={!permission.canEdit || isGenerating}
           onClick={() => {
             setError(null);
-            setVoiceDialogOpen(true);
+            if (directGenerateVoice) {
+              void handleGenerate(directGenerateVoice);
+            } else {
+              setVoiceDialogOpen(true);
+            }
           }}
         >
           <RefreshCw
@@ -153,10 +162,16 @@ export function EntityAudioGenerateButton({
           disabled={!permission.canEdit || isGenerating}
           onClick={() => {
             setError(null);
-            setVoiceDialogOpen(true);
+            if (directGenerateVoice) {
+              void handleGenerate(directGenerateVoice);
+            } else {
+              setVoiceDialogOpen(true);
+            }
           }}
         >
-          {error ? (
+          {isGenerating ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : error ? (
             <AlertCircle className="h-4 w-4 text-error-text" aria-hidden="true" />
           ) : (
             <Volume2 className="h-4 w-4 text-text-muted" aria-hidden="true" />
